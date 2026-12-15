@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS crossposts (plant_id INTEGER NOT NULL, market TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'posted', url TEXT, updated_at TEXT DEFAULT (datetime('now')), PRIMARY KEY (plant_id, market));

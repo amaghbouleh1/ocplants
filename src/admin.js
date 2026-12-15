@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { html, raw } from 'hono/html';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { TAGS, VESSEL_PRESETS } from './config.js';
+import { registerCrosspost } from './crosspost.js';
 import { slugify, money, photosOf, img, parseTags, makeSession, checkSession, safeEqual, today } from './lib.js';
 
 const admin = new Hono();
@@ -10,13 +11,13 @@ const COOKIE = 'ocp_admin';
 const shell = (c, title, body, { nav = true } = {}) => c.html(html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>${title} · OC Plants Admin</title>
-<link rel="stylesheet" href="/css/admin.css?v=1"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/admin.css?v=2"><link rel="icon" href="/favicon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1F2A1E"></head>
 <body>
 ${nav ? html`<header class="a-top"><a class="a-brand" href="/admin">OC Plants</a>
-<nav><a href="/admin">Plants</a><a href="/admin/posts">Journal</a><a href="/admin/inquiries">Inbox</a><a href="/" target="_blank">Site ↗</a></nav></header>` : ''}
+<nav><a href="/admin">Plants</a><a href="/admin/crosspost">Crosspost</a><a href="/admin/posts">Journal</a><a href="/admin/inquiries">Inbox</a><a href="/" target="_blank">Site ↗</a></nav></header>` : ''}
 <main class="a-main">${body}</main>
-<script src="/js/admin.js?v=2" defer></script>
+<script src="/js/admin.js?v=3" defer></script>
 </body></html>`);
 
 // ---------- Auth ----------
@@ -358,5 +359,7 @@ admin.post('/inquiries/:id/handled', async (c) => {
   await c.env.DB.prepare('UPDATE inquiries SET handled=1 WHERE id=?').bind(c.req.param('id')).run();
   return c.redirect('/admin/inquiries', 303);
 });
+
+registerCrosspost(admin, shell);
 
 export default admin;

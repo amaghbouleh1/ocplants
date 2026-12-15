@@ -63,3 +63,19 @@ details summary{cursor:pointer;font-weight:600;margin:6px 0 12px}
 .a-actions{display:flex;gap:8px;flex-wrap:wrap}
 .a-toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;font-weight:600;z-index:10}
 .a-file input{display:none!important}
+
+/* Crosspost kit */
+.x-title{font-size:24px;margin:0 0 14px}
+.x-chips{display:flex;gap:6px;margin-top:6px}
+.x-chips i{font-style:normal;font-size:11px;padding:3px 8px;border-radius:20px;border:1px solid var(--line);color:var(--muted)}
+.x-chips i.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.x-warn{border-color:var(--red)}
+.x-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.x-photos a{text-decoration:none;font-size:12px;color:var(--muted);text-align:center}
+.x-photos img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;display:block;margin-bottom:4px}
+.x-mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.x-mhead h2{margin:0}
+.x-state{font-size:12px;padding:4px 10px;border-radius:20px;border:1px solid var(--line);color:var(--muted)}
+.x-state.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.x-copy{display:flex;gap:8px;align-items:flex-start;margin-top:5px}.x-copy input,.x-copy textarea{margin-top:0!important;background:#FAF8F3!important}
+.x-copy .a-btn{flex:none;min-height:46px}
+.x-status{border-top:1px solid var(--line);padding-top:12px;margin-top:6px}.x-btns{display:flex;gap:8px}
