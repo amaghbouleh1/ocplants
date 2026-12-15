@@ -7,6 +7,9 @@ import { slugify, money, photosOf, img, parseTags, makeSession, checkSession, sa
 
 const admin = new Hono();
 const COOKIE = 'ocp_admin';
+// Signing key for the admin cookie. Uses SESSION_SECRET when set; otherwise derives one from the
+// admin password, so changing the password also signs out every device.
+const sessionKey = (env) => env.SESSION_SECRET || (env.ADMIN_PASSWORD ? 'ocp-session:' + env.ADMIN_PASSWORD : '');
 
 const shell = (c, title, body, { nav = true } = {}) => c.html(html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -33,13 +36,13 @@ admin.post('/login', async (c) => {
   const { password } = await c.req.parseBody();
   await new Promise((r) => setTimeout(r, 400)); // slow down guessing
   if (!c.env.ADMIN_PASSWORD || !safeEqual(password || '', c.env.ADMIN_PASSWORD)) return c.redirect('/admin/login?e=1', 303);
-  setCookie(c, COOKIE, await makeSession(c.env.SESSION_SECRET), { path: '/', httpOnly: true, secure: new URL(c.req.url).protocol === 'https:', sameSite: 'Lax', maxAge: 30 * 86400 });
+  setCookie(c, COOKIE, await makeSession(sessionKey(c.env)), { path: '/', httpOnly: true, secure: new URL(c.req.url).protocol === 'https:', sameSite: 'Lax', maxAge: 30 * 86400 });
   return c.redirect('/admin', 303);
 });
 
 admin.use('*', async (c, next) => {
   if (c.req.path === '/admin/login') return next();
-  if (!(await checkSession(c.env.SESSION_SECRET, getCookie(c, COOKIE)))) return c.redirect('/admin/login', 303);
+  if (!(await checkSession(sessionKey(c.env), getCookie(c, COOKIE)))) return c.redirect('/admin/login', 303);
   if (c.req.method !== 'GET') {
     const origin = c.req.header('origin');
     if (origin && origin !== new URL(c.req.url).origin) return c.text('Bad origin', 403);
