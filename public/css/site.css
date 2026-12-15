@@ -189,7 +189,7 @@ body:has(.nav-mobile[open]){overflow:hidden}
 .post-card p:last-child{color:var(--ink-2);margin:0;font-size:.95rem}
 .article{padding-top:clamp(32px,6vw,80px);padding-bottom:40px}
 .article .prose{font-size:1.06rem}
-.article-cover{margin:28px 0 8px;width:100%}
+.article-cover{margin:28px 0 8px;width:100%;aspect-ratio:3/2;object-fit:cover;object-position:center 55%}
 
 /* Forms */
 .form{background:var(--paper);border:1px solid var(--line);padding:clamp(24px,4vw,44px)}

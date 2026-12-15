@@ -235,7 +235,7 @@ ${ctaBand(c.env, { title: 'See something you missed?', text: 'Send us a screensh
 // ---------------- Journal ----------------
 const postCard = (p) => html`
 <a class="post-card" href="/journal/${p.slug}">
-  ${p.cover ? html`<img src="${img(p.cover, 'sm')}" alt="" loading="lazy">` : html`<div class="ph small"><span>Journal</span></div>`}
+  ${p.cover ? html`<img src="${img(p.cover, 'sm')}" alt="${p.title}" loading="lazy" width="700" height="467">` : html`<div class="ph small"><span>Journal</span></div>`}
   <p class="eyebrow">${fmtDate(p.publish_at)}</p>
   <h3>${p.title}</h3>
   <p>${p.excerpt || ''}</p>
@@ -290,7 +290,7 @@ export async function post(c) {
   <nav class="crumbs"><a href="/journal">Journal</a></nav>
   <h1 class="h1">${p.title}</h1>
   <p class="byline">By OC Plants · North Tustin, Orange County · ${fmtDate(p.publish_at)}</p>
-  ${p.cover ? html`<img class="article-cover" src="${img(p.cover)}" alt="">` : ''}
+  ${p.cover ? html`<img class="article-cover" src="${img(p.cover)}" alt="${p.title}" fetchpriority="high">` : ''}
   <div class="prose">${raw(unlinkFuture(md(p.body), live))}</div>
 </article>
 ${ctaBand(c.env, { title: 'Want a plant picked for your space?', text: 'We help new homeowners and designers choose statement plants by room, light and style — then deliver them potted and ready.' })}

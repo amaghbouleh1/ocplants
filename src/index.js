@@ -5,11 +5,12 @@ import * as P from './pages.js';
 import { layout, contact } from './layout.js';
 import { TAGS } from './config.js';
 import { livePosts } from './lib.js';
+import { registerAgentRoutes, wantsMarkdown, htmlToMarkdown, LINK_HEADER, CONTENT_SIGNAL } from './agents.js';
 import STARTER_POSTS from './starter-posts.js';
 import STARTER_PLANTS, { EXISTING_PHOTOS } from './starter-plants.js';
 
 let postsChecked = false;
-const POSTS_VERSION = 'posts_v2';
+const POSTS_VERSION = 'posts_v3';
 async function seedPostsOnce(db) {
   if (postsChecked) return;
   postsChecked = true;
@@ -18,10 +19,10 @@ async function seedPostsOnce(db) {
   // Upsert the bundled journal posts once per version. Later edits in /admin are kept until the version changes.
   await db.batch([
     ...STARTER_POSTS.map((p) => db.prepare(
-      `INSERT INTO posts (slug,title,excerpt,body,meta_description,keywords,status,publish_at) VALUES (?,?,?,?,?,?,'scheduled',?)
+      `INSERT INTO posts (slug,title,excerpt,body,meta_description,keywords,cover,status,publish_at) VALUES (?,?,?,?,?,?,?,'scheduled',?)
        ON CONFLICT(slug) DO UPDATE SET title=excluded.title, excerpt=excluded.excerpt, body=excluded.body, meta_description=excluded.meta_description,
-       keywords=excluded.keywords, publish_at=excluded.publish_at, status='scheduled', updated_at=datetime('now')`
-    ).bind(p.slug, p.title, p.excerpt, p.body, p.meta_description, p.keywords, p.publish_at)),
+       keywords=excluded.keywords, cover=excluded.cover, publish_at=excluded.publish_at, status='scheduled', updated_at=datetime('now')`
+    ).bind(p.slug, p.title, p.excerpt, p.body, p.meta_description, p.keywords, p.cover || null, p.publish_at)),
     db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').bind(POSTS_VERSION, new Date().toISOString()),
   ]);
 }
@@ -57,14 +58,27 @@ app.use('*', async (c, next) => {
   }
   try { await importPlantsOnce(c.env.DB); } catch (e) { plantsChecked = false; console.error('plant import failed', e); }
   await next();
-  if (c.req.method === 'GET' && !c.req.path.startsWith('/admin') && !c.res.headers.get('Cache-Control')) {
-    c.res.headers.set('Cache-Control', 'public, max-age=60');
+  const isAdmin = c.req.path.startsWith('/admin');
+  const ct = c.res.headers.get('Content-Type') || '';
+  if (c.req.method === 'GET' && !isAdmin && ct.includes('text/html')) {
+    // Markdown for agents: serve a clean markdown version when the client prefers text/markdown.
+    if (wantsMarkdown(c.req.header('accept'))) {
+      const md = htmlToMarkdown(await c.res.text(), contact(c.env).url);
+      c.res = new Response(md, { status: c.res.status, headers: { 'Content-Type': 'text/markdown; charset=utf-8', 'x-markdown-tokens': String(Math.ceil(md.length / 4)) } });
+    }
+    c.res.headers.set('Vary', 'Accept');
+    c.res.headers.set('Link', LINK_HEADER);
+  }
+  if (c.req.method === 'GET' && !isAdmin) {
+    c.res.headers.set('Content-Signal', CONTENT_SIGNAL);
+    if (!c.res.headers.get('Cache-Control')) c.res.headers.set('Cache-Control', 'public, max-age=60');
   }
   c.res.headers.set('X-Content-Type-Options', 'nosniff');
   c.res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 });
 
 app.route('/admin', admin);
+registerAgentRoutes(app);
 
 app.get('/', P.home);
 app.get('/shop', P.shop);
@@ -92,7 +106,7 @@ app.get('/img/:folder/:file', async (c) => {
 
 const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Bingbot'];
 app.get('/robots.txt', (c) => c.text(
-  `User-agent: *\nAllow: /\nDisallow: /admin\n\n` +
+  `# Content Signals (contentsignals.org): search, AI answers and AI training are all permitted.\nUser-agent: *\nContent-Signal: ${CONTENT_SIGNAL}\nAllow: /\nDisallow: /admin\n\n` +
   AI_BOTS.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /admin\n`).join('\n') +
   `\nSitemap: ${contact(c.env).url}/sitemap.xml\n`));
 

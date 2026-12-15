@@ -8,8 +8,8 @@ for f in sorted(glob.glob(os.path.join(os.path.dirname(__file__), 'posts', '*.md
     for line in fm.strip().splitlines():
         k, v = line.split(':', 1); meta[k.strip()] = v.strip().strip('"')
     q = lambda s: "'" + s.replace("'", "''") + "'"
-    out.append("INSERT OR REPLACE INTO posts (slug,title,excerpt,body,meta_description,keywords,status,publish_at) VALUES (%s,%s,%s,%s,%s,%s,'scheduled',%s);" % (
-        q(meta['slug']), q(meta['title']), q(meta['excerpt']), q(body.strip()), q(meta['meta_description']), q(meta['keywords']), q(meta['publish_at'])))
+    out.append("INSERT OR REPLACE INTO posts (slug,title,excerpt,body,meta_description,keywords,cover,status,publish_at) VALUES (%s,%s,%s,%s,%s,%s,%s,'scheduled',%s);" % (
+        q(meta['slug']), q(meta['title']), q(meta['excerpt']), q(body.strip()), q(meta['meta_description']), q(meta['keywords']), q(meta.get('cover','')), q(meta['publish_at'])))
 open(os.path.join(os.path.dirname(__file__), 'posts.sql'), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
 print(len(out), 'posts')
 

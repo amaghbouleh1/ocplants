@@ -3,6 +3,7 @@ export default [
 {
 "slug": "housewarming-holiday-plant-gifts-orange-county",
 "title": "Housewarming & Holiday Plant Gifts: How to Give a Statement Plant",
+"cover": "photos/chinese-money-plant-pilea-12-inch/1.jpg",
 "publish_at": "2026-12-15",
 "excerpt": "A living gift outlasts flowers and wine. Here is how to choose a plant gift that suits the home, the recipient and the season.",
 "meta_description": "How to choose a housewarming or holiday plant gift in Orange County — the best low-maintenance plants, vessel ideas, and delivery tips.",
@@ -12,6 +13,7 @@ export default [
 {
 "slug": "styling-a-new-home-with-plants",
 "title": "Just Moved In? How to Style a New Home with Statement Plants, Room by Room",
+"cover": "photos/hero/home-bottle-tree.jpg",
 "publish_at": "2026-12-15",
 "excerpt": "A new home often feels unfinished until something living is in it. A room-by-room plan for placing plants with confidence.",
 "meta_description": "Moving into a new home in Orange County? A room-by-room guide to choosing and placing statement plants by light, scale and style.",
@@ -21,6 +23,7 @@ export default [
 {
 "slug": "best-large-indoor-plants-southern-california",
 "title": "The Best Large Indoor Plants for Southern California Homes",
+"cover": "photos/large-zz-plant-34-inch/1.jpg",
 "publish_at": "2026-12-15",
 "excerpt": "Tall, architectural plants that handle California light and dry indoor air — and how to choose the right one for your space.",
 "meta_description": "The best large indoor plants and indoor trees for Orange County and Southern California homes, with light and care notes for each.",
@@ -30,6 +33,7 @@ export default [
 {
 "slug": "zz-plant-care-guide",
 "title": "ZZ Plant Care: The Complete Guide to Light, Water and Repotting",
+"cover": "photos/mature-zz-plant-34-inch-limestone-planter/1.jpg",
 "publish_at": "2026-12-15",
 "excerpt": "The ZZ plant thrives on neglect — but it still has rules. How to keep yours glossy, upright and growing for years.",
 "meta_description": "ZZ plant (Zamioculcas zamiifolia) care guide — light, watering, soil, repotting, yellow leaves and pet safety, from an Orange County plant studio.",
@@ -39,6 +43,7 @@ export default [
 {
 "slug": "variegated-rubber-plant-care",
 "title": "Variegated Rubber Plant Care: Keeping Ficus Elastica Marbled and Bright",
+"cover": "photos/variegated-rubber-plant-12-inch/1.jpg",
 "publish_at": "2026-12-15",
 "excerpt": "Cream, pink and pale-green leaves make the variegated rubber plant a favorite. Here is how to keep the color strong.",
 "meta_description": "Variegated rubber plant (Ficus elastica) care — light for strong variegation, watering, leaf drop, pruning and pet safety.",
@@ -48,6 +53,7 @@ export default [
 {
 "slug": "queensland-bottle-tree-indoor-care",
 "title": "The Queensland Bottle Tree: Care for the Sculptural Indoor Tree of the Moment",
+"cover": "photos/queensland-bottle-tree-33-inch-beige-ceramic-bowl/1.jpg",
 "publish_at": "2026-12-15",
 "excerpt": "With its swollen trunk and fine, airy canopy, the bottle tree looks like living sculpture. Here is how to keep one thriving indoors and out.",
 "meta_description": "Queensland bottle tree (Brachychiton rupestris) care indoors — light, watering, soil and Southern California outdoor tips.",
@@ -57,6 +63,7 @@ export default [
 {
 "slug": "plants-for-real-estate-staging",
 "title": "Plants for Real Estate Staging: How Greenery Helps a Listing Show and Photograph Better",
+"cover": "photos/queensland-bottle-tree-34-inch-curved-trunk/1.jpg",
 "publish_at": "2026-12-15",
 "excerpt": "Plants make staged rooms feel lived-in and finished. A guide for agents, stagers and sellers on choosing and placing them.",
 "meta_description": "How to use plants in real estate staging — best plants for listing photos and open houses, placement tips, and plant staging in Orange County.",
@@ -66,6 +73,7 @@ export default [
 {
 "slug": "office-plants-orange-county",
 "title": "Office Plants That Thrive: A Guide for Orange County Workplaces",
+"cover": "photos/zz-plant-20-inch-white-ceramic-bowl/1.jpg",
 "publish_at": "2026-12-15",
 "excerpt": "Fluorescent lights, air conditioning and busy weekends are hard on plants. These are the ones that handle office life — and how to keep them looking good.",
 "meta_description": "The best office plants for low light and low maintenance, plus placement and maintenance tips for offices in Irvine and across Orange County.",
@@ -75,6 +83,7 @@ export default [
 {
 "slug": "how-to-choose-a-planter",
 "title": "How to Choose a Planter: Limestone, Ceramic, Terracotta and More",
+"cover": "photos/variegated-agave-kissho-kan-9-inch/1.jpg",
 "publish_at": "2026-12-15",
 "excerpt": "The vessel is half of a statement plant. A guide to planter materials, sizing and drainage — and matching them to your home.",
 "meta_description": "How to choose an indoor planter — limestone, handmade ceramic, terracotta and concrete compared, plus sizing, drainage and style tips.",
@@ -84,6 +93,7 @@ export default [
 {
 "slug": "pet-safe-houseplants-guide",
 "title": "Pet-Safe Houseplants: What Cat and Dog Owners Should Know",
+"cover": "photos/ponytail-palm-23-inch-five-head/1.jpg",
 "publish_at": "2026-12-15",
 "excerpt": "Some of the most popular houseplants are toxic to pets. Which plants to keep out of reach, and beautiful pet-safe alternatives.",
 "meta_description": "Which houseplants are toxic to cats and dogs, and which are pet-safe — ZZ plants, ficus, dracaena, money trees, palms and more, per the ASPCA.",
@@ -93,6 +103,7 @@ export default [
 {
 "slug": "sculptural-plants-luxury-homes-orange-county",
 "title": "Sculptural Plants for Luxury Homes in Orange County: A Collector's Guide",
+"cover": "photos/tricolor-dracaena-marginata-6-ft-curved/1.jpg",
 "publish_at": "2026-12-18",
 "excerpt": "How to choose, place and care for sculptural statement plants in high-end Orange County homes — the species, the vessels and the details that make a plant read as art.",
 "meta_description": "A guide to sculptural statement plants for luxury homes in Orange County — bottle trees, tricolor dracaena, mature ZZ plants, agaves — and how to place them.",
@@ -102,6 +113,7 @@ export default [
 {
 "slug": "where-to-buy-statement-plants-orange-county",
 "title": "Where to Buy Statement Plants in Orange County: A Buyer's Guide to Large, High-End Plants",
+"cover": "photos/money-tree-trio-16-inch-wood-vessel/1.jpg",
 "publish_at": "2026-12-21",
 "excerpt": "Big-box garden centers, nurseries and specialist studios each serve a different buyer. What to look for when buying a large statement plant in Orange County.",
 "meta_description": "Where to buy large statement plants in Orange County, and what to check before you buy — plant health, scale, vessel, delivery and aftercare.",
@@ -111,6 +123,7 @@ export default [
 {
 "slug": "best-indoor-trees-high-ceilings",
 "title": "The Best Indoor Trees for High Ceilings and Double-Height Living Rooms",
+"cover": "photos/dracaena-fragrans-multi-branch-42-inch/1.jpg",
 "publish_at": "2026-12-24",
 "excerpt": "Tall rooms need tall plants. The indoor trees that hold their own in double-height spaces, entry halls and great rooms — and how to choose by light.",
 "meta_description": "The best tall indoor trees for high ceilings and double-height living rooms — bird of paradise, bottle trees, dracaenas, olive trees, kentia palms — chosen by light.",
@@ -120,6 +133,7 @@ export default [
 {
 "slug": "statement-plants-newport-beach-laguna-beach-coastal-homes",
 "title": "Statement Plants for Newport Beach and Laguna Beach Coastal Homes",
+"cover": "photos/bonsai-money-tree-16-inch-ceramic-pot/1.jpg",
 "publish_at": "2026-12-27",
 "excerpt": "Coastal light, ocean air and walls of glass. The statement plants that suit luxury homes from Corona del Mar to Laguna Beach and Dana Point.",
 "meta_description": "Statement plants for coastal luxury homes in Newport Beach, Corona del Mar, Laguna Beach and Dana Point — what thrives in coastal light and how to style it.",
@@ -129,6 +143,7 @@ export default [
 {
 "slug": "architectural-succulents-agave-furcraea-ponytail-palm",
 "title": "Architectural Succulents for Modern Homes: Agave, Furcraea and Ponytail Palm",
+"cover": "photos/furcraea-macdougallii-15-inch/1.jpg",
 "publish_at": "2026-12-30",
 "excerpt": "Geometric, drought tolerant and made for California light — the architectural succulents that suit modern interiors, courtyards and terraces.",
 "meta_description": "Architectural succulents for modern Orange County homes — agave, furcraea and ponytail palm. How to choose, style and care for sculptural succulents indoors and out.",
@@ -138,6 +153,7 @@ export default [
 {
 "slug": "tricolor-dracaena-marginata-sculptural-guide",
 "title": "Tricolor Dracaena Marginata: The Sculptural Statement Plant for Modern Homes",
+"cover": "photos/tricolor-dracaena-marginata-45-inch-navy-bowl/1.jpg",
 "publish_at": "2027-01-02",
 "excerpt": "Arching canes, pink-edged leaves and a tolerance for real-world light. Why the tricolor dracaena is one of the best sculptural plants — and how to care for it.",
 "meta_description": "Tricolor dracaena marginata guide — why curved, sculptural specimens make striking statement plants, plus light, watering, brown tips and pet safety.",
@@ -147,6 +163,7 @@ export default [
 {
 "slug": "bonsai-style-indoor-trees-living-sculpture",
 "title": "Bonsai-Style Indoor Trees: Money Trees, Ficus and Bottle Trees as Living Sculpture",
+"cover": "photos/money-tree-bonsai-14-inch-stone-bowl/1.jpg",
 "publish_at": "2027-01-05",
 "excerpt": "You don't need decades of bonsai training to own a tree that looks like one. The easiest bonsai-style indoor trees and how to style them in a modern home.",
 "meta_description": "Bonsai-style indoor trees for modern homes — money trees, ficus and Queensland bottle trees in shallow handmade bowls. How to choose, style and care for them.",
@@ -156,6 +173,7 @@ export default [
 {
 "slug": "fiddle-leaf-fig-vs-bird-of-paradise-vs-olive-tree-vs-bottle-tree",
 "title": "Fiddle Leaf Fig vs. Bird of Paradise vs. Olive Tree vs. Bottle Tree: Choosing a Statement Tree",
+"cover": "photos/queensland-bottle-tree-34-inch-limestone-planter/1.jpg",
 "publish_at": "2027-01-08",
 "excerpt": "Four of the most popular statement trees compared on light, care, look, pets and the rooms they suit — so you choose the right one the first time.",
 "meta_description": "Fiddle leaf fig vs bird of paradise vs olive tree vs Queensland bottle tree — a side-by-side comparison of light, care, style and pet safety for statement trees.",
@@ -165,6 +183,7 @@ export default [
 {
 "slug": "luxury-real-estate-staging-plants-orange-county",
 "title": "Plants for Luxury Listings: Staging Multimillion-Dollar Homes in Orange County",
+"cover": "photos/queensland-bottle-tree-33-inch-beige-ceramic-bowl/1.jpg",
 "publish_at": "2027-01-11",
 "excerpt": "At the top of the market, every photo is scrutinized. How agents and stagers use sculptural plants to make luxury listings feel finished, warm and worth the price.",
 "meta_description": "How to use sculptural statement plants to stage luxury real estate listings in Orange County — placement for photos, plant choice, vessels and timing.",
@@ -174,6 +193,7 @@ export default [
 {
 "slug": "plants-for-mediterranean-spanish-modern-homes-orange-county",
 "title": "Statement Plants for Mediterranean, Spanish Revival and Modern Homes in Orange County",
+"cover": "photos/variegated-agave-kissho-kan-9-inch/1.jpg",
 "publish_at": "2027-01-14",
 "excerpt": "The right statement plant depends on the architecture. How to match sculptural plants and vessels to Mediterranean, Spanish Revival, modern and coastal contemporary homes.",
 "meta_description": "How to choose statement plants and planters that match Mediterranean, Spanish Revival, modern and coastal contemporary homes in Orange County.",
