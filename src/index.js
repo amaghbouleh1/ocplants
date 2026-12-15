@@ -6,6 +6,7 @@ import { layout, contact } from './layout.js';
 import { TAGS } from './config.js';
 import { livePosts } from './lib.js';
 import { registerAgentRoutes, wantsMarkdown, htmlToMarkdown, LINK_HEADER, CONTENT_SIGNAL } from './agents.js';
+import * as G from './guides.js';
 import STARTER_POSTS from './starter-posts.js';
 import STARTER_PLANTS, { EXISTING_PHOTOS } from './starter-plants.js';
 
@@ -94,6 +95,10 @@ app.get('/maintenance', P.maintenance);
 app.get('/delivery', P.delivery);
 app.get('/about', P.about);
 app.get('/contact', P.contactPage);
+app.get('/orange-county', G.speciesHub);
+app.get('/orange-county/:species', G.speciesPage);
+app.get('/areas', G.cityHub);
+app.get('/areas/:city', G.cityPage);
 app.post('/contact', P.submitContact);
 
 // Photos from R2
@@ -134,6 +139,12 @@ app.get('/llms.txt', async (c) => {
 - [Plant maintenance plans](${k.url}/maintenance)
 - [Pickup and delivery areas](${k.url}/delivery)
 
+## Where to buy specific plants in Orange County
+${G.SPECIES.map((s) => `- [${s.name} (${s.botanical})](${k.url}/orange-county/${s.slug}): ${s.intro.split('. ')[0]}.`).join('\n')}
+
+## Cities served (hand delivery and installation)
+${G.CITIES.map((s) => `- [${s.name}](${k.url}/areas/${s.slug}): ${s.hoods}`).join('\n')}
+
 ## Available now
 ${avail.map((p) => `- [${p.name}${p.botanical ? ' (' + p.botanical + ')' : ''}](${k.url}/plants/${p.slug}): ${p.height_in ? p.height_in + '″ tall, ' : ''}${p.vessel || ''}${p.price ? ', $' + p.price : ''}`).join('\n')}
 
@@ -147,7 +158,7 @@ app.get('/sitemap.xml', async (c) => {
   const base = contact(c.env).url;
   const { results: plants } = await c.env.DB.prepare(`SELECT slug, updated_at FROM plants WHERE status!='hidden'`).all();
   const posts = await livePosts(c.env.DB, 1000);
-  const statics = ['/', '/shop', '/collected', '/custom', '/installations', '/staging', '/maintenance', '/delivery', '/about', '/contact', '/journal', ...TAGS.map((t) => '/shop/' + t.slug)];
+  const statics = ['/', '/shop', '/collected', '/custom', '/installations', '/staging', '/maintenance', '/delivery', '/about', '/contact', '/journal', ...TAGS.map((t) => '/shop/' + t.slug), ...G.GUIDE_PATHS];
   const url = (loc, mod) => `<url><loc>${base}${loc}</loc>${mod ? `<lastmod>${mod.slice(0, 10)}</lastmod>` : ''}</url>`;
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[
     ...statics.map((s) => url(s)),
@@ -161,7 +172,7 @@ app.notFound((c) => {
   c.status(404);
   return layout(c, {
     title: 'Page not found', description: 'This page could not be found.', noindex: true,
-    body: html`<section class="page-head wrap"><p class="eyebrow">404</p><h1 class="h1">This page has moved on</h1><p class="lede">The piece you were looking for may have found a home. <a href="/shop">See what's available</a> or <a href="/collected">browse the archive</a>.</p></section>`,
+    body: html`<section class="page-head wrap"><h1 class="h1">This page has moved on</h1><p class="lede">The piece you were looking for may have found a home. <a href="/shop">See what's available</a> or <a href="/collected">browse the archive</a>.</p></section>`,
   });
 });
 

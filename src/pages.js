@@ -1,16 +1,18 @@
 import { html, raw } from 'hono/html';
 import { SITE, TAGS, SERVICE_AREAS, REVIEWS, FAQ } from './config.js';
-import { layout, contact } from './layout.js';
+import { layout, contact, fronds } from './layout.js';
 import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, breadcrumbs, tagLinks } from './components.js';
+import { speciesLinks, cityLinks, arrow } from './guides.js';
 import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today } from './lib.js';
 
 const PLANT_COLS = 'id, slug, name, botanical, price, status, height_in, vessel, photos, tags, featured';
 
 const reviewsBlock = () => html`
 <section class="section reviews">
-  <div class="wrap">
-    <p class="eyebrow">Client notes</p>
-    <p class="stars" aria-label="${SITE.reviewSummary.rating} out of 5">★★★★★ <span>${SITE.reviewSummary.rating.toFixed(1)} · ${SITE.reviewSummary.count} reviews</span></p>
+  <div class="wrap" data-reveal>
+    <p class="rating" aria-label="${SITE.reviewSummary.rating} out of 5">${SITE.reviewSummary.rating.toFixed(1)}</p>
+    <p class="stars" aria-hidden="true">★★★★★</p>
+    <p class="lede">Rated five stars by ${SITE.reviewSummary.count} buyers on ${SITE.reviewSummary.source}.</p>
     ${REVIEWS.length ? html`<div class="quotes">${REVIEWS.slice(0, 3).map((r) => html`<figure><blockquote>“${r.quote}”</blockquote><figcaption>${r.name}${r.place ? ', ' + r.place : ''}</figcaption></figure>`)}</div>` : ''}
   </div>
 </section>`;
@@ -28,15 +30,25 @@ const faqSchema = (items) => ({
 });
 
 // ---------------- Home ----------------
+const mqItem = (p, dup = false) => html`
+<a class="mq-item ${dup ? 'mq-dup' : ''}" href="/plants/${p.slug}" ${dup ? raw('aria-hidden="true" tabindex="-1"') : ''}>
+  <img src="${img(photosOf(p)[0], 'sm')}" alt="${dup ? '' : p.name}" loading="lazy" decoding="async" width="467" height="700">
+  <span class="mq-cap"><b>${p.name}</b><span>${p.status === 'sold' ? 'Collected' : money(p.price)}</span></span>
+</a>`;
+
 export async function home(c) {
   const db = c.env.DB;
   const [{ results: avail }, { results: sold }, posts] = await Promise.all([
     db.prepare(`SELECT ${PLANT_COLS} FROM plants WHERE status='available' ORDER BY featured DESC, created_at DESC LIMIT 8`).all(),
-    db.prepare(`SELECT ${PLANT_COLS} FROM plants WHERE status='sold' ORDER BY sold_at DESC LIMIT 4`).all(),
+    db.prepare(`SELECT ${PLANT_COLS} FROM plants WHERE status='sold' ORDER BY sold_at DESC LIMIT 12`).all(),
     livePosts(db, 3),
   ]);
   const hero = avail.find((p) => photosOf(p).length) || null;
   const k = contact(c.env);
+  // Gallery strip: alternate available and collected pieces so the strip always feels full.
+  const strip = [];
+  const a2 = avail.filter((p) => photosOf(p).length), s2 = sold.filter((p) => photosOf(p).length);
+  for (let i = 0; i < Math.max(a2.length, s2.length); i++) { if (a2[i]) strip.push(a2[i]); if (s2[i]) strip.push(s2[i]); }
   return layout(c, {
     title: 'OC Plants — Statement Plants & Indoor Trees in Orange County',
     description: 'One-of-a-kind statement plants and indoor trees in handmade vessels. Pickup in North Tustin, hand delivery across Orange County and Southern California, plus custom installations and staging.',
@@ -44,27 +56,34 @@ export async function home(c) {
     schema: [faqSchema(FAQ)],
     body: html`
 <section class="hero">
+  ${fronds}
   <div class="hero-media">${SITE.heroImage?.src
-    ? html`<a href="${SITE.heroImage.href || '/shop'}"><img src="${SITE.heroImage.src}" srcset="${SITE.heroImage.srcSm} 900w, ${SITE.heroImage.src} 1600w" sizes="(min-width: 900px) 50vw, 100vw" alt="${SITE.heroImage.alt}" fetchpriority="high" width="1600" height="1937"></a>`
-    : hero ? html`<img src="${img(photosOf(hero)[0])}" alt="${hero.name}" fetchpriority="high">` : html`<div class="hero-ph"></div>`}</div>
+    ? html`<a href="${SITE.heroImage.href || '/shop'}"><img src="${SITE.heroImage.src}" srcset="${SITE.heroImage.srcSm} 900w, ${SITE.heroImage.src} 1600w" sizes="(min-width: 960px) 46vw, 100vw" alt="${SITE.heroImage.alt}" fetchpriority="high" width="1600" height="1937"></a>`
+    : hero ? html`<img src="${img(photosOf(hero)[0])}" alt="${hero.name}" fetchpriority="high">` : ''}</div>
   <div class="hero-copy wrap">
-    <p class="eyebrow">Orange County · Southern California</p>
-    <h1>Statement plants,<br><em>chosen like art.</em></h1>
-    <p class="lede">Architectural plants and indoor trees, each potted in a vessel picked to match. One of a kind, ready to pick up or hand deliver.</p>
+    <p class="eyebrow">Orange County, California</p>
+    <h1>Statement plants, chosen like art.</h1>
+    <p class="lede">Sculptural plants and indoor trees, each potted in a vessel picked to match. One of a kind, ready to pick up or hand deliver.</p>
     <div class="btns"><a class="btn" href="/shop">Shop the collection</a><a class="btn ghost" href="/contact?kind=custom">Commission a piece</a></div>
+    <p class="hero-proof"><span><b>★★★★★</b> ${SITE.reviewSummary.rating.toFixed(1)} from ${SITE.reviewSummary.count} buyers</span><span>Pickup in North Tustin or hand delivery</span></p>
   </div>
 </section>
 
+${strip.length > 3 ? html`<section class="marquee" aria-label="The collection">
+  <div class="wrap mq-head"><h2 class="h2">The collection</h2><a class="more" href="/shop">Shop all</a></div>
+  <div class="mq-view"><div class="mq-track">${strip.map((p) => mqItem(p))}${strip.map((p) => mqItem(p, true))}</div></div>
+</section>` : ''}
+
 <section class="section">
   <div class="wrap">
-    <div class="section-head"><h2 class="h2">Available now</h2><a class="more" href="/shop">View all →</a></div>
+    <div class="section-head" data-reveal><h2 class="h2">Available now</h2><a class="more" href="/shop">View all</a></div>
     ${grid(avail)}
   </div>
 </section>
 
-<section class="section split">
-  <div class="wrap split-inner">
-    <div><p class="eyebrow">The approach</p><h2 class="h2">Every piece is a single piece.</h2></div>
+<section class="section light split">
+  <div class="wrap split-inner" data-reveal>
+    <div><h2 class="h2">Every piece is a single piece.</h2></div>
     <div class="prose">
       <p>OC Plants is a small studio in North Tustin offering statement plants for homes, offices and listings across Southern California. We look for plants with real character — a bottle tree's swollen trunk, a ZZ plant's dense, glossy upright stems, a rubber plant's marbled leaves — and pair each one with a handmade or imported vessel.</p>
       <p>Because each plant is one of a kind, what you see is exactly what you get. When it's gone, it moves to our <a href="/collected">Collected</a> archive.</p>
@@ -74,42 +93,42 @@ export async function home(c) {
 
 <section class="section services">
   <div class="wrap">
-    <p class="eyebrow">Services</p>
+    <h2 class="h2" data-reveal>Beyond the single plant</h2>
     <div class="svc-grid">
-      <a class="svc" href="/custom"><span>01</span><h3>Custom pieces</h3><p>Tell us the space, the light and the look. We source and pot a plant to fit.</p></a>
-      <a class="svc" href="/installations"><span>02</span><h3>Installations</h3><p>Plant design and installation for homes and offices, from one corner to every room.</p></a>
-      <a class="svc" href="/staging"><span>03</span><h3>Real estate staging</h3><p>Greenery that makes listings photograph and show beautifully, quoted per property.</p></a>
-      <a class="svc" href="/maintenance"><span>04</span><h3>Maintenance</h3><p>Quarterly or yearly visits to keep plants healthy, clean and looking their best.</p></a>
+      <a class="svc" href="/custom" data-reveal><h3>Custom pieces</h3><p>Tell us the space, the light and the look. We source and pot a plant to fit.</p>${arrow}</a>
+      <a class="svc" href="/installations" data-reveal><h3>Installations</h3><p>Plant design and installation for homes and offices, from one corner to every room.</p>${arrow}</a>
+      <a class="svc" href="/staging" data-reveal><h3>Real estate staging</h3><p>Greenery that makes listings photograph and show beautifully, quoted per property.</p>${arrow}</a>
+      <a class="svc" href="/maintenance" data-reveal><h3>Maintenance</h3><p>Quarterly or yearly visits to keep plants healthy, clean and looking their best.</p>${arrow}</a>
     </div>
   </div>
 </section>
 
-<section class="section how">
+<section class="section light how">
   <div class="wrap">
-    <h2 class="h2">How it works</h2>
+    <h2 class="h2" data-reveal>How it works</h2>
     <ol class="steps">
-      <li><h3>Choose</h3><p>Browse what's available, or ask us to find something specific.</p></li>
-      <li><h3>Reserve</h3><p>Text${k.telDisplay ? ' ' + k.telDisplay : ''} or send a message, and we hold the piece for you.</p></li>
-      <li><h3>Receive</h3><p>Pick up in North Tustin or choose hand delivery. Pay by Zelle or cash.</p></li>
+      <li data-reveal><h3>Choose</h3><p>Browse what's available, or ask us to find something specific.</p></li>
+      <li data-reveal><h3>Reserve</h3><p>Text${k.telDisplay ? ' ' + k.telDisplay : ''} or send a message, and we hold the piece for you.</p></li>
+      <li data-reveal><h3>Receive</h3><p>Pick up in North Tustin or choose hand delivery. Pay by Zelle or cash.</p></li>
     </ol>
   </div>
 </section>
-
-${sold.length ? html`<section class="section">
-  <div class="wrap">
-    <div class="section-head"><h2 class="h2">Recently collected</h2><a class="more" href="/collected">The archive →</a></div>
-    ${grid(sold)}
-  </div>
-</section>` : ''}
 
 ${reviewsBlock()}
 
 ${posts.length ? html`<section class="section">
   <div class="wrap">
-    <div class="section-head"><h2 class="h2">From the journal</h2><a class="more" href="/journal">All articles →</a></div>
+    <div class="section-head" data-reveal><h2 class="h2">From the journal</h2><a class="more" href="/journal">All articles</a></div>
     <div class="posts">${posts.map(postCard)}</div>
   </div>
 </section>` : ''}
+
+<section class="section">
+  <div class="wrap finder" data-reveal>
+    <div><h2>Find a plant in Orange County</h2>${speciesLinks()}</div>
+    <div><h2>Delivery by city</h2>${cityLinks()}</div>
+  </div>
+</section>
 
 ${faqBlock(FAQ)}
 ${ctaBand(c.env)}`,
@@ -134,7 +153,7 @@ export async function shop(c) {
       { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: results.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${k.url}/plants/${p.slug}` })) },
     ],
     body: html`
-<section class="page-head wrap">
+<section class="page-head wide wrap">
   <p class="eyebrow">${results.length} piece${results.length === 1 ? '' : 's'} available</p>
   <h1 class="h1">${h1}</h1>
   <p class="lede">${tag ? tag.intro : 'Each plant below is a single piece, photographed as-is. Reserve by text or message, then pick up in North Tustin or choose hand delivery.'}</p>
@@ -188,8 +207,8 @@ export async function plant(c) {
 <article class="pdp wrap">
   <div class="pdp-gallery">
     ${photos.length
-      ? html`<div class="gallery" tabindex="0" aria-label="Photos">${photos.map((x, i) => html`<img src="${img(x)}" alt="${p.name}, photo ${i + 1} of ${photos.length}" ${i ? raw('loading="lazy"') : raw('fetchpriority="high"')} width="900" height="1125">`)}</div>
-         ${photos.length > 1 ? html`<p class="gallery-hint">${photos.length} photos · swipe</p>` : ''}`
+      ? html`<div class="gallery" tabindex="0" aria-label="Photos">${photos.map((x, i) => html`<img src="${img(x)}" alt="${p.name}, photo ${i + 1} of ${photos.length}" ${i ? raw('loading="lazy"') : raw('fetchpriority="high"')} width="800" height="1200">`)}</div>
+         ${photos.length > 1 ? html`<p class="gallery-hint">${photos.length} photos, swipe to see more</p>` : ''}`
       : picture(p, 'lg', { cls: 'pdp-ph' })}
   </div>
   <div class="pdp-info">
@@ -204,7 +223,7 @@ export async function plant(c) {
                <a class="btn" href="${smsHref(c.env, smsText)}">Text to reserve</a>
                <a class="btn ghost" href="#inquire">Send a message</a>
              </div>
-             <p class="fine">Pickup in North Tustin · Hand delivery available · Zelle or cash at pickup</p>`}
+             <p class="fine">Pickup in North Tustin. Hand delivery available. Zelle or cash.</p>`}
     <dl class="specs">${specs.map(([a, b]) => html`<div><dt>${a}</dt><dd>${b}</dd></div>`)}</dl>
     <div class="prose">${raw(md(p.description))}</div>
     ${tags.length ? html`<p class="tag-links">${tagLinks(p)}</p>` : ''}
@@ -234,9 +253,9 @@ ${ctaBand(c.env, { title: 'See something you missed?', text: 'Send us a screensh
 
 // ---------------- Journal ----------------
 const postCard = (p) => html`
-<a class="post-card" href="/journal/${p.slug}">
-  ${p.cover ? html`<img src="${img(p.cover, 'sm')}" alt="${p.title}" loading="lazy" width="700" height="467">` : html`<div class="ph small"><span>Journal</span></div>`}
-  <p class="eyebrow">${fmtDate(p.publish_at)}</p>
+<a class="post-card" href="/journal/${p.slug}" data-reveal>
+  <div class="post-media">${p.cover ? html`<img src="${img(p.cover, 'sm')}" alt="${p.title}" loading="lazy" width="700" height="467">` : html`<div class="ph small"><span>Journal</span></div>`}</div>
+  <p class="post-date">${fmtDate(p.publish_at)}</p>
   <h3>${p.title}</h3>
   <p>${p.excerpt || ''}</p>
 </a>`;
@@ -286,13 +305,13 @@ export async function post(c) {
       faqFromMarkdown(p.body),
     ].filter(Boolean),
     body: html`
-<article class="article wrap narrow">
+<div class="light"><article class="article wrap narrow">
   <nav class="crumbs"><a href="/journal">Journal</a></nav>
   <h1 class="h1">${p.title}</h1>
-  <p class="byline">By OC Plants · North Tustin, Orange County · ${fmtDate(p.publish_at)}</p>
+  <p class="byline">By OC Plants, North Tustin, Orange County. ${fmtDate(p.publish_at)}</p>
   ${p.cover ? html`<img class="article-cover" src="${img(p.cover)}" alt="${p.title}" fetchpriority="high">` : ''}
-  <div class="prose">${raw(unlinkFuture(md(p.body), live))}</div>
-</article>
+  <div class="prose">${raw(unlinkFuture(md(p.body), live).replace(/<table>/g, '<div class="table-scroll"><table>').replace(/<\/table>/g, '</table></div>'))}</div>
+</article></div>
 ${ctaBand(c.env, { title: 'Want a plant picked for your space?', text: 'We help new homeowners and designers choose statement plants by room, light and style — then deliver them potted and ready.' })}
 ${more.length ? html`<section class="section"><div class="wrap"><h2 class="h2">Keep reading</h2><div class="posts">${more.map(postCard)}</div></div></section>` : ''}`,
   });
@@ -309,7 +328,7 @@ const svcPage = (c, { path, title, description, eyebrow, h1, lede, sections, ste
     body: html`
 <section class="page-head wrap"><p class="eyebrow">${eyebrow}</p><h1 class="h1">${h1}</h1><p class="lede">${lede}</p>
 <div class="btns"><a class="btn" href="#inquire">Start a conversation</a></div></section>
-<section class="section"><div class="wrap narrow prose">${raw(md(sections))}</div></section>
+<section class="section light"><div class="wrap narrow prose">${raw(md(sections))}</div></section>
 ${steps ? html`<section class="section how"><div class="wrap"><h2 class="h2">The process</h2><ol class="steps">${steps.map(([h, t]) => html`<li><h3>${h}</h3><p>${t}</p></li>`)}</ol></div></section>` : ''}
 ${faq.length ? faqBlock(faq) : ''}
 <section class="section" id="inquire"><div class="wrap narrow">${inquiryForm({ kind, heading: 'Tell us about your space' })}</div></section>`,

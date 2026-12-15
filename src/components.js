@@ -1,15 +1,15 @@
 import { html, raw } from 'hono/html';
 import { money, photosOf, img, tagLabel, parseTags } from './lib.js';
-import { contact } from './layout.js';
+import { contact, fronds } from './layout.js';
 
 export function picture(p, size = 'sm', { eager = false, cls = '' } = {}) {
   const key = photosOf(p)[0];
   if (!key) return html`<div class="ph ${cls}" role="img" aria-label="${p.name}"><span>${p.botanical || p.name}</span></div>`;
-  return html`<img class="${cls}" src="${img(key, size)}" alt="${p.name}${p.vessel ? ' in ' + p.vessel.toLowerCase() : ''}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="900" height="1125">`;
+  return html`<img class="${cls}" src="${img(key, size)}" alt="${p.name}${p.vessel ? ' in ' + p.vessel.toLowerCase() : ''}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="800" height="1200">`;
 }
 
 export const plantCard = (p, i = 0) => html`
-<a class="card" href="/plants/${p.slug}">
+<a class="card" href="/plants/${p.slug}" data-reveal>
   <div class="card-media">${picture(p, 'sm', { eager: i < 2 })}${p.status === 'sold' ? html`<span class="badge">Collected</span>` : ''}</div>
   <div class="card-body">
     <h3>${p.name}</h3>
@@ -19,7 +19,7 @@ export const plantCard = (p, i = 0) => html`
 </a>`;
 
 export const grid = (items) =>
-  items.length ? html`<div class="grid">${items.map((p, i) => plantCard(p, i))}</div>` : html`<p class="empty">New pieces are on the way — <a href="/contact">ask what's coming</a>.</p>`;
+  items.length ? html`<div class="grid">${items.map((p, i) => plantCard(p, i))}</div>` : html`<p class="empty">New pieces are on the way. <a href="/contact">ask what's coming</a>.</p>`;
 
 export const tagChips = (tags, active) => html`
 <nav class="chips" aria-label="Filter plants">
@@ -36,12 +36,13 @@ export const ctaBand = (env, { title = 'Looking for something specific?', text =
   const k = contact(env);
   return html`
 <section class="band">
-  <div class="wrap band-inner">
+  ${fronds}
+  <div class="wrap band-inner" data-reveal>
     <h2>${title}</h2>
     <p>${text}</p>
     <div class="btns">
       <a class="btn" href="/contact?kind=custom">Request a custom piece</a>
-      ${k.tel ? html`<a class="btn ghost light" href="${smsHref(env, 'Hi! I found you on ocplants.com and have a question.')}">Text ${k.telDisplay}</a>` : ''}
+      ${k.tel ? html`<a class="btn ghost" href="${smsHref(env, 'Hi! I found you on ocplants.com and have a question.')}">Text ${k.telDisplay}</a>` : ''}
     </div>
   </div>
 </section>`;
