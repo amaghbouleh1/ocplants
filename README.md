@@ -1,0 +1,39 @@
+# OCplants.com
+
+Free-tier Cloudflare site: Worker (pages + admin), D1 (listings, journal, inbox), R2 (photos), Workers AI (descriptions).
+
+## One-time setup
+Already done through the Cloudflare connector: D1 database `ocplants` created, tables built, 2 listings loaded. The 10 journal posts load automatically on the first visit.
+
+**In the Cloudflare dashboard (phone is fine):**
+1. R2 → enable R2 (needed for photos). Then create a bucket named `ocplants-photos` (or ask Claude to create it).
+2. Add `ocplants.com` as a site (Free plan). In Squarespace: Domains → ocplants.com → turn **DNSSEC off** → Nameservers → **Use custom nameservers** → paste Cloudflare's two.
+
+**On a computer (≈10 min), in this folder:**
+```
+npm install
+npx wrangler login
+npx wrangler deploy
+npx wrangler secret put ADMIN_PASSWORD     # choose your admin password
+npx wrangler secret put SESSION_SECRET     # paste any long random text
+```
+3. Once ocplants.com shows Active in Cloudflare: Workers & Pages → ocplants → Settings → Domains & Routes → Add → Custom domain → `ocplants.com` (and `www.ocplants.com`).
+4. Google: add the site in Search Console, submit `https://ocplants.com/sitemap.xml`, and create a Google Business Profile (service-area business, address hidden).
+
+## Daily use (phone)
+- Go to `ocplants.com/admin`, sign in, tap **+ New listing**. Add to Home Screen for an app-like icon.
+- Fill the template → **Write description with AI** → review → **Publish listing**.
+- **Mark sold** moves a plant to the Collected archive (its page stays live for SEO).
+- **Inbox** shows website messages. Journal posts go live on their publish date.
+
+## Optional alerts
+- Phone push: install the free **ntfy** app, subscribe to a hard-to-guess topic, set `NTFY_TOPIC`.
+- Email (to amaghbouleh1@gmail.com): Cloudflare dashboard → ocplants.com → Email → Email Routing → Enable → add amaghbouleh1@gmail.com as a destination and click the verification link Gmail receives. Then remove the `//` before `"send_email"` in `wrangler.jsonc` and run `npx wrangler deploy` again.
+
+## Local preview
+`npx wrangler d1 migrations apply ocplants --local && npx wrangler dev`
+(AI button needs the deployed site.)
+
+## Journal
+Posts live in `seed/posts/*.md`. Edit there, run `python3 seed/build_posts.py`, then re-run the posts.sql command — or edit directly in the admin.
+Links to posts that aren't published yet show as plain text until their date.

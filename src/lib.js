@@ -1,0 +1,64 @@
+import { marked } from 'marked';
+import { TAGS } from './config.js';
+
+export const slugify = (s) =>
+  String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
+    .replace(/['’"]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+
+export const money = (n) => (n == null || n === '' ? '' : '$' + Number(n).toLocaleString('en-US'));
+export const md = (s) => marked.parse(String(s || ''), { breaks: false });
+export const stripMd = (s) => String(s || '').replace(/[#*_>`\[\]()!-]/g, '').replace(/\s+/g, ' ').trim();
+export const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s);
+
+export const tagLabel = (slug) => TAGS.find((t) => t.slug === slug)?.label || slug;
+export const parseTags = (s) => String(s || '').split(',').map((t) => t.trim()).filter(Boolean);
+export const photosOf = (p) => { try { return JSON.parse(p.photos || '[]'); } catch { return []; } };
+export const img = (key, size = 'lg') => (key ? `/img/${size === 'sm' ? key.replace(/\.jpg$/, '-sm.jpg') : key}` : '');
+
+export const LIGHT = { low: 'Low to medium light', medium: 'Medium, indirect light', bright: 'Bright, indirect light' };
+export const CARE = { easy: 'Easy care', moderate: 'Moderate care', attentive: 'Attentive care' };
+export const PET = { safe: 'Generally pet-safe', toxic: 'Not pet-safe (toxic if eaten)', unknown: '' };
+export const PLACEMENT = { indoor: 'Indoor', 'indoor-outdoor': 'Indoor or covered outdoor', outdoor: 'Outdoor' };
+
+export function dims(p) {
+  const out = [];
+  if (p.height_in) out.push(['Plant height', `${+p.height_in}″`]);
+  if (p.width_in) out.push(['Plant width', `${+p.width_in}″`]);
+  if (p.pot_diameter_in || p.pot_height_in)
+    out.push(['Vessel', [p.pot_diameter_in && `${+p.pot_diameter_in}″ diameter`, p.pot_height_in && `${+p.pot_height_in}″ tall`].filter(Boolean).join(' × ')]);
+  return out;
+}
+
+export const today = () => new Date().toISOString().slice(0, 10);
+
+export async function livePosts(db, limit = 100) {
+  const { results } = await db.prepare(
+    `SELECT id, slug, title, excerpt, cover, publish_at, updated_at FROM posts
+     WHERE status = 'scheduled' AND publish_at <= ? ORDER BY publish_at DESC LIMIT ?`
+  ).bind(today(), limit).all();
+  return results;
+}
+
+// ---- Admin session: HMAC-signed expiring cookie ----
+const enc = new TextEncoder();
+async function hmac(secret, msg) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(msg));
+  return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/[+/=]/g, (c) => ({ '+': '-', '/': '_', '=': '' }[c]));
+}
+export async function makeSession(secret, days = 30) {
+  const exp = Date.now() + days * 864e5;
+  return `${exp}.${await hmac(secret, String(exp))}`;
+}
+export async function checkSession(secret, token) {
+  if (!token || !secret) return false;
+  const [exp, sig] = token.split('.');
+  if (!exp || !sig || Number(exp) < Date.now()) return false;
+  return safeEqual(sig, await hmac(secret, exp));
+}
+export function safeEqual(a, b) {
+  a = String(a); b = String(b);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
+}

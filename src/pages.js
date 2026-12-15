@@ -1,0 +1,431 @@
+import { html, raw } from 'hono/html';
+import { SITE, TAGS, SERVICE_AREAS, REVIEWS, FAQ } from './config.js';
+import { layout, contact } from './layout.js';
+import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, breadcrumbs, tagLinks } from './components.js';
+import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today } from './lib.js';
+
+const PLANT_COLS = 'id, slug, name, botanical, price, status, height_in, vessel, photos, tags, featured';
+
+const reviewsBlock = () => html`
+<section class="section reviews">
+  <div class="wrap">
+    <p class="eyebrow">Client notes</p>
+    <p class="stars" aria-label="${SITE.reviewSummary.rating} out of 5">★★★★★ <span>${SITE.reviewSummary.rating.toFixed(1)} · ${SITE.reviewSummary.count} reviews</span></p>
+    ${REVIEWS.length ? html`<div class="quotes">${REVIEWS.slice(0, 3).map((r) => html`<figure><blockquote>“${r.quote}”</blockquote><figcaption>${r.name}${r.place ? ', ' + r.place : ''}</figcaption></figure>`)}</div>` : ''}
+  </div>
+</section>`;
+
+const faqBlock = (items) => html`
+<section class="section faq">
+  <div class="wrap narrow">
+    <h2 class="h2">Questions</h2>
+    ${items.map((f) => html`<details><summary>${f.q}</summary><p>${f.a}</p></details>`)}
+  </div>
+</section>`;
+const faqSchema = (items) => ({
+  '@context': 'https://schema.org', '@type': 'FAQPage',
+  mainEntity: items.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+});
+
+// ---------------- Home ----------------
+export async function home(c) {
+  const db = c.env.DB;
+  const [{ results: avail }, { results: sold }, posts] = await Promise.all([
+    db.prepare(`SELECT ${PLANT_COLS} FROM plants WHERE status='available' ORDER BY featured DESC, created_at DESC LIMIT 8`).all(),
+    db.prepare(`SELECT ${PLANT_COLS} FROM plants WHERE status='sold' ORDER BY sold_at DESC LIMIT 4`).all(),
+    livePosts(db, 3),
+  ]);
+  const hero = avail.find((p) => photosOf(p).length) || null;
+  const k = contact(c.env);
+  return layout(c, {
+    title: 'OC Plants — Statement Plants & Indoor Trees in Orange County',
+    description: 'One-of-a-kind statement plants and indoor trees in handmade vessels. Pickup in North Tustin, hand delivery across Orange County and Southern California, plus custom installations and staging.',
+    path: '/',
+    schema: [faqSchema(FAQ)],
+    body: html`
+<section class="hero">
+  <div class="hero-media">${hero ? html`<img src="${img(photosOf(hero)[0])}" alt="${hero.name}" fetchpriority="high">` : html`<div class="hero-ph"></div>`}</div>
+  <div class="hero-copy wrap">
+    <p class="eyebrow">Orange County · Southern California</p>
+    <h1>Statement plants,<br><em>chosen like art.</em></h1>
+    <p class="lede">Architectural plants and indoor trees, each potted in a vessel picked to match. One of a kind, ready to pick up or hand deliver.</p>
+    <div class="btns"><a class="btn" href="/shop">Shop the collection</a><a class="btn ghost" href="/contact?kind=custom">Commission a piece</a></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head"><h2 class="h2">Available now</h2><a class="more" href="/shop">View all →</a></div>
+    ${grid(avail)}
+  </div>
+</section>
+
+<section class="section split">
+  <div class="wrap split-inner">
+    <div><p class="eyebrow">The approach</p><h2 class="h2">Every piece is a single piece.</h2></div>
+    <div class="prose">
+      <p>OC Plants is a small studio in North Tustin offering statement plants for homes, offices and listings across Southern California. We look for plants with real character — a bottle tree's swollen trunk, a ZZ plant's dense, glossy upright stems, a rubber plant's marbled leaves — and pair each one with a handmade or imported vessel.</p>
+      <p>Because each plant is one of a kind, what you see is exactly what you get. When it's gone, it moves to our <a href="/collected">Collected</a> archive.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section services">
+  <div class="wrap">
+    <p class="eyebrow">Services</p>
+    <div class="svc-grid">
+      <a class="svc" href="/custom"><span>01</span><h3>Custom pieces</h3><p>Tell us the space, the light and the look. We source and pot a plant to fit.</p></a>
+      <a class="svc" href="/installations"><span>02</span><h3>Installations</h3><p>Plant design and installation for homes and offices, from one corner to every room.</p></a>
+      <a class="svc" href="/staging"><span>03</span><h3>Real estate staging</h3><p>Greenery that makes listings photograph and show beautifully, quoted per property.</p></a>
+      <a class="svc" href="/maintenance"><span>04</span><h3>Maintenance</h3><p>Quarterly or yearly visits to keep plants healthy, clean and looking their best.</p></a>
+    </div>
+  </div>
+</section>
+
+<section class="section how">
+  <div class="wrap">
+    <h2 class="h2">How it works</h2>
+    <ol class="steps">
+      <li><h3>Choose</h3><p>Browse what's available, or ask us to find something specific.</p></li>
+      <li><h3>Reserve</h3><p>Text${k.telDisplay ? ' ' + k.telDisplay : ''} or send a message, and we hold the piece for you.</p></li>
+      <li><h3>Receive</h3><p>Pick up in North Tustin or choose hand delivery. Pay by Zelle or cash.</p></li>
+    </ol>
+  </div>
+</section>
+
+${sold.length ? html`<section class="section">
+  <div class="wrap">
+    <div class="section-head"><h2 class="h2">Recently collected</h2><a class="more" href="/collected">The archive →</a></div>
+    ${grid(sold)}
+  </div>
+</section>` : ''}
+
+${reviewsBlock()}
+
+${posts.length ? html`<section class="section">
+  <div class="wrap">
+    <div class="section-head"><h2 class="h2">From the journal</h2><a class="more" href="/journal">All articles →</a></div>
+    <div class="posts">${posts.map(postCard)}</div>
+  </div>
+</section>` : ''}
+
+${faqBlock(FAQ)}
+${ctaBand(c.env)}`,
+  });
+}
+
+// ---------------- Shop ----------------
+export async function shop(c) {
+  const tagSlug = c.req.param('tag');
+  const tag = tagSlug ? TAGS.find((t) => t.slug === tagSlug) : null;
+  if (tagSlug && !tag) return c.notFound();
+  const { results } = await c.env.DB.prepare(
+    `SELECT ${PLANT_COLS} FROM plants WHERE status='available' ${tag ? "AND (','||tags||',') LIKE ?" : ''} ORDER BY featured DESC, created_at DESC`
+  ).bind(...(tag ? [`%,${tag.slug},%`] : [])).all();
+  const k = contact(c.env);
+  const h1 = tag ? `${tag.h1} for Sale in Orange County` : 'Statement Plants for Sale in Orange County';
+  return layout(c, {
+    title: tag ? `${tag.h1} for Sale — Orange County` : 'Shop Statement Plants & Indoor Trees — Orange County',
+    description: tag ? `${tag.intro} Pickup in North Tustin or hand delivery across Southern California.` : 'Shop one-of-a-kind statement plants, indoor trees and potted specimens in handmade vessels. Pickup in North Tustin or hand delivery across Orange County.',
+    schema: [
+      breadcrumbs(k, [['Home', '/'], ['Shop', '/shop'], ...(tag ? [[tag.h1, '/shop/' + tag.slug]] : [])]),
+      { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: results.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${k.url}/plants/${p.slug}` })) },
+    ],
+    body: html`
+<section class="page-head wrap">
+  <p class="eyebrow">${results.length} piece${results.length === 1 ? '' : 's'} available</p>
+  <h1 class="h1">${h1}</h1>
+  <p class="lede">${tag ? tag.intro : 'Each plant below is a single piece, photographed as-is. Reserve by text or message, then pick up in North Tustin or choose hand delivery.'}</p>
+</section>
+<section class="wrap">${tagChips(TAGS, tag?.slug)}</section>
+<section class="section tight"><div class="wrap">${grid(results)}</div></section>
+${ctaBand(c.env)}`,
+  });
+}
+
+// ---------------- Plant detail ----------------
+export async function plant(c) {
+  const p = await c.env.DB.prepare(`SELECT * FROM plants WHERE slug=? AND status!='hidden'`).bind(c.req.param('slug')).first();
+  if (!p) return c.notFound();
+  const k = contact(c.env);
+  const photos = photosOf(p);
+  const tags = parseTags(p.tags);
+  const sold = p.status === 'sold';
+  const { results: related } = await c.env.DB.prepare(
+    `SELECT ${PLANT_COLS} FROM plants WHERE status='available' AND id!=? ${tags[0] ? "AND (','||tags||',') LIKE ?" : ''} ORDER BY featured DESC, created_at DESC LIMIT 4`
+  ).bind(p.id, ...(tags[0] ? [`%,${tags[0]},%`] : [])).all();
+  const desc = p.meta_description || clip(stripMd(p.description) || `${p.name} available in Orange County.`, 155);
+  const specs = [
+    ...dims(p),
+    p.vessel && ['Vessel style', p.vessel],
+    p.light && ['Light', LIGHT[p.light]],
+    p.care && ['Care', CARE[p.care]],
+    p.placement && ['Placement', PLACEMENT[p.placement]],
+    p.pet_safety && PET[p.pet_safety] && ['Pets', PET[p.pet_safety]],
+  ].filter(Boolean);
+  const productLd = {
+    '@context': 'https://schema.org', '@type': 'Product',
+    name: p.name, sku: 'OCP-' + p.id, description: desc,
+    image: photos.map((x) => k.url + img(x)),
+    brand: { '@type': 'Brand', name: SITE.name },
+    additionalProperty: specs.map(([n, v]) => ({ '@type': 'PropertyValue', name: n, value: v })),
+    offers: {
+      '@type': 'Offer', url: `${k.url}/plants/${p.slug}`, priceCurrency: 'USD', price: p.price || 0,
+      availability: sold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+      itemCondition: 'https://schema.org/NewCondition',
+      seller: { '@id': k.url + '/#business' },
+    },
+  };
+  const smsText = `Hi! I'm interested in the ${p.name}${p.price && !sold ? ` (${money(p.price)})` : ''}: ${k.url}/plants/${p.slug}`;
+  return layout(c, {
+    title: p.seo_title || `${p.name}${p.botanical ? ` (${p.botanical})` : ''} — ${sold ? 'Collected' : 'For Sale in Orange County'}`,
+    description: desc,
+    image: photos[0] ? img(photos[0]) : undefined,
+    schema: [productLd, breadcrumbs(k, [['Home', '/'], [sold ? 'Collected' : 'Shop', sold ? '/collected' : '/shop'], [p.name, '/plants/' + p.slug]])],
+    body: html`
+<article class="pdp wrap">
+  <div class="pdp-gallery">
+    ${photos.length
+      ? html`<div class="gallery" tabindex="0" aria-label="Photos">${photos.map((x, i) => html`<img src="${img(x)}" alt="${p.name}, photo ${i + 1} of ${photos.length}" ${i ? raw('loading="lazy"') : raw('fetchpriority="high"')} width="900" height="1125">`)}</div>
+         ${photos.length > 1 ? html`<p class="gallery-hint">${photos.length} photos · swipe</p>` : ''}`
+      : picture(p, 'lg', { cls: 'pdp-ph' })}
+  </div>
+  <div class="pdp-info">
+    <nav class="crumbs"><a href="/">Home</a> / <a href="${sold ? '/collected' : '/shop'}">${sold ? 'Collected' : 'Shop'}</a></nav>
+    <h1 class="h1">${p.name}</h1>
+    ${p.botanical ? html`<p class="botanical">${p.botanical}</p>` : ''}
+    <p class="pdp-price">${sold ? html`<span class="sold">Collected</span>` : money(p.price)}</p>
+    ${sold
+      ? html`<p>This piece has found its home. We regularly source similar plants — tell us what you're looking for.</p>
+             <div class="btns stack"><a class="btn" href="/contact?kind=custom&plant=${p.slug}">Request something similar</a></div>`
+      : html`<div class="btns stack">
+               <a class="btn" href="${smsHref(c.env, smsText)}">Text to reserve</a>
+               <a class="btn ghost" href="#inquire">Send a message</a>
+             </div>
+             <p class="fine">Pickup in North Tustin · Hand delivery available · Zelle or cash at pickup</p>`}
+    <dl class="specs">${specs.map(([a, b]) => html`<div><dt>${a}</dt><dd>${b}</dd></div>`)}</dl>
+    <div class="prose">${raw(md(p.description))}</div>
+    ${tags.length ? html`<p class="tag-links">${tagLinks(p)}</p>` : ''}
+  </div>
+</article>
+${related.length ? html`<section class="section"><div class="wrap"><h2 class="h2">You may also like</h2>${grid(related)}</div></section>` : ''}
+<section class="section" id="inquire"><div class="wrap narrow">${inquiryForm({ kind: sold ? 'custom' : 'purchase', plant: p, heading: sold ? 'Request something similar' : 'Ask about this piece' })}</div></section>`,
+  });
+}
+
+// ---------------- Collected (portfolio) ----------------
+export async function collected(c) {
+  const { results } = await c.env.DB.prepare(`SELECT ${PLANT_COLS} FROM plants WHERE status='sold' ORDER BY sold_at DESC, updated_at DESC`).all();
+  return layout(c, {
+    title: 'Collected — Past Statement Plants & Placements',
+    description: 'An archive of statement plants and indoor trees that have found homes across Orange County and Southern California. Commission something similar.',
+    body: html`
+<section class="page-head wrap">
+  <p class="eyebrow">The archive</p>
+  <h1 class="h1">Collected pieces</h1>
+  <p class="lede">Plants that have found their homes. Each was one of a kind — but we source similar specimens regularly, and can find one for your space.</p>
+</section>
+<section class="section tight"><div class="wrap">${grid(results)}</div></section>
+${ctaBand(c.env, { title: 'See something you missed?', text: 'Send us a screenshot or a description. We will look for a comparable plant and vessel.' })}`,
+  });
+}
+
+// ---------------- Journal ----------------
+const postCard = (p) => html`
+<a class="post-card" href="/journal/${p.slug}">
+  ${p.cover ? html`<img src="${img(p.cover, 'sm')}" alt="" loading="lazy">` : html`<div class="ph small"><span>Journal</span></div>`}
+  <p class="eyebrow">${fmtDate(p.publish_at)}</p>
+  <h3>${p.title}</h3>
+  <p>${p.excerpt || ''}</p>
+</a>`;
+// Links to posts that aren't published yet render as plain text until their date.
+const unlinkFuture = (h, live) => h.replace(/<a href="\/journal\/([a-z0-9-]+)">(.*?)<\/a>/g, (m, slug, text) => (live.has(slug) ? m : text));
+const fmtDate = (d) => (d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '');
+
+export async function journal(c) {
+  const posts = await livePosts(c.env.DB);
+  return layout(c, {
+    title: 'Journal — Plant Care, Styling & Design for Southern California Homes',
+    description: 'Plant care guides, styling ideas for new homes and notes on statement plants from OC Plants in Orange County.',
+    body: html`
+<section class="page-head wrap"><p class="eyebrow">Journal</p><h1 class="h1">Plant care &amp; styling notes</h1>
+<p class="lede">Practical guides for keeping statement plants thriving — and ideas for styling them in Southern California homes.</p></section>
+<section class="section tight"><div class="wrap"><div class="posts">${posts.length ? posts.map(postCard) : html`<p class="empty">First articles coming soon.</p>`}</div></div></section>`,
+  });
+}
+
+export async function post(c) {
+  const p = await c.env.DB.prepare(`SELECT * FROM posts WHERE slug=? AND status='scheduled' AND publish_at<=?`).bind(c.req.param('slug'), today()).first();
+  if (!p) return c.notFound();
+  const k = contact(c.env);
+  const all = await livePosts(c.env.DB, 1000);
+  const live = new Set(all.map((x) => x.slug));
+  const more = all.filter((x) => x.id !== p.id).slice(0, 3);
+  return layout(c, {
+    title: p.title,
+    description: p.meta_description || p.excerpt || clip(stripMd(p.body), 155),
+    image: p.cover ? img(p.cover) : undefined,
+    schema: [
+      { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, datePublished: p.publish_at, dateModified: (p.updated_at || p.publish_at).slice(0, 10),
+        author: { '@type': 'Organization', name: SITE.name }, publisher: { '@id': k.url + '/#business' },
+        mainEntityOfPage: `${k.url}/journal/${p.slug}`, image: p.cover ? k.url + img(p.cover) : undefined, keywords: p.keywords || undefined },
+      breadcrumbs(k, [['Home', '/'], ['Journal', '/journal'], [p.title, '/journal/' + p.slug]]),
+    ],
+    body: html`
+<article class="article wrap narrow">
+  <nav class="crumbs"><a href="/journal">Journal</a></nav>
+  <p class="eyebrow">${fmtDate(p.publish_at)}</p>
+  <h1 class="h1">${p.title}</h1>
+  ${p.cover ? html`<img class="article-cover" src="${img(p.cover)}" alt="">` : ''}
+  <div class="prose">${raw(unlinkFuture(md(p.body), live))}</div>
+</article>
+${ctaBand(c.env, { title: 'Want a plant picked for your space?', text: 'We help new homeowners and designers choose statement plants by room, light and style — then deliver them potted and ready.' })}
+${more.length ? html`<section class="section"><div class="wrap"><h2 class="h2">Keep reading</h2><div class="posts">${more.map(postCard)}</div></div></section>` : ''}`,
+  });
+}
+
+// ---------------- Service & info pages ----------------
+const svcPage = (c, { path, title, description, eyebrow, h1, lede, sections, steps, kind, faq = [] }) =>
+  layout(c, {
+    title, description, path,
+    schema: [
+      { '@context': 'https://schema.org', '@type': 'Service', name: h1, serviceType: h1, provider: { '@id': contact(c.env).url + '/#business' }, areaServed: Object.keys(SERVICE_AREAS).map((n) => ({ '@type': 'AdministrativeArea', name: n })) },
+      ...(faq.length ? [faqSchema(faq)] : []),
+    ],
+    body: html`
+<section class="page-head wrap"><p class="eyebrow">${eyebrow}</p><h1 class="h1">${h1}</h1><p class="lede">${lede}</p>
+<div class="btns"><a class="btn" href="#inquire">Start a conversation</a></div></section>
+<section class="section"><div class="wrap narrow prose">${raw(md(sections))}</div></section>
+${steps ? html`<section class="section how"><div class="wrap"><h2 class="h2">The process</h2><ol class="steps">${steps.map(([h, t]) => html`<li><h3>${h}</h3><p>${t}</p></li>`)}</ol></div></section>` : ''}
+${faq.length ? faqBlock(faq) : ''}
+<section class="section" id="inquire"><div class="wrap narrow">${inquiryForm({ kind, heading: 'Tell us about your space' })}</div></section>`,
+  });
+
+export const custom = (c) => svcPage(c, {
+  path: '/custom', kind: 'custom', eyebrow: 'Custom pieces',
+  title: 'Custom Statement Plants & Planters — Orange County',
+  description: 'Request a custom statement plant for your home or office. We source the plant and vessel to fit your room, light and style, with hand delivery across Southern California.',
+  h1: 'A plant chosen for your room',
+  lede: 'Tell us the space, the light and the look you are after. We source a plant with the right scale and character, pair it with a vessel and deliver it ready to place.',
+  sections: `## What to send us\n\n- **A photo of the spot** — even a quick phone picture helps us judge scale and light.\n- **Rough dimensions** — ceiling height and the floor or table space you have.\n- **The feeling you want** — sculptural and spare, lush and soft, or somewhere in between.\n- **A budget range** — so we can suggest the right size and vessel.\n\n## What we look for\n\nWe choose plants for silhouette first: a strong trunk, a clean upright form, an interesting branch structure. Then we match a vessel — handmade ceramic, limestone-style stone, terracotta or a modern planter — to your interior.`,
+  steps: [['Share', 'Send photos, measurements and a few words about the style you like.'], ['Source', 'We find options and send photos for you to approve.'], ['Pot & deliver', 'Your plant is potted in its vessel and hand delivered, or ready for pickup.']],
+});
+
+export const installations = (c) => svcPage(c, {
+  path: '/installations', kind: 'installation', eyebrow: 'Installations',
+  title: 'Indoor Plant Installation for Homes & Offices — Orange County',
+  description: 'Plant design and installation for homes and offices in Orange County, Los Angeles and San Diego. Statement plants, indoor trees and vessels, with optional maintenance.',
+  h1: 'Plant installations for homes & offices',
+  lede: 'From a single statement tree in an entry to a full set of plants for a new home or office, we design, source, pot and install — then keep it thriving if you like.',
+  sections: `## For homes\n\nMoving into a new home is the best moment to add greenery. We walk through the space, read the light in each room and propose plants and vessels that suit the architecture — tall indoor trees for double-height rooms, sculptural pieces for consoles and entries, low-light plants for hallways and bedrooms.\n\n## For offices & hospitality\n\nReception areas, conference rooms and open workspaces all benefit from plants that are hard to kill and easy to maintain. We favor durable, low-light-tolerant species and pair them with an optional [maintenance plan](/maintenance).\n\n## Where we work\n\nAcross Orange County, north to Malibu, south to La Jolla and inland to Menifee.`,
+  steps: [['Consult', 'A walkthrough or photo review of your space, light and style.'], ['Proposal', 'A plant and vessel plan with pricing for your approval.'], ['Install', 'We deliver, place and style every piece, and clean up after.'], ['Care', 'Optional quarterly or yearly maintenance visits.']],
+  faq: [{ q: 'How much does a plant installation cost?', a: 'It depends on the number and size of plants and the vessels chosen. After a quick review of your space we send a fixed proposal.' }, { q: 'Do you offer maintenance after installation?', a: 'Yes — quarterly or yearly maintenance visits are available for homes and offices.' }],
+});
+
+export const staging = (c) => svcPage(c, {
+  path: '/staging', kind: 'staging', eyebrow: 'Real estate staging',
+  title: 'Plant Staging for Real Estate Listings — Orange County',
+  description: 'Statement plants and greenery for real estate staging in Orange County and Southern California. Help listings photograph and show beautifully. Quoted per property.',
+  h1: 'Plant staging for real estate',
+  lede: 'Greenery makes rooms feel finished and alive — in listing photos and at open houses. We supply and place statement plants for agents, stagers and sellers.',
+  sections: `## Built for listings\n\nWe know how listings are shot and shown. Plants are chosen to frame rooms in wide-angle photos, soften empty corners and add height without blocking sightlines.\n\n## How pricing works\n\nStaging is priced differently from retail: each property is quoted based on the number of pieces and the length of the listing. Send the address, square footage and photo date to get a quote.\n\n## Who we work with\n\nListing agents, home stagers, interior designers and homeowners preparing to sell across Orange County, Los Angeles and San Diego.`,
+  steps: [['Send details', 'Address, rooms to stage, photo or open-house date.'], ['Quote', 'A per-property quote with the plants we suggest.'], ['Place', 'We deliver and style before photos.'], ['Pickup or purchase', 'Plants are collected after the listing — or the buyer can keep them.']],
+});
+
+export const maintenance = (c) => svcPage(c, {
+  path: '/maintenance', kind: 'maintenance', eyebrow: 'Maintenance',
+  title: 'Indoor Plant Maintenance — Quarterly & Yearly Plans, Orange County',
+  description: 'Quarterly and yearly indoor plant maintenance for homes and offices in Orange County. Watering guidance, cleaning, pruning, repotting and health checks.',
+  h1: 'Plant care, handled',
+  lede: 'Quarterly or yearly visits that keep statement plants healthy, clean and looking the way they did on day one.',
+  sections: `## What a visit includes\n\n- Health check for pests, root issues and watering problems\n- Leaf cleaning and pruning to keep shape\n- Soil top-up, feeding and repotting when needed\n- Rotating plants for even growth and adjusting placement for light\n- A simple watering schedule for each plant\n\n## Plans\n\nChoose **quarterly** visits for most homes and offices, or a **yearly** refresh for low-maintenance collections. Plans are quoted by the number of plants and location.`,
+  steps: [['Walkthrough', 'We review each plant and set a care schedule.'], ['Visits', 'Scheduled quarterly or yearly visits.'], ['Support', 'Text a photo anytime something looks off.']],
+});
+
+export function delivery(c) {
+  return layout(c, {
+    title: 'Plant Pickup & Hand Delivery — Orange County to LA & San Diego',
+    description: 'Pick up your plant in North Tustin or choose hand delivery across Orange County, Los Angeles, the Inland Empire and San Diego County. Zelle or cash.',
+    body: html`
+<section class="page-head wrap"><p class="eyebrow">Pickup &amp; delivery</p><h1 class="h1">Pickup &amp; hand delivery</h1>
+<p class="lede">We do not ship. Every plant is picked up in North Tustin or hand delivered — so it arrives safely and is placed where it looks best.</p></section>
+<section class="section"><div class="wrap narrow prose">
+<h2>Pickup</h2><p>Pick up in North Tustin by appointment. We share the exact address when your pickup is confirmed. Larger pieces fit best in an SUV or truck — ask if you are unsure.</p>
+<h2>Hand delivery</h2><p>Delivery is available for a fee based on drive time from North Tustin. Share your city when you reserve and we will confirm the delivery fee.</p>
+<h2>Payment</h2><p>Zelle or cash at pickup or delivery.</p>
+<h2>Areas we deliver to</h2>
+${Object.entries(SERVICE_AREAS).map(([r, cities]) => html`<h3>${r}</h3><p>${cities.join(', ')}</p>`)}
+<p>Not listed? <a href="/contact">Ask us</a> — we deliver anywhere between Malibu, La Jolla and Menifee.</p>
+</div></section>
+${faqBlock(FAQ.slice(0, 3))}
+${ctaBand(c.env)}`,
+  });
+}
+
+export function about(c) {
+  return layout(c, {
+    title: 'About OC Plants — A Statement Plant Studio in North Tustin',
+    description: 'OC Plants is a small statement plant studio in North Tustin, Orange County, sourcing one-of-a-kind plants and vessels for homes, offices and listings.',
+    body: html`
+<section class="page-head wrap"><p class="eyebrow">About</p><h1 class="h1">A small studio for statement plants</h1>
+<p class="lede">OC Plants began with a simple idea: the right plant, in the right vessel, can change how a room feels.</p></section>
+<section class="section"><div class="wrap narrow prose">
+<p>We are based in North Tustin and work across Southern California. Rather than stocking rows of identical plants, we look for individual specimens with presence — strong silhouettes, interesting trunks, unusual foliage — and pot each one in a handmade or imported vessel.</p>
+<p>Every listing is photographed as-is, so what you see is the exact plant you will take home. Past pieces live on in our <a href="/collected">Collected</a> archive, and we are always happy to find something similar.</p>
+<p>Beyond individual pieces, we design plant installations for homes and offices, stage listings for agents and sellers, and offer ongoing maintenance.</p>
+</div></section>
+${reviewsBlock()}
+${ctaBand(c.env)}`,
+  });
+}
+
+export async function contactPage(c) {
+  const k = contact(c.env);
+  const slug = c.req.query('plant');
+  const p = slug ? await c.env.DB.prepare('SELECT id, name, slug, status FROM plants WHERE slug=?').bind(slug).first() : null;
+  const sent = c.req.query('sent');
+  return layout(c, {
+    title: 'Contact OC Plants — Reserve a Plant or Request a Quote',
+    description: 'Text, call or message OC Plants to reserve a plant, request a custom piece, or get a quote for installation, staging or maintenance in Orange County.',
+    body: html`
+<section class="page-head wrap"><p class="eyebrow">Contact</p><h1 class="h1">Let's talk plants</h1>
+<p class="lede">The fastest way to reach us is by text. You can also call or send a message below.</p>
+<div class="btns">
+  ${k.tel ? html`<a class="btn" href="${smsHref(c.env, 'Hi! I found you on ocplants.com.')}">Text ${k.telDisplay}</a><a class="btn ghost" href="tel:${k.tel}">Call</a>` : ''}
+  ${k.email ? html`<a class="btn ghost" href="mailto:${k.email}">Email</a>` : ''}
+</div></section>
+<section class="section"><div class="wrap narrow">
+${sent ? html`<div class="notice">Thank you — your message was sent. We'll be in touch shortly.</div>` : inquiryForm({ kind: c.req.query('kind') || 'purchase', plant: p })}
+</div></section>`,
+  });
+}
+
+export async function submitContact(c) {
+  const f = await c.req.parseBody();
+  if (f.website) return c.redirect('/contact?sent=1', 303); // honeypot
+  const v = (k, n = 500) => String(f[k] || '').trim().slice(0, n);
+  if (!v('name') || !v('message') || (!v('phone') && !v('email'))) {
+    return c.html('<p style="font-family:sans-serif;padding:2rem">Please include your name, a message and a phone number or email. <a href="javascript:history.back()">Go back</a></p>', 400);
+  }
+  const row = { name: v('name', 120), email: v('email', 200), phone: v('phone', 40), city: v('city', 80), kind: v('kind', 30), plant_id: Number(f.plant_id) || null, message: v('message', 4000) };
+  await c.env.DB.prepare('INSERT INTO inquiries (name,email,phone,city,kind,plant_id,message) VALUES (?,?,?,?,?,?,?)')
+    .bind(row.name, row.email, row.phone, row.city, row.kind, row.plant_id, row.message).run();
+  c.executionCtx.waitUntil(notify(c.env, row));
+  return c.redirect('/contact?sent=1', 303);
+}
+
+async function notify(env, r) {
+  const h = (x) => String(x || '').replace(/[\r\n<>"]/g, ' ').trim();
+  const text = `New ${r.kind} inquiry from ${r.name}${r.city ? ' (' + r.city + ')' : ''}\nPhone: ${r.phone || '-'}\nEmail: ${r.email || '-'}\n\n${r.message}`;
+  const jobs = [];
+  if (env.NTFY_TOPIC) jobs.push(fetch(`https://ntfy.sh/${env.NTFY_TOPIC}`, { method: 'POST', body: text, headers: { Title: 'OC Plants inquiry', Tags: 'potted_plant' } }));
+  if (env.MAILER && env.CONTACT_EMAIL) {
+    const { EmailMessage } = await import('cloudflare:email');
+    const from = env.MAIL_FROM || 'website@ocplants.com';
+    const raw = [`From: OC Plants Website <${from}>`, `To: ${env.CONTACT_EMAIL}`, `Reply-To: ${h(r.email) || from}`,
+      `Subject: New inquiry: ${h(r.name)}`, `Message-ID: <${crypto.randomUUID()}@ocplants.com>`, `Date: ${new Date().toUTCString()}`,
+      'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8', '', text].join('\r\n');
+    jobs.push(env.MAILER.send(new EmailMessage(from, env.CONTACT_EMAIL, raw)));
+  }
+  await Promise.allSettled(jobs);
+}

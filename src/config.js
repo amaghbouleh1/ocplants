@@ -1,0 +1,52 @@
+// Central site settings. Edit these values, then redeploy.
+export const SITE = {
+  name: 'OC Plants',
+  tagline: 'Statement plants & living sculpture for Southern California homes',
+  locality: 'North Tustin',
+  region: 'CA',
+  // Phone and email come from wrangler.jsonc vars (PHONE_E164, PHONE_DISPLAY, CONTACT_EMAIL)
+  instagram: '', // e.g. https://instagram.com/ocplants
+  facebook: '',
+  reviewSummary: { rating: 5.0, count: 21, source: 'Facebook Marketplace' },
+};
+
+// Filterable tags. slug -> label + SEO copy for its own landing page (/shop/<slug>).
+export const TAGS = [
+  { slug: 'statement', label: 'Statement', h1: 'Statement Plants', intro: 'Architectural, sculptural specimens chosen to anchor a room — each one a single piece, potted in a vessel selected to match.' },
+  { slug: 'tall', label: 'Tall (4 ft+)', h1: 'Tall Indoor Plants', intro: 'Floor plants and indoor trees with real height, for entryways, double-height living rooms and empty corners.' },
+  { slug: 'low-light', label: 'Low Light', h1: 'Low Light Indoor Plants', intro: 'Plants that stay handsome away from windows — for hallways, offices and north-facing rooms.' },
+  { slug: 'bright-light', label: 'Bright Light', h1: 'Plants for Bright Rooms', intro: 'Sun-loving plants for bright windows, patios and California light.' },
+  { slug: 'leafy', label: 'Leafy', h1: 'Lush, Leafy Plants', intro: 'Soft, full foliage that brings warmth and movement into a space.' },
+  { slug: 'spiky', label: 'Spiky', h1: 'Spiky & Architectural Plants', intro: 'Sharp silhouettes and strong lines — agaves, dracaenas and sculptural forms.' },
+  { slug: 'trees', label: 'Indoor Trees', h1: 'Indoor Trees', intro: 'Bottle trees, money trees, ficus and more, potted and ready to place.' },
+  { slug: 'tabletop', label: 'Tabletop', h1: 'Tabletop Plants', intro: 'Smaller pieces for consoles, desks, shelves and dining tables.' },
+  { slug: 'easy-care', label: 'Easy Care', h1: 'Easy Care Plants', intro: 'Forgiving, drought-tolerant plants for busy households and offices.' },
+  { slug: 'variegated', label: 'Variegated', h1: 'Variegated Plants', intro: 'Marbled, cream-edged and patterned foliage.' },
+  { slug: 'indoor-outdoor', label: 'Indoor / Outdoor', h1: 'Indoor & Outdoor Plants', intro: 'Pieces suited to covered patios and Southern California outdoor living as well as interiors.' },
+  { slug: 'gift', label: 'Gift Ready', h1: 'Plant Gifts', intro: 'Housewarming, holiday and corporate gifts that arrive potted and styled.' },
+];
+
+export const VESSEL_PRESETS = [
+  'Handmade ceramic bowl', 'Distressed limestone-style planter', 'Imported handmade vessel',
+  'Terracotta pot', 'Concrete planter', 'Fiberglass planter', 'Woven basket',
+];
+
+export const SERVICE_AREAS = {
+  'Orange County': ['Irvine', 'Newport Beach', 'Laguna Beach', 'Tustin', 'North Tustin', 'Orange', 'Villa Park', 'Anaheim Hills', 'Yorba Linda', 'Costa Mesa', 'Huntington Beach', 'Dana Point', 'San Clemente', 'Mission Viejo', 'Ladera Ranch', 'Coto de Caza', 'Fullerton', 'Santa Ana'],
+  'Los Angeles': ['Long Beach', 'Palos Verdes', 'Manhattan Beach', 'Santa Monica', 'Beverly Hills', 'Pasadena', 'Malibu'],
+  'Inland Empire': ['Corona', 'Riverside', 'Temecula', 'Murrieta', 'Menifee'],
+  'San Diego County': ['Oceanside', 'Carlsbad', 'Encinitas', 'Del Mar', 'La Jolla'],
+};
+
+// Add real review quotes here (with the buyer's OK). Leave empty to show only the rating summary.
+export const REVIEWS = [
+  // { quote: 'Beautiful plant, exactly as pictured…', name: 'Jessica', place: 'Irvine' },
+];
+
+export const FAQ = [
+  { q: 'Do you ship plants?', a: 'No — every piece is picked up in North Tustin or hand delivered. Large plants travel best by hand, and it lets us place them where they look best.' },
+  { q: 'Where do you deliver?', a: 'Throughout Orange County and nearby Southern California — north to Malibu, south to La Jolla and inland to Menifee. The delivery fee depends on drive time; ask for a quote with your city.' },
+  { q: 'How do I pay?', a: 'Zelle or cash at pickup or delivery. Reserve a piece by message and we will hold it for you.' },
+  { q: 'Can you find a specific plant or size?', a: 'Yes. Custom requests are a large part of what we do — tell us the room, the light and the look you want, and we will source and pot a piece to match.' },
+  { q: 'Do you install plants in homes and offices?', a: 'Yes. We design and install plants for homes, offices and real estate listings, and offer quarterly or yearly maintenance.' },
+];

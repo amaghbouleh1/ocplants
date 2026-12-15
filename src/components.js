@@ -1,0 +1,86 @@
+import { html, raw } from 'hono/html';
+import { money, photosOf, img, tagLabel, parseTags } from './lib.js';
+import { contact } from './layout.js';
+
+export function picture(p, size = 'sm', { eager = false, cls = '' } = {}) {
+  const key = photosOf(p)[0];
+  if (!key) return html`<div class="ph ${cls}" role="img" aria-label="${p.name}"><span>${p.botanical || p.name}</span></div>`;
+  return html`<img class="${cls}" src="${img(key, size)}" alt="${p.name}${p.vessel ? ' in ' + p.vessel.toLowerCase() : ''}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="900" height="1125">`;
+}
+
+export const plantCard = (p, i = 0) => html`
+<a class="card" href="/plants/${p.slug}">
+  <div class="card-media">${picture(p, 'sm', { eager: i < 2 })}${p.status === 'sold' ? html`<span class="badge">Collected</span>` : ''}</div>
+  <div class="card-body">
+    <h3>${p.name}</h3>
+    <p class="card-meta">${[p.height_in && `${+p.height_in}″ tall`, p.vessel].filter(Boolean).join(' · ')}</p>
+    <p class="price">${p.status === 'sold' ? 'Sold' : money(p.price)}</p>
+  </div>
+</a>`;
+
+export const grid = (items) =>
+  items.length ? html`<div class="grid">${items.map((p, i) => plantCard(p, i))}</div>` : html`<p class="empty">New pieces are on the way — <a href="/contact">ask what's coming</a>.</p>`;
+
+export const tagChips = (tags, active) => html`
+<nav class="chips" aria-label="Filter plants">
+  <a href="/shop" class="${!active ? 'on' : ''}">All</a>
+  ${tags.map((t) => html`<a href="/shop/${t.slug}" class="${active === t.slug ? 'on' : ''}">${t.label}</a>`)}
+</nav>`;
+
+export function smsHref(env, text) {
+  const k = contact(env);
+  return k.tel ? `sms:${k.tel}?&body=${encodeURIComponent(text)}` : '/contact';
+}
+
+export const ctaBand = (env, { title = 'Looking for something specific?', text = 'Tell us the room, the light and the feeling you want. We source, pot and deliver pieces made for the space.' } = {}) => {
+  const k = contact(env);
+  return html`
+<section class="band">
+  <div class="wrap band-inner">
+    <h2>${title}</h2>
+    <p>${text}</p>
+    <div class="btns">
+      <a class="btn" href="/contact?kind=custom">Request a custom piece</a>
+      ${k.tel ? html`<a class="btn ghost light" href="${smsHref(env, 'Hi! I found you on ocplants.com and have a question.')}">Text ${k.telDisplay}</a>` : ''}
+    </div>
+  </div>
+</section>`;
+};
+
+const KINDS = [
+  ['purchase', 'Reserve or buy a plant'],
+  ['custom', 'Custom piece'],
+  ['installation', 'Home or office installation'],
+  ['staging', 'Real estate staging'],
+  ['maintenance', 'Plant maintenance'],
+  ['other', 'Something else'],
+];
+
+export const inquiryForm = ({ kind = 'purchase', plant = null, heading = 'Send a message' } = {}) => html`
+<form class="form" method="post" action="/contact">
+  <h2>${heading}</h2>
+  <input type="hidden" name="plant_id" value="${plant ? plant.id : ''}">
+  <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+  <label>Name<input name="name" required autocomplete="name"></label>
+  <div class="row2">
+    <label>Phone<input name="phone" type="tel" autocomplete="tel"></label>
+    <label>Email<input name="email" type="email" autocomplete="email"></label>
+  </div>
+  <div class="row2">
+    <label>City<input name="city" autocomplete="address-level2" placeholder="e.g. Irvine"></label>
+    <label>I'm interested in
+      <select name="kind">${KINDS.map(([v, l]) => html`<option value="${v}" ${v === kind ? raw('selected') : ''}>${l}</option>`)}</select>
+    </label>
+  </div>
+  <label>Message<textarea name="message" rows="4" required>${plant ? `I'm interested in the ${plant.name}${plant.status === 'sold' ? ' (or something similar)' : ''}.` : ''}</textarea></label>
+  <button class="btn" type="submit">Send</button>
+  <p class="fine">We reply by text or email, usually the same day.</p>
+</form>`;
+
+export const breadcrumbs = (k, items) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: k.url + path })),
+});
+
+export const tagLinks = (p) => html`${parseTags(p.tags).map((t) => html`<a href="/shop/${t}">${tagLabel(t)}</a>`)}`;

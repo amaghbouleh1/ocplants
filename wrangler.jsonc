@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ocplants",
+  "main": "src/index.js",
+  "compatibility_date": "2025-10-01",
+  "assets": { "directory": "./public" },
+  "observability": { "enabled": true },
+  // Custom domain: add ocplants.com in the dashboard (Workers → ocplants → Settings → Domains & Routes) once the domain is active.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "ocplants", "database_id": "da4e68f6-8911-4dd9-94da-186466e18d5d", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "ocplants-photos" }],
+  "ai": { "binding": "AI" },
+  // Optional: email alerts for new inquiries (requires Cloudflare Email Routing on ocplants.com
+  // with CONTACT_EMAIL verified as a destination address). Uncomment after setup.
+  // "send_email": [{ "name": "MAILER", "destination_address": "amaghbouleh1@gmail.com" }],
+  "vars": {
+    "SITE_URL": "https://ocplants.com",
+    "PHONE_E164": "+17149059812",
+    "PHONE_DISPLAY": "(714) 905-9812",
+    "CONTACT_EMAIL": "amaghbouleh1@gmail.com",
+    "MAIL_FROM": "website@ocplants.com",
+    "NTFY_TOPIC": "",
+    "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+  }
+  // Secrets (set with: npx wrangler secret put NAME): ADMIN_PASSWORD, SESSION_SECRET
+}
