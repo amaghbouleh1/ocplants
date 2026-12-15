@@ -1,4 +1,4 @@
-// Generated from seed/posts/*.md by seed/build_posts.py — loaded into an empty database automatically.
+// Generated from seed/posts/*.md by seed/build_posts.py
 export default [
 {
 "slug": "housewarming-holiday-plant-gifts-orange-county",
@@ -12,7 +12,7 @@ export default [
 {
 "slug": "styling-a-new-home-with-plants",
 "title": "Just Moved In? How to Style a New Home with Statement Plants, Room by Room",
-"publish_at": "2026-12-17",
+"publish_at": "2026-12-18",
 "excerpt": "A new home often feels unfinished until something living is in it. A room-by-room plan for placing plants with confidence.",
 "meta_description": "Moving into a new home in Orange County? A room-by-room guide to choosing and placing statement plants by light, scale and style.",
 "keywords": "new home plant styling, plants for new home, how to decorate with plants, statement plants living room",
@@ -21,7 +21,7 @@ export default [
 {
 "slug": "best-large-indoor-plants-southern-california",
 "title": "The Best Large Indoor Plants for Southern California Homes",
-"publish_at": "2026-12-19",
+"publish_at": "2026-12-21",
 "excerpt": "Tall, architectural plants that handle California light and dry indoor air — and how to choose the right one for your space.",
 "meta_description": "The best large indoor plants and indoor trees for Orange County and Southern California homes, with light and care notes for each.",
 "keywords": "large indoor plants, tall indoor plants, indoor trees Orange County, big house plants Southern California",
@@ -30,7 +30,7 @@ export default [
 {
 "slug": "zz-plant-care-guide",
 "title": "ZZ Plant Care: The Complete Guide to Light, Water and Repotting",
-"publish_at": "2026-12-22",
+"publish_at": "2026-12-24",
 "excerpt": "The ZZ plant thrives on neglect — but it still has rules. How to keep yours glossy, upright and growing for years.",
 "meta_description": "ZZ plant (Zamioculcas zamiifolia) care guide — light, watering, soil, repotting, yellow leaves and pet safety, from an Orange County plant studio.",
 "keywords": "zz plant care, zamioculcas zamiifolia care, how often to water zz plant, zz plant yellow leaves",
@@ -39,7 +39,7 @@ export default [
 {
 "slug": "variegated-rubber-plant-care",
 "title": "Variegated Rubber Plant Care: Keeping Ficus Elastica Marbled and Bright",
-"publish_at": "2026-12-24",
+"publish_at": "2026-12-27",
 "excerpt": "Cream, pink and pale-green leaves make the variegated rubber plant a favorite. Here is how to keep the color strong.",
 "meta_description": "Variegated rubber plant (Ficus elastica) care — light for strong variegation, watering, leaf drop, pruning and pet safety.",
 "keywords": "variegated rubber plant care, ficus elastica care, rubber plant tineke, rubber plant leaf drop",
@@ -48,7 +48,7 @@ export default [
 {
 "slug": "queensland-bottle-tree-indoor-care",
 "title": "The Queensland Bottle Tree: Care for the Sculptural Indoor Tree of the Moment",
-"publish_at": "2026-12-26",
+"publish_at": "2026-12-30",
 "excerpt": "With its swollen trunk and fine, airy canopy, the bottle tree looks like living sculpture. Here is how to keep one thriving indoors and out.",
 "meta_description": "Queensland bottle tree (Brachychiton rupestris) care indoors — light, watering, soil and Southern California outdoor tips.",
 "keywords": "queensland bottle tree indoor, brachychiton rupestris care, bottle tree houseplant, australian bottle tree",
@@ -57,7 +57,7 @@ export default [
 {
 "slug": "plants-for-real-estate-staging",
 "title": "Plants for Real Estate Staging: How Greenery Helps a Listing Show and Photograph Better",
-"publish_at": "2026-12-29",
+"publish_at": "2027-01-02",
 "excerpt": "Plants make staged rooms feel lived-in and finished. A guide for agents, stagers and sellers on choosing and placing them.",
 "meta_description": "How to use plants in real estate staging — best plants for listing photos and open houses, placement tips, and plant staging in Orange County.",
 "keywords": "real estate staging plants, plants for home staging, staging with plants Orange County, best plants for listing photos",
@@ -66,7 +66,7 @@ export default [
 {
 "slug": "office-plants-orange-county",
 "title": "Office Plants That Thrive: A Guide for Orange County Workplaces",
-"publish_at": "2026-12-31",
+"publish_at": "2027-01-05",
 "excerpt": "Fluorescent lights, air conditioning and busy weekends are hard on plants. These are the ones that handle office life — and how to keep them looking good.",
 "meta_description": "The best office plants for low light and low maintenance, plus placement and maintenance tips for offices in Irvine and across Orange County.",
 "keywords": "office plants Orange County, office plants Irvine, best office plants low light, office plant maintenance",
@@ -75,7 +75,7 @@ export default [
 {
 "slug": "how-to-choose-a-planter",
 "title": "How to Choose a Planter: Limestone, Ceramic, Terracotta and More",
-"publish_at": "2027-01-02",
+"publish_at": "2027-01-08",
 "excerpt": "The vessel is half of a statement plant. A guide to planter materials, sizing and drainage — and matching them to your home.",
 "meta_description": "How to choose an indoor planter — limestone, handmade ceramic, terracotta and concrete compared, plus sizing, drainage and style tips.",
 "keywords": "how to choose a planter, indoor planters, limestone planter, ceramic planter for indoor plants, planter size guide",
@@ -84,7 +84,7 @@ export default [
 {
 "slug": "pet-safe-houseplants-guide",
 "title": "Pet-Safe Houseplants: What Cat and Dog Owners Should Know",
-"publish_at": "2027-01-05",
+"publish_at": "2027-01-11",
 "excerpt": "Some of the most popular houseplants are toxic to pets. Which plants to keep out of reach, and beautiful pet-safe alternatives.",
 "meta_description": "Which houseplants are toxic to cats and dogs, and which are pet-safe — ZZ plants, ficus, dracaena, money trees, palms and more, per the ASPCA.",
 "keywords": "pet safe houseplants, non toxic plants for cats and dogs, are zz plants toxic to cats, pet friendly indoor plants",

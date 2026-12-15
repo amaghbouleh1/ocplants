@@ -410,24 +410,38 @@ export async function submitContact(c) {
     return c.html('<p style="font-family:sans-serif;padding:2rem">Please include your name, a message and a phone number or email. <a href="javascript:history.back()">Go back</a></p>', 400);
   }
   const row = { name: v('name', 120), email: v('email', 200), phone: v('phone', 40), city: v('city', 80), kind: v('kind', 30), plant_id: Number(f.plant_id) || null, message: v('message', 4000) };
-  await c.env.DB.prepare('INSERT INTO inquiries (name,email,phone,city,kind,plant_id,message) VALUES (?,?,?,?,?,?,?)')
+  const ins = await c.env.DB.prepare('INSERT INTO inquiries (name,email,phone,city,kind,plant_id,message) VALUES (?,?,?,?,?,?,?)')
     .bind(row.name, row.email, row.phone, row.city, row.kind, row.plant_id, row.message).run();
-  c.executionCtx.waitUntil(notify(c.env, row));
+  const id = ins.meta.last_row_id;
+  c.executionCtx.waitUntil(notify(c.env, row).then((status) =>
+    c.env.DB.prepare('UPDATE inquiries SET notify_status=? WHERE id=?').bind(status.slice(0, 500), id).run().catch(() => {})));
   return c.redirect('/contact?sent=1', 303);
 }
 
-async function notify(env, r) {
+// Returns a short status string (saved on the inquiry) so delivery problems are visible in the admin Inbox.
+export async function notify(env, r) {
   const h = (x) => String(x || '').replace(/[\r\n<>"]/g, ' ').trim();
-  const text = `New ${r.kind} inquiry from ${r.name}${r.city ? ' (' + r.city + ')' : ''}\nPhone: ${r.phone || '-'}\nEmail: ${r.email || '-'}\n\n${r.message}`;
-  const jobs = [];
-  if (env.NTFY_TOPIC) jobs.push(fetch(`https://ntfy.sh/${env.NTFY_TOPIC}`, { method: 'POST', body: text, headers: { Title: 'OC Plants inquiry', Tags: 'potted_plant' } }));
-  if (env.MAILER && env.CONTACT_EMAIL) {
-    const { EmailMessage } = await import('cloudflare:email');
-    const from = env.MAIL_FROM || 'website@ocplants.com';
-    const raw = [`From: OC Plants Website <${from}>`, `To: ${env.CONTACT_EMAIL}`, `Reply-To: ${h(r.email) || from}`,
-      `Subject: New inquiry: ${h(r.name)}`, `Message-ID: <${crypto.randomUUID()}@ocplants.com>`, `Date: ${new Date().toUTCString()}`,
-      'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8', '', text].join('\r\n');
-    jobs.push(env.MAILER.send(new EmailMessage(from, env.CONTACT_EMAIL, raw)));
+  const text = `New ${r.kind} inquiry from ${r.name}${r.city ? ' (' + r.city + ')' : ''}\nPhone: ${r.phone || '-'}\nEmail: ${r.email || '-'}\n\n${r.message}\n\nReply from the admin Inbox: ${(env.SITE_URL || 'https://ocplants.com').replace(/\/$/, '')}/admin/inquiries`;
+  const out = [];
+  if (env.NTFY_TOPIC) {
+    try { await fetch(`https://ntfy.sh/${env.NTFY_TOPIC}`, { method: 'POST', body: text, headers: { Title: 'OC Plants inquiry', Tags: 'potted_plant' } }); out.push('push:ok'); }
+    catch (e) { out.push('push:' + e.message); }
   }
-  await Promise.allSettled(jobs);
+  if (env.MAILER && env.CONTACT_EMAIL) {
+    try {
+      const msg = {
+        from: { email: env.MAIL_FROM || 'website@ocplants.com', name: 'OC Plants Website' },
+        to: env.CONTACT_EMAIL,
+        subject: `New inquiry: ${h(r.name)}${r.city ? ' — ' + h(r.city) : ''}`,
+        text,
+      };
+      if (r.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email)) msg.replyTo = h(r.email);
+      const res = await env.MAILER.send(msg);
+      out.push('email:sent' + (res && res.messageId ? ' ' + res.messageId : ''));
+    } catch (e) {
+      console.error('email send failed', e);
+      out.push('email:' + (e.code || '') + ' ' + (e.message || e));
+    }
+  } else out.push('email:not configured');
+  return out.join(' | ');
 }
