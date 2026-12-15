@@ -504,10 +504,10 @@ export function privacy(c) {
 <p>When you send a message through this site, we receive what you enter: your name, phone number, email, city and message, plus a note of how you found the site (for example, a search engine or an ad). We use it only to reply to you, arrange pickup or delivery, and keep a record of the conversation.</p>
 <h2>Analytics and advertising</h2>
 <p>We use Google Analytics to understand how visitors use the site, and the Google Ads tag and Meta Pixel to measure our ads and to show ads to people who have visited this site. These services set cookies or similar technologies in your browser and receive information such as the pages you view, your device and browser, and your approximate location.</p>
-<p>When you send a message, we may also share a scrambled (hashed) version of your email address and phone number with Meta so it can match the inquiry to an ad and measure results. We never share the content of your message.</p>
+<p>When you send a message, we may also share a scrambled (hashed) version of your email address and phone number with Google and Meta so they can match the inquiry to an ad and measure results. We never share the content of your message.</p>
 <h2>Your choices</h2>
 <ul>
-<li>If your browser sends a <a href="https://globalprivacycontrol.org/">Global Privacy Control</a> signal, we turn off the Google Ads tag and the Meta Pixel and do not share your inquiry with Meta. Google Analytics then runs with its advertising features off.</li>
+<li>If your browser sends a <a href="https://globalprivacycontrol.org/">Global Privacy Control</a> signal, we turn off the Google Ads tag and the Meta Pixel and do not share your inquiry with Google or Meta. Google Analytics then runs with its advertising features off.</li>
 <li>You can manage ad personalization in your <a href="https://myadcenter.google.com/">Google ad settings</a> and <a href="https://www.facebook.com/adpreferences">Meta ad preferences</a>, and opt out of Google Analytics with Google's <a href="https://tools.google.com/dlpage/gaoptout">browser add-on</a>.</li>
 <li>You can block or delete cookies in your browser settings.</li>
 </ul>

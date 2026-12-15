@@ -46,7 +46,7 @@
     try { if (sessionStorage.getItem(lk)) P.lead = 0; else sessionStorage.setItem(lk, '1'); } catch (e) {}
     if (P.lead) {
       g('event', 'generate_lead', { lead_source: 'contact_form' });
-      if (ads && O.aw && O.awLead) g('event', 'conversion', { send_to: O.aw + '/' + O.awLead });
+      if (ads && O.aw && O.awLead) g('event', 'conversion', { send_to: O.aw + '/' + O.awLead, value: 1.0, currency: 'USD', transaction_id: 'lead-' + P.lead });
       f('track', 'Lead', {}, { eventID: 'lead-' + P.lead });
     }
   }
