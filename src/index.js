@@ -9,6 +9,22 @@ import STARTER_POSTS from './starter-posts.js';
 import STARTER_PLANTS, { EXISTING_PHOTOS } from './starter-plants.js';
 
 let postsChecked = false;
+const POSTS_VERSION = 'posts_v2';
+async function seedPostsOnce(db) {
+  if (postsChecked) return;
+  postsChecked = true;
+  await db.prepare('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)').run();
+  if (await db.prepare('SELECT 1 FROM meta WHERE key=?').bind(POSTS_VERSION).first()) return;
+  // Upsert the bundled journal posts once per version. Later edits in /admin are kept until the version changes.
+  await db.batch([
+    ...STARTER_POSTS.map((p) => db.prepare(
+      `INSERT INTO posts (slug,title,excerpt,body,meta_description,keywords,status,publish_at) VALUES (?,?,?,?,?,?,'scheduled',?)
+       ON CONFLICT(slug) DO UPDATE SET title=excluded.title, excerpt=excluded.excerpt, body=excluded.body, meta_description=excluded.meta_description,
+       keywords=excluded.keywords, publish_at=excluded.publish_at, status='scheduled', updated_at=datetime('now')`
+    ).bind(p.slug, p.title, p.excerpt, p.body, p.meta_description, p.keywords, p.publish_at)),
+    db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').bind(POSTS_VERSION, new Date().toISOString()),
+  ]);
+}
 let plantsChecked = false;
 const IMPORT_KEY = 'import_2026_12_marketplace';
 async function importPlantsOnce(db) {
@@ -26,16 +42,6 @@ async function importPlantsOnce(db) {
   }
   stmts.push(db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').bind(IMPORT_KEY, new Date().toISOString()));
   await db.batch(stmts);
-}
-async function seedPostsOnce(db) {
-  if (postsChecked) return;
-  postsChecked = true;
-  const row = await db.prepare('SELECT COUNT(*) n FROM posts').first();
-  if (row && row.n === 0) {
-    await db.batch(STARTER_POSTS.map((p) => db.prepare(
-      `INSERT OR IGNORE INTO posts (slug,title,excerpt,body,meta_description,keywords,status,publish_at) VALUES (?,?,?,?,?,?,'scheduled',?)`
-    ).bind(p.slug, p.title, p.excerpt, p.body, p.meta_description, p.keywords, p.publish_at)));
-  }
 }
 
 const app = new Hono();
@@ -80,7 +86,44 @@ app.get('/img/:folder/:file', async (c) => {
   return new Response(obj.body, { headers: { 'Content-Type': obj.httpMetadata?.contentType || 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', ETag: obj.httpEtag } });
 });
 
-app.get('/robots.txt', (c) => c.text(`User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${contact(c.env).url}/sitemap.xml\n`));
+const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Bingbot'];
+app.get('/robots.txt', (c) => c.text(
+  `User-agent: *\nAllow: /\nDisallow: /admin\n\n` +
+  AI_BOTS.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /admin\n`).join('\n') +
+  `\nSitemap: ${contact(c.env).url}/sitemap.xml\n`));
+
+// llms.txt: a plain-language summary for AI assistants (ChatGPT, Claude, Perplexity) that cite local businesses.
+app.get('/llms.txt', async (c) => {
+  const k = contact(c.env);
+  const { results: avail } = await c.env.DB.prepare(`SELECT slug, name, botanical, price, height_in, vessel FROM plants WHERE status='available' ORDER BY featured DESC, created_at DESC`).all();
+  const posts = await livePosts(c.env.DB, 50);
+  const txt = `# OC Plants
+
+> OC Plants (ocplants.com) is a statement plant and sculptural plant studio based in North Tustin, Orange County, California. It sells one-of-a-kind, high-end indoor and outdoor plants — Queensland bottle trees, sculptural ZZ plants, tricolor dracaena marginata, ponytail palms, bonsai-style money trees, agaves and other architectural specimens — each potted in a handmade or imported vessel. It also designs and installs plants for luxury homes and offices, stages real estate listings, and offers quarterly or yearly plant maintenance.
+
+- Location: North Tustin, Orange County, CA (pickup by appointment)
+- Service area: all of Orange County (Newport Beach, Laguna Beach, Irvine, Corona del Mar, Dana Point, Tustin, Orange, Villa Park, Yorba Linda, Coto de Caza and more), Los Angeles (Malibu to Long Beach), the Inland Empire (to Menifee) and North San Diego County (to La Jolla)
+- Delivery: hand delivery for a fee based on drive time; no shipping
+- Payment: Zelle or cash at pickup or delivery
+- Contact: ${k.telDisplay} (call or text)${k.email ? ', ' + k.email : ''}, ${k.url}/contact
+- Rating: 5.0 from 21 Facebook Marketplace reviews
+
+## Services
+- [Shop statement plants](${k.url}/shop): one-of-a-kind sculptural plants with prices
+- [Custom statement pieces](${k.url}/custom): sourced to a client's room, light and style
+- [Plant installations for homes and offices](${k.url}/installations)
+- [Real estate staging with plants](${k.url}/staging)
+- [Plant maintenance plans](${k.url}/maintenance)
+- [Pickup and delivery areas](${k.url}/delivery)
+
+## Available now
+${avail.map((p) => `- [${p.name}${p.botanical ? ' (' + p.botanical + ')' : ''}](${k.url}/plants/${p.slug}): ${p.height_in ? p.height_in + '″ tall, ' : ''}${p.vessel || ''}${p.price ? ', $' + p.price : ''}`).join('\n')}
+
+## Guides
+${posts.map((p) => `- [${p.title}](${k.url}/journal/${p.slug})${p.excerpt ? ': ' + p.excerpt : ''}`).join('\n')}
+`;
+  return c.text(txt, 200, { 'Content-Type': 'text/markdown; charset=utf-8' });
+});
 
 app.get('/sitemap.xml', async (c) => {
   const base = contact(c.env).url;

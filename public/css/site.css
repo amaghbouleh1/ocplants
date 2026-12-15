@@ -214,3 +214,9 @@ body:has(.nav-mobile[open]){overflow:hidden}
 .footer-note{color:rgba(236,230,218,.7);max-width:340px;font-size:.92rem}
 .footer-areas{margin-top:48px;padding-top:24px;border-top:1px solid rgba(236,230,218,.12);font-size:.78rem;color:rgba(236,230,218,.5)}
 .footer-areas strong{color:rgba(236,230,218,.8);font-weight:600}
+.byline{font-size:.85rem;color:var(--muted);margin:-6px 0 28px}
+.prose blockquote{margin:0 0 2em;padding:20px 24px;background:var(--paper);border-left:3px solid var(--bronze);font-size:1.02rem}
+.prose blockquote p{margin:.3em 0;color:var(--ink)}
+.prose table{width:100%;border-collapse:collapse;margin:1.5em 0;font-size:.92rem}
+.prose th,.prose td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+.prose th{font-weight:600;color:var(--ink)}

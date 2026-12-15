@@ -242,6 +242,17 @@ const postCard = (p) => html`
 </a>`;
 // Links to posts that aren't published yet render as plain text until their date.
 const unlinkFuture = (h, live) => h.replace(/<a href="\/journal\/([a-z0-9-]+)">(.*?)<\/a>/g, (m, slug, text) => (live.has(slug) ? m : text));
+// Builds FAQPage schema from a "## Frequently asked questions" section made of "### Question" + answer paragraphs.
+function faqFromMarkdown(body) {
+  const m = String(body || '').split(/^## Frequently asked questions\s*$/im)[1];
+  if (!m) return null;
+  const section = m.split(/^## /m)[0];
+  const items = section.split(/^### /m).slice(1).map((blk) => {
+    const [q, ...rest] = blk.split('\n');
+    return { q: q.trim(), a: stripMd(rest.join(' ')).trim() };
+  }).filter((x) => x.q && x.a);
+  return items.length ? faqSchema(items) : null;
+}
 const fmtDate = (d) => (d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '');
 
 export async function journal(c) {
@@ -272,12 +283,13 @@ export async function post(c) {
         author: { '@type': 'Organization', name: SITE.name }, publisher: { '@id': k.url + '/#business' },
         mainEntityOfPage: `${k.url}/journal/${p.slug}`, image: p.cover ? k.url + img(p.cover) : undefined, keywords: p.keywords || undefined },
       breadcrumbs(k, [['Home', '/'], ['Journal', '/journal'], [p.title, '/journal/' + p.slug]]),
-    ],
+      faqFromMarkdown(p.body),
+    ].filter(Boolean),
     body: html`
 <article class="article wrap narrow">
   <nav class="crumbs"><a href="/journal">Journal</a></nav>
-  <p class="eyebrow">${fmtDate(p.publish_at)}</p>
   <h1 class="h1">${p.title}</h1>
+  <p class="byline">By OC Plants · North Tustin, Orange County · ${fmtDate(p.publish_at)}</p>
   ${p.cover ? html`<img class="article-cover" src="${img(p.cover)}" alt="">` : ''}
   <div class="prose">${raw(unlinkFuture(md(p.body), live))}</div>
 </article>

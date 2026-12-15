@@ -38,7 +38,7 @@ export const today = () => new Date().toISOString().slice(0, 10);
 export async function livePosts(db, limit = 100) {
   const { results } = await db.prepare(
     `SELECT id, slug, title, excerpt, cover, publish_at, updated_at FROM posts
-     WHERE status = 'scheduled' AND publish_at <= ? ORDER BY publish_at DESC LIMIT ?`
+     WHERE status = 'scheduled' AND publish_at <= ? ORDER BY publish_at DESC, id ASC LIMIT ?`
   ).bind(today(), limit).all();
   return results;
 }
