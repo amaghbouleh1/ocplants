@@ -50,7 +50,11 @@ const app = new Hono();
 app.use('*', async (c, next) => {
   const u = new URL(c.req.url);
   if (u.hostname.startsWith('www.')) { u.hostname = u.hostname.slice(4); return c.redirect(u.toString(), 301); }
-  try { await seedPostsOnce(c.env.DB); } catch (e) { postsChecked = false; }
+  try { await seedPostsOnce(c.env.DB); } catch (e) {
+    postsChecked = false;
+    console.error('post sync failed', e);
+    try { await c.env.DB.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').bind(POSTS_VERSION + '_error', String(e && e.message || e).slice(0, 900)).run(); } catch {}
+  }
   try { await importPlantsOnce(c.env.DB); } catch (e) { plantsChecked = false; console.error('plant import failed', e); }
   await next();
   if (c.req.method === 'GET' && !c.req.path.startsWith('/admin') && !c.res.headers.get('Cache-Control')) {
