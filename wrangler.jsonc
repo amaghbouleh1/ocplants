@@ -15,7 +15,7 @@
   "ai": { "binding": "AI" },
   // Optional: email alerts for new inquiries (requires Cloudflare Email Routing on ocplants.com
   // with CONTACT_EMAIL verified as a destination address). Uncomment after setup.
-  // "send_email": [{ "name": "MAILER", "destination_address": "amaghbouleh1@gmail.com" }],
+  "send_email": [{ "name": "MAILER", "destination_address": "amaghbouleh1@gmail.com" }],
   "vars": {
     "SITE_URL": "https://ocplants.com",
     "PHONE_E164": "+17149059812",
