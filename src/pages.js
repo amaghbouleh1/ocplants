@@ -1,3 +1,4 @@
+import { sendMetaLead } from './tracking.js';
 import { html, raw } from 'hono/html';
 import { SITE, TAGS, SERVICE_AREAS, REVIEWS, FAQ } from './config.js';
 import { layout, contact, fronds } from './layout.js';
@@ -203,6 +204,7 @@ export async function plant(c) {
     title: plantTitle(p, sold),
     description: desc,
     image: photos[0] ? img(photos[0]) : undefined,
+    track: { view_item: { id: 'OCP-' + p.id, name: p.name, price: sold ? 0 : p.price || 0 } },
     schema: [productLd, breadcrumbs(k, [['Home', '/'], [sold ? 'Collected' : 'Shop', sold ? '/collected' : '/shop'], [p.name, '/plants/' + p.slug]])],
     body: html`
 <article class="pdp wrap">
@@ -418,7 +420,10 @@ export async function contactPage(c) {
   const slug = c.req.query('plant');
   const p = slug ? await c.env.DB.prepare('SELECT id, name, slug, status FROM plants WHERE slug=?').bind(slug).first() : null;
   const sent = c.req.query('sent');
+  const lid = Number(c.req.query('lid')) || 0;
   return layout(c, {
+    track: sent && lid ? { lead: lid } : null,
+    noindex: !!sent,
     title: 'Contact OC Plants — Reserve a Plant or Request a Quote',
     description: 'Text, call or message OC Plants to reserve a plant, request a custom piece, or get a quote for installation, staging or maintenance in Orange County.',
     body: html`
@@ -441,19 +446,27 @@ export async function submitContact(c) {
   if (!v('name') || !v('message') || (!v('phone') && !v('email'))) {
     return c.html('<p style="font-family:sans-serif;padding:2rem">Please include your name, a message and a phone number or email. <a href="javascript:history.back()">Go back</a></p>', 400);
   }
-  const row = { name: v('name', 120), email: v('email', 200), phone: v('phone', 40), city: v('city', 80), kind: v('kind', 30), plant_id: Number(f.plant_id) || null, message: v('message', 4000) };
-  const ins = await c.env.DB.prepare('INSERT INTO inquiries (name,email,phone,city,kind,plant_id,message) VALUES (?,?,?,?,?,?,?)')
-    .bind(row.name, row.email, row.phone, row.city, row.kind, row.plant_id, row.message).run();
+  const row = { name: v('name', 120), email: v('email', 200), phone: v('phone', 40), city: v('city', 80), kind: v('kind', 30), plant_id: Number(f.plant_id) || null, message: v('message', 4000), source: v('src', 300) };
+  await ensureSourceColumn(c.env.DB);
+  const ins = await c.env.DB.prepare('INSERT INTO inquiries (name,email,phone,city,kind,plant_id,message,source) VALUES (?,?,?,?,?,?,?,?)')
+    .bind(row.name, row.email, row.phone, row.city, row.kind, row.plant_id, row.message, row.source || null).run();
   const id = ins.meta.last_row_id;
-  c.executionCtx.waitUntil(notify(c.env, row).then((status) =>
-    c.env.DB.prepare('UPDATE inquiries SET notify_status=? WHERE id=?').bind(status.slice(0, 500), id).run().catch(() => {})));
-  return c.redirect('/contact?sent=1', 303);
+  c.executionCtx.waitUntil(Promise.all([notify(c.env, row), sendMetaLead(c.env, c.req, row, id)]).then(([a, b]) =>
+    c.env.DB.prepare('UPDATE inquiries SET notify_status=? WHERE id=?').bind([a, b].filter(Boolean).join(' | ').slice(0, 500), id).run().catch(() => {})));
+  return c.redirect('/contact?sent=1&lid=' + id, 303);
+}
+
+let sourceReady = false;
+async function ensureSourceColumn(db) {
+  if (sourceReady) return;
+  try { await db.prepare('ALTER TABLE inquiries ADD COLUMN source TEXT').run(); } catch (e) { /* already there */ }
+  sourceReady = true;
 }
 
 // Returns a short status string (saved on the inquiry) so delivery problems are visible in the admin Inbox.
 export async function notify(env, r) {
   const h = (x) => String(x || '').replace(/[\r\n<>"]/g, ' ').trim();
-  const text = `New ${r.kind} inquiry from ${r.name}${r.city ? ' (' + r.city + ')' : ''}\nPhone: ${r.phone || '-'}\nEmail: ${r.email || '-'}\n\n${r.message}\n\nReply from the admin Inbox: ${(env.SITE_URL || 'https://ocplants.com').replace(/\/$/, '')}/admin/inquiries`;
+  const text = `New ${r.kind} inquiry from ${r.name}${r.city ? ' (' + r.city + ')' : ''}\nPhone: ${r.phone || '-'}\nEmail: ${r.email || '-'}\n\n${r.message}\n\n${r.source ? 'Found us via: ' + r.source + '\n\n' : ''}Reply from the admin Inbox: ${(env.SITE_URL || 'https://ocplants.com').replace(/\/$/, '')}/admin/inquiries`;
   const out = [];
   if (env.NTFY_TOPIC) {
     try { await fetch(`https://ntfy.sh/${env.NTFY_TOPIC}`, { method: 'POST', body: text, headers: { Title: 'OC Plants inquiry', Tags: 'potted_plant' } }); out.push('push:ok'); }
@@ -476,4 +489,32 @@ export async function notify(env, r) {
     }
   } else out.push('email:not configured');
   return out.join(' | ');
+}
+
+// ---------------- Privacy ----------------
+export function privacy(c) {
+  const k = contact(c.env);
+  return layout(c, {
+    title: 'Privacy Policy',
+    description: 'How OC Plants handles information from the contact form, analytics and advertising cookies on ocplants.com.',
+    body: html`
+<section class="page-head wrap"><h1 class="h1">Privacy policy</h1><p class="lede">Last updated December 15, 2026.</p></section>
+<section class="section light"><div class="wrap narrow prose">
+<h2>What we collect</h2>
+<p>When you send a message through this site, we receive what you enter: your name, phone number, email, city and message, plus a note of how you found the site (for example, a search engine or an ad). We use it only to reply to you, arrange pickup or delivery, and keep a record of the conversation.</p>
+<h2>Analytics and advertising</h2>
+<p>We use Google Analytics to understand how visitors use the site, and the Google Ads tag and Meta Pixel to measure our ads and to show ads to people who have visited this site. These services set cookies or similar technologies in your browser and receive information such as the pages you view, your device and browser, and your approximate location.</p>
+<p>When you send a message, we may also share a scrambled (hashed) version of your email address and phone number with Meta so it can match the inquiry to an ad and measure results. We never share the content of your message.</p>
+<h2>Your choices</h2>
+<ul>
+<li>If your browser sends a <a href="https://globalprivacycontrol.org/">Global Privacy Control</a> signal, we turn off the Google Ads tag and the Meta Pixel and do not share your inquiry with Meta. Google Analytics then runs with its advertising features off.</li>
+<li>You can manage ad personalization in your <a href="https://myadcenter.google.com/">Google ad settings</a> and <a href="https://www.facebook.com/adpreferences">Meta ad preferences</a>, and opt out of Google Analytics with Google's <a href="https://tools.google.com/dlpage/gaoptout">browser add-on</a>.</li>
+<li>You can block or delete cookies in your browser settings.</li>
+</ul>
+<h2>What we do not do</h2>
+<p>We do not sell your personal information for money, and we do not accept payments through this site.</p>
+<h2>Contact</h2>
+<p>To ask what we hold about you, or to have it deleted, email ${k.email ? html`<a href="mailto:${k.email}">${k.email}</a>` : 'us'}${k.telDisplay ? html` or text ${k.telDisplay}` : ''}.</p>
+</div></section>`,
+  });
 }

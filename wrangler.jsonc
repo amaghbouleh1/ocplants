@@ -17,6 +17,14 @@
   // with CONTACT_EMAIL verified as a destination address). Uncomment after setup.
   "send_email": [{ "name": "MAILER", "destination_address": "amaghbouleh1@gmail.com" }],
   "vars": {
+    // Tracking: paste IDs here to switch each one on. Leave "" to keep it off.
+    "GA4_ID": "",                     // Google Analytics 4 measurement ID, e.g. G-ABC123XYZ
+    "GOOGLE_ADS_ID": "",              // Google Ads tag ID, e.g. AW-123456789
+    "GOOGLE_ADS_LEAD_LABEL": "",      // Google Ads conversion label for "contact form sent"
+    "GOOGLE_ADS_CONTACT_LABEL": "",   // Google Ads conversion label for "tap to text or call"
+    "META_PIXEL_ID": "",              // Meta Pixel (dataset) ID, digits only
+    "META_API_VERSION": "v26.0",      // Meta Conversions API version; META_CAPI_TOKEN is a Cloudflare secret
+
     "SITE_URL": "https://ocplants.com",
     "PHONE_E164": "+17149059812",
     "PHONE_DISPLAY": "(714) 905-9812",

@@ -95,6 +95,30 @@ app.get('/maintenance', P.maintenance);
 app.get('/delivery', P.delivery);
 app.get('/about', P.about);
 app.get('/contact', P.contactPage);
+app.get('/privacy', P.privacy);
+
+// Product feed for Meta (and Google Merchant Center): lets ads show the exact plant someone viewed.
+// Item ids match the ids the Pixel sends ("OCP-<id>").
+app.get('/feeds/catalog.csv', async (c) => {
+  const site = (c.env.SITE_URL || 'https://ocplants.com').replace(/\/$/, '');
+  const { results } = await c.env.DB.prepare(`SELECT id, slug, name, botanical, price, status, height_in, vessel, description, meta_description, photos FROM plants WHERE status IN ('available','sold') ORDER BY id`).all();
+  const q = (v) => '"' + String(v ?? '').replace(/"/g, '""').replace(/\s+/g, ' ').trim() + '"';
+  const plain = (t) => String(t || '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`#>]/g, '');
+  const head = ['id', 'title', 'description', 'availability', 'condition', 'price', 'link', 'image_link', 'additional_image_link', 'brand', 'google_product_category', 'product_type'];
+  const rows = results.map((p) => {
+    let photos = []; try { photos = JSON.parse(p.photos || '[]'); } catch (e) {}
+    const abs = (k) => site + (k.startsWith('photos/') ? '/' + k : '/img/' + k);
+    const title = `${p.name}${p.botanical ? ' (' + p.botanical + ')' : ''}${p.height_in ? ', ' + +p.height_in + ' in' : ''}`.slice(0, 150);
+    let desc = plain(p.meta_description || p.description || p.name).slice(0, 4900);
+    if (!/orange county/i.test(desc)) desc += ' Pickup in North Tustin or hand delivery in Orange County.';
+    return [
+      'OCP-' + p.id, title, desc, p.status === 'available' ? 'in stock' : 'out of stock', 'new',
+      `${Number(p.price || 0).toFixed(2)} USD`, `${site}/plants/${p.slug}`, photos[0] ? abs(photos[0]) : site + '/og.jpg',
+      photos.slice(1, 10).map(abs).join(','), 'OC Plants', 'Home & Garden > Plants', p.vessel ? 'Plants > ' + p.vessel : 'Plants',
+    ].map(q).join(',');
+  });
+  return c.body([head.join(','), ...rows].join('\n') + '\n', 200, { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'public, max-age=900' });
+});
 app.get('/orange-county', G.speciesHub);
 app.get('/orange-county/:species', G.speciesPage);
 app.get('/areas', G.cityHub);
@@ -158,7 +182,7 @@ app.get('/sitemap.xml', async (c) => {
   const base = contact(c.env).url;
   const { results: plants } = await c.env.DB.prepare(`SELECT slug, updated_at FROM plants WHERE status!='hidden'`).all();
   const posts = await livePosts(c.env.DB, 1000);
-  const statics = ['/', '/shop', '/collected', '/custom', '/installations', '/staging', '/maintenance', '/delivery', '/about', '/contact', '/journal', ...TAGS.map((t) => '/shop/' + t.slug), ...G.GUIDE_PATHS];
+  const statics = ['/', '/shop', '/collected', '/custom', '/installations', '/staging', '/maintenance', '/delivery', '/about', '/contact', '/privacy', '/journal', ...TAGS.map((t) => '/shop/' + t.slug), ...G.GUIDE_PATHS];
   const url = (loc, mod) => `<url><loc>${base}${loc}</loc>${mod ? `<lastmod>${mod.slice(0, 10)}</lastmod>` : ''}</url>`;
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[
     ...statics.map((s) => url(s)),

@@ -1,3 +1,4 @@
+import { trackingHead } from './tracking.js';
 import { html, raw } from 'hono/html';
 import { SITE, SERVICE_AREAS } from './config.js';
 
@@ -51,13 +52,13 @@ const wordmark = (cls = '') => html`<a class="wordmark ${cls}" href="/" aria-lab
 const fronds = raw('<div class="fronds" aria-hidden="true"><i></i><i></i></div>');
 export { fronds };
 
-const ASSET_V = 8;
+const ASSET_V = 9;
 // Footer links to the "where to buy" plant pages and city pages (kept here to avoid a circular import).
 const SPECIES_NAV = [['/orange-county/queensland-bottle-tree', 'Queensland bottle trees'], ['/orange-county/zz-plant', 'ZZ plants'], ['/orange-county/dracaena-marginata', 'Dracaena'], ['/orange-county/ponytail-palm', 'Ponytail palms'], ['/orange-county/money-tree', 'Money trees'], ['/orange-county/rubber-plant', 'Rubber plants'], ['/orange-county/agave', 'Agaves']];
 const CITY_NAV = [['/areas/newport-beach', 'Newport Beach'], ['/areas/laguna-beach', 'Laguna Beach'], ['/areas/irvine', 'Irvine'], ['/areas/tustin', 'Tustin'], ['/areas/orange', 'Orange'], ['/areas/costa-mesa', 'Costa Mesa'], ['/areas/huntington-beach', 'Huntington Beach'], ['/areas/yorba-linda', 'Yorba Linda'], ['/areas/dana-point', 'Dana Point'], ['/areas/san-clemente', 'San Clemente'], ['/areas/mission-viejo', 'Mission Viejo']];
 const CITY_NAMES = CITY_NAV.map((x) => x[1]);
 
-export function layout(c, { title, description, path = c.req.path, image, schema = [], body, noindex = false }) {
+export function layout(c, { title, description, path = c.req.path, image, schema = [], body, noindex = false, track = null }) {
   const env = c.env;
   const k = contact(env);
   const canonical = k.url + path;
@@ -88,6 +89,7 @@ ${noindex ? raw('<meta name="robots" content="noindex">') : ''}
 <link rel="preload" href="/fonts/manrope-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v=${ASSET_V}">
 <script>document.documentElement.classList.add('js')</script>
+${trackingHead(env, track)}
 <script type="application/ld+json">${raw(JSON.stringify(ld.length === 1 ? ld[0] : ld).replace(/</g, '\\u003c'))}</script>
 </head>
 <body>
@@ -136,11 +138,12 @@ ${noindex ? raw('<meta name="robots" content="noindex">') : ''}
     </div>
     <div class="footer-areas">
       <p><strong>Serving</strong> ${raw(CITY_NAV.map(([h, l]) => `<a href="${h}">${l}</a>`).join(', '))}, and ${Object.values(SERVICE_AREAS).flat().filter((x) => !CITY_NAMES.includes(x)).join(', ')}</p>
-      <p>© ${new Date().getFullYear()} ${SITE.name}, ocplants.com</p>
+      <p>© ${new Date().getFullYear()} ${SITE.name}, ocplants.com. <a href="/privacy">Privacy</a></p>
     </div>
   </div>
 </footer>
 <script src="/js/site.js?v=${ASSET_V}" defer></script>
+<script src="/js/track.js?v=${ASSET_V}" defer></script>
 </body>
 </html>`);
 }

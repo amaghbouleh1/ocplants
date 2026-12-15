@@ -62,6 +62,7 @@ export const inquiryForm = ({ kind = 'purchase', plant = null, heading = 'Send a
 <form class="form" method="post" action="/contact">
   <h2>${heading}</h2>
   <input type="hidden" name="plant_id" value="${plant ? plant.id : ''}">
+  <input type="hidden" name="src" value="">
   <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
   <label>Name<input name="name" required autocomplete="name"></label>
   <div class="row2">
@@ -76,7 +77,7 @@ export const inquiryForm = ({ kind = 'purchase', plant = null, heading = 'Send a
   </div>
   <label>Message<textarea name="message" rows="4" required>${plant ? `I'm interested in the ${plant.name}${plant.status === 'sold' ? ' (or something similar)' : ''}.` : ''}</textarea></label>
   <button class="btn" type="submit">Send</button>
-  <p class="fine">We reply by text or email, usually the same day.</p>
+  <p class="fine">We reply by text or email, usually the same day. See our <a href="/privacy">privacy policy</a>.</p>
 </form>`;
 
 export const breadcrumbs = (k, items) => ({
