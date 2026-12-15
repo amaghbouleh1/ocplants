@@ -4,6 +4,8 @@
   "main": "src/index.js",
   "compatibility_date": "2025-10-01",
   "assets": { "directory": "./public" },
+  "workers_dev": true,
+  "preview_urls": false,
   "observability": { "enabled": true },
   // Custom domain: add ocplants.com in the dashboard (Workers → ocplants → Settings → Domains & Routes) once the domain is active.
   "d1_databases": [
