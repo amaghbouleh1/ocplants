@@ -44,7 +44,9 @@ export async function home(c) {
     schema: [faqSchema(FAQ)],
     body: html`
 <section class="hero">
-  <div class="hero-media">${hero ? html`<img src="${img(photosOf(hero)[0])}" alt="${hero.name}" fetchpriority="high">` : html`<div class="hero-ph"></div>`}</div>
+  <div class="hero-media">${SITE.heroImage?.src
+    ? html`<a href="${SITE.heroImage.href || '/shop'}"><img src="${SITE.heroImage.src}" srcset="${SITE.heroImage.srcSm} 900w, ${SITE.heroImage.src} 1600w" sizes="(min-width: 900px) 50vw, 100vw" alt="${SITE.heroImage.alt}" fetchpriority="high" width="1600" height="1937"></a>`
+    : hero ? html`<img src="${img(photosOf(hero)[0])}" alt="${hero.name}" fetchpriority="high">` : html`<div class="hero-ph"></div>`}</div>
   <div class="hero-copy wrap">
     <p class="eyebrow">Orange County · Southern California</p>
     <h1>Statement plants,<br><em>chosen like art.</em></h1>

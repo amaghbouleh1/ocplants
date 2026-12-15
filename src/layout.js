@@ -66,7 +66,7 @@ ${noindex ? raw('<meta name="robots" content="noindex">') : ''}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/manrope-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/site.css?v=2">
+<link rel="stylesheet" href="/css/site.css?v=3">
 <script type="application/ld+json">${raw(JSON.stringify(ld.length === 1 ? ld[0] : ld).replace(/</g, '\\u003c'))}</script>
 </head>
 <body>

@@ -7,6 +7,8 @@ export const SITE = {
   // Phone and email come from wrangler.jsonc vars (PHONE_E164, PHONE_DISPLAY, CONTACT_EMAIL)
   instagram: '', // e.g. https://instagram.com/ocplants
   facebook: '',
+  // Homepage hero photo (leave empty to use the first featured plant's cover)
+  heroImage: { src: '/photos/hero/home-bottle-tree.jpg', srcSm: '/photos/hero/home-bottle-tree-sm.jpg', alt: 'Queensland bottle tree with a curving exposed trunk in a beige ceramic bowl at sunset', href: '/plants/queensland-bottle-tree-33-inch-beige-ceramic-bowl' },
   reviewSummary: { rating: 5.0, count: 21, source: 'Facebook Marketplace' },
 };
 
