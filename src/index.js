@@ -6,8 +6,27 @@ import { layout, contact } from './layout.js';
 import { TAGS } from './config.js';
 import { livePosts } from './lib.js';
 import STARTER_POSTS from './starter-posts.js';
+import STARTER_PLANTS, { EXISTING_PHOTOS } from './starter-plants.js';
 
 let postsChecked = false;
+let plantsChecked = false;
+const IMPORT_KEY = 'import_2026_12_marketplace';
+async function importPlantsOnce(db) {
+  if (plantsChecked) return;
+  plantsChecked = true;
+  await db.prepare('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)').run();
+  if (await db.prepare('SELECT 1 FROM meta WHERE key=?').bind(IMPORT_KEY).first()) return;
+  const cols = ['slug', 'name', 'botanical', 'price', 'status', 'height_in', 'width_in', 'pot_diameter_in', 'pot_height_in', 'vessel', 'light', 'care', 'pet_safety', 'placement', 'tags', 'description', 'seo_title', 'meta_description', 'photos', 'featured', 'sold_at'];
+  const stmts = STARTER_PLANTS.map((p) => {
+    const row = { width_in: null, featured: 0, ...p, photos: JSON.stringify(p.photos), sold_at: p.status === 'sold' ? '2026-12-01' : null };
+    return db.prepare(`INSERT OR IGNORE INTO plants (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).bind(...cols.map((c) => row[c] ?? null));
+  });
+  for (const [slug, v] of Object.entries(EXISTING_PHOTOS)) {
+    stmts.push(db.prepare(`UPDATE plants SET photos=?, pet_safety=COALESCE(pet_safety, ?), updated_at=datetime('now') WHERE slug=? AND (photos IS NULL OR photos='[]')`).bind(JSON.stringify(v.photos), v.pet_safety, slug));
+  }
+  stmts.push(db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').bind(IMPORT_KEY, new Date().toISOString()));
+  await db.batch(stmts);
+}
 async function seedPostsOnce(db) {
   if (postsChecked) return;
   postsChecked = true;
@@ -26,6 +45,7 @@ app.use('*', async (c, next) => {
   const u = new URL(c.req.url);
   if (u.hostname.startsWith('www.')) { u.hostname = u.hostname.slice(4); return c.redirect(u.toString(), 301); }
   try { await seedPostsOnce(c.env.DB); } catch (e) { postsChecked = false; }
+  try { await importPlantsOnce(c.env.DB); } catch (e) { plantsChecked = false; console.error('plant import failed', e); }
   await next();
   if (c.req.method === 'GET' && !c.req.path.startsWith('/admin') && !c.res.headers.get('Cache-Control')) {
     c.res.headers.set('Cache-Control', 'public, max-age=60');

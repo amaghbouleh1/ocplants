@@ -22,7 +22,7 @@
   const box = $('#photos'); if (!box) return;
   const field = $('#photos-field'); const form = $('#plant-form');
   let photos = JSON.parse(box.dataset.photos || '[]'); let pending = 0;
-  const thumb = (k) => '/img/' + k.replace(/\.jpg$/, '-sm.jpg');
+  const thumb = (k) => (k.startsWith('photos/') ? '/' : '/img/') + k.replace(/\.jpg$/, '-sm.jpg');
   function render() {
     field.value = JSON.stringify(photos);
     box.innerHTML = '';
@@ -79,7 +79,7 @@
     const fd = new FormData(form);
     const data = Object.fromEntries([...fd.entries()].filter(([k]) => k !== 'tags' && k !== 'photos'));
     data.tags = fd.getAll('tags');
-    if (!data.name) { status.textContent = 'Add the plant name first.'; return; }
+    if (!data.name && !data.source) { status.textContent = 'Add the plant name or paste a listing first.'; return; }
     btn.disabled = true; status.textContent = 'Writing…';
     try {
       const r = await fetch('/admin/api/describe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
@@ -89,6 +89,12 @@
       if (j.seo_title) $('#seo_title').value = j.seo_title;
       if (j.meta_description) $('#meta_description').value = j.meta_description;
       if (j.botanical && !form.botanical.value) form.botanical.value = j.botanical;
+      const fl = j.fields || {};
+      ['name', 'price', 'height_in', 'width_in', 'pot_diameter_in', 'pot_height_in', 'vessel', 'light', 'care', 'placement'].forEach((k) => {
+        const el = form.elements[k];
+        if (el && !el.value && fl[k] != null && fl[k] !== '') el.value = fl[k];
+      });
+      if (fl.sold === true && form.elements.status) form.elements.status.value = 'sold';
       (j.tags || []).forEach((t) => { const cb = form.querySelector(`input[name=tags][value="${t}"]`); if (cb) cb.checked = true; });
       $$('.a-count').forEach((el) => document.getElementById(el.dataset.for).dispatchEvent(new Event('input')));
       form.querySelector('details')?.setAttribute('open', '');

@@ -16,7 +16,7 @@ const shell = (c, title, body, { nav = true } = {}) => c.html(html`<!doctype htm
 ${nav ? html`<header class="a-top"><a class="a-brand" href="/admin">OC Plants</a>
 <nav><a href="/admin">Plants</a><a href="/admin/posts">Journal</a><a href="/admin/inquiries">Inbox</a><a href="/" target="_blank">Site ↗</a></nav></header>` : ''}
 <main class="a-main">${body}</main>
-<script src="/js/admin.js?v=1" defer></script>
+<script src="/js/admin.js?v=2" defer></script>
 </body></html>`);
 
 // ---------- Auth ----------
@@ -134,6 +134,7 @@ function plantForm(c, p = {}) {
 
   <section class="a-card">
     <h2>Description</h2>
+    <label>Paste a Marketplace listing (optional)<textarea name="source" rows="4" placeholder="Paste the title, price and description — the AI fills in the template from it"></textarea></label>
     <label>Notes for the AI (optional)<textarea name="notes" rows="2" placeholder="e.g. very full, glossy leaves, vessel is from Bali">${p.notes || ''}</textarea></label>
     <button type="button" id="ai-btn" class="a-btn ghost">✦ Write description with AI</button>
     <p id="ai-status" class="a-muted" aria-live="polite"></p>
@@ -158,7 +159,7 @@ async function readPlant(c) {
   const one = (k) => (Array.isArray(f[k]) ? f[k][0] : f[k] ?? '').toString().trim();
   const tags = [].concat(f.tags || []).map(String).filter((t) => TAGS.some((x) => x.slug === t));
   let photos = [];
-  try { photos = JSON.parse(one('photos') || '[]').filter((k) => /^plants\/[a-z0-9-]+\.jpg$/.test(k)).slice(0, 12); } catch {}
+  try { photos = JSON.parse(one('photos') || '[]').filter((k) => /^(plants\/[a-z0-9-]+|photos\/[a-z0-9-]+\/[0-9]+)\.jpg$/.test(k)).slice(0, 12); } catch {}
   return {
     name: one('name').slice(0, 140), botanical: one('botanical').slice(0, 140) || null, price: num(one('price')),
     status: ['available', 'sold', 'hidden'].includes(one('status')) ? one('status') : 'available',
@@ -203,7 +204,7 @@ admin.post('/plants/:id', async (c) => {
   const soldAt = d.status === 'sold' ? old.sold_at || today() : null;
   await c.env.DB.prepare(`UPDATE plants SET slug=?, ${FIELDS.map((k) => `${k}=?`).join(',')}, sold_at=?, updated_at=datetime('now') WHERE id=?`)
     .bind(slug, ...FIELDS.map((k) => d[k]), soldAt, id).run();
-  const removed = photosOf(old).filter((k) => !JSON.parse(d.photos).includes(k));
+  const removed = photosOf(old).filter((k) => k.startsWith('plants/') && !JSON.parse(d.photos).includes(k));
   if (removed.length) c.executionCtx.waitUntil(c.env.PHOTOS.delete(removed.flatMap((k) => [k, k.replace('.jpg', '-sm.jpg')])));
   return c.redirect(`/admin/plants/${id}?saved=1`, 303);
 });
@@ -228,7 +229,7 @@ admin.post('/plants/:id/duplicate', async (c) => {
 admin.post('/plants/:id/delete', async (c) => {
   const p = await c.env.DB.prepare('SELECT photos FROM plants WHERE id=?').bind(c.req.param('id')).first();
   if (p) {
-    const keys = photosOf(p).flatMap((k) => [k, k.replace('.jpg', '-sm.jpg')]);
+    const keys = photosOf(p).filter((k) => k.startsWith('plants/')).flatMap((k) => [k, k.replace('.jpg', '-sm.jpg')]);
     if (keys.length) await c.env.PHOTOS.delete(keys);
     await c.env.DB.prepare('DELETE FROM plants WHERE id=?').bind(c.req.param('id')).run();
   }
@@ -254,6 +255,7 @@ admin.post('/api/describe', async (c) => {
     'Plant height (in)': p.height_in, 'Plant width (in)': p.width_in, 'Vessel diameter (in)': p.pot_diameter_in, 'Vessel height (in)': p.pot_height_in,
     'Vessel': p.vessel, 'Light': p.light, 'Care level': p.care, 'Pet safety': p.pet_safety, 'Placement': p.placement,
     'Selected tags': (p.tags || []).join(', '), 'Seller notes': p.notes,
+    "Seller's original listing text": p.source && String(p.source).slice(0, 3000),
   }).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
   const system = `You write product copy for OC Plants, a high-end statement plant studio in North Tustin, Orange County, California. Plants are one-of-a-kind, sold for pickup in North Tustin or hand delivery across Orange County and Southern California (no shipping).
 Voice: calm, refined, specific — like a design gallery or luxury real estate listing. No exclamation marks, no emoji, no clichés like "elevate your space" or "breathe life". Never invent facts (origin, age, rarity, health claims, air purification). Only mention pet safety if given. If a botanical name is misspelled, use the correct spelling.
@@ -262,11 +264,12 @@ Return ONLY a JSON object with keys:
 "seo_title": max 60 characters, include the common name and size or vessel, e.g. "34-inch ZZ Plant in Limestone Planter | Orange County".
 "meta_description": max 155 characters, include price if given and "pickup or delivery in Orange County".
 "botanical": correct botanical name (or empty string if unknown).
-"tags": array of tag slugs that clearly apply, chosen only from: ${allowed}.`;
+"tags": array of tag slugs that clearly apply, chosen only from: ${allowed}.
+"fields": object with any of these keys you can read from the facts or the seller's original listing text (omit unknown ones, never guess): name (short common name with variety, no size), price (number), height_in, width_in, pot_diameter_in, pot_height_in (numbers; "Pot Dimensions A x B" means diameter A, height B), vessel (short phrase), light ("low"|"medium"|"bright"), care ("easy"|"moderate"|"attentive"), placement ("indoor"|"indoor-outdoor"|"outdoor"), sold (true if the text says sold).`;
   try {
     const out = await c.env.AI.run(c.env.AI_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
       messages: [{ role: 'system', content: system }, { role: 'user', content: facts }],
-      max_tokens: 700, temperature: 0.6,
+      max_tokens: 900, temperature: 0.5,
     });
     const text = typeof out.response === 'string' ? out.response : JSON.stringify(out.response ?? out);
     const json = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));

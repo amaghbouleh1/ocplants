@@ -13,7 +13,11 @@ export const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$
 export const tagLabel = (slug) => TAGS.find((t) => t.slug === slug)?.label || slug;
 export const parseTags = (s) => String(s || '').split(',').map((t) => t.trim()).filter(Boolean);
 export const photosOf = (p) => { try { return JSON.parse(p.photos || '[]'); } catch { return []; } };
-export const img = (key, size = 'lg') => (key ? `/img/${size === 'sm' ? key.replace(/\.jpg$/, '-sm.jpg') : key}` : '');
+export const img = (key, size = 'lg') => {
+  if (!key) return '';
+  const k = size === 'sm' ? key.replace(/\.jpg$/, '-sm.jpg') : key;
+  return key.startsWith('photos/') ? `/${k}` : `/img/${k}`; // photos/ = bundled with the site, plants/ = uploaded via admin (R2)
+};
 
 export const LIGHT = { low: 'Low to medium light', medium: 'Medium, indirect light', bright: 'Bright, indirect light' };
 export const CARE = { easy: 'Easy care', moderate: 'Moderate care', attentive: 'Attentive care' };
