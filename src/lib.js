@@ -66,3 +66,20 @@ export function safeEqual(a, b) {
   for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   return diff === 0;
 }
+
+// Botanical name as HTML: genus and species italic, 'Cultivar' upright in quotes.
+export function botanicalHtml(name) {
+  if (!name) return '';
+  const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return String(name).split(/('[^']+')/).filter(Boolean)
+    .map((part) => (part.startsWith("'") ? `<span class="cv">${esc(part)}</span>` : part.trim() ? `<i>${esc(part)}</i>` : esc(part)))
+    .join('');
+}
+// Page title for a plant: adds the botanical name after the common name when it still fits in search results.
+export function plantTitle(p, sold) {
+  const base = p.seo_title || `${p.name} — ${sold ? 'Collected' : 'For Sale in Orange County'}`;
+  if (!p.botanical || base.toLowerCase().includes(p.botanical.toLowerCase().split(' ')[0].replace(/'/g, ''))) return base;
+  const core = base.replace(/\s*\|\s*OC Plants\s*$/, '');
+  const withBot = core.includes(p.name) ? core.replace(p.name, `${p.name} (${p.botanical})`) : `${core} (${p.botanical})`;
+  return (withBot + ' | OC Plants').length <= 75 ? withBot : base;
+}

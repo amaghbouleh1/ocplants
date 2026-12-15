@@ -3,7 +3,7 @@ import { SITE, TAGS, SERVICE_AREAS, REVIEWS, FAQ } from './config.js';
 import { layout, contact, fronds } from './layout.js';
 import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, breadcrumbs, tagLinks } from './components.js';
 import { speciesLinks, cityLinks, arrow } from './guides.js';
-import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today } from './lib.js';
+import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today, botanicalHtml, plantTitle } from './lib.js';
 
 const PLANT_COLS = 'id, slug, name, botanical, price, status, height_in, vessel, photos, tags, featured';
 
@@ -33,7 +33,7 @@ const faqSchema = (items) => ({
 const mqItem = (p, dup = false) => html`
 <a class="mq-item ${dup ? 'mq-dup' : ''}" href="/plants/${p.slug}" ${dup ? raw('aria-hidden="true" tabindex="-1"') : ''}>
   <img src="${img(photosOf(p)[0], 'sm')}" alt="${dup ? '' : p.name}" loading="lazy" decoding="async" width="467" height="700">
-  <span class="mq-cap"><b>${p.name}</b><span>${p.status === 'sold' ? 'Collected' : money(p.price)}</span></span>
+  <span class="mq-cap"><b>${p.name}</b>${p.botanical ? html`<em lang="la">${raw(botanicalHtml(p.botanical))}</em>` : ''}<span>${p.status === 'sold' ? 'Collected' : money(p.price)}</span></span>
 </a>`;
 
 export async function home(c) {
@@ -186,7 +186,8 @@ export async function plant(c) {
   ].filter(Boolean);
   const productLd = {
     '@context': 'https://schema.org', '@type': 'Product',
-    name: p.name, sku: 'OCP-' + p.id, description: desc,
+    name: p.name, ...(p.botanical ? { alternateName: p.botanical } : {}), sku: 'OCP-' + p.id, description: desc,
+    category: 'Live plants',
     image: photos.map((x) => k.url + img(x)),
     brand: { '@type': 'Brand', name: SITE.name },
     additionalProperty: specs.map(([n, v]) => ({ '@type': 'PropertyValue', name: n, value: v })),
@@ -199,7 +200,7 @@ export async function plant(c) {
   };
   const smsText = `Hi! I'm interested in the ${p.name}${p.price && !sold ? ` (${money(p.price)})` : ''}: ${k.url}/plants/${p.slug}`;
   return layout(c, {
-    title: p.seo_title || `${p.name}${p.botanical ? ` (${p.botanical})` : ''} — ${sold ? 'Collected' : 'For Sale in Orange County'}`,
+    title: plantTitle(p, sold),
     description: desc,
     image: photos[0] ? img(photos[0]) : undefined,
     schema: [productLd, breadcrumbs(k, [['Home', '/'], [sold ? 'Collected' : 'Shop', sold ? '/collected' : '/shop'], [p.name, '/plants/' + p.slug]])],
@@ -207,14 +208,14 @@ export async function plant(c) {
 <article class="pdp wrap">
   <div class="pdp-gallery">
     ${photos.length
-      ? html`<div class="gallery" tabindex="0" aria-label="Photos">${photos.map((x, i) => html`<img src="${img(x)}" alt="${p.name}, photo ${i + 1} of ${photos.length}" ${i ? raw('loading="lazy"') : raw('fetchpriority="high"')} width="800" height="1200">`)}</div>
+      ? html`<div class="gallery" tabindex="0" aria-label="Photos">${photos.map((x, i) => html`<img src="${img(x)}" alt="${p.name}${p.botanical ? ' (' + p.botanical + ')' : ''}, photo ${i + 1} of ${photos.length}" ${i ? raw('loading="lazy"') : raw('fetchpriority="high"')} width="800" height="1200">`)}</div>
          ${photos.length > 1 ? html`<p class="gallery-hint">${photos.length} photos, swipe to see more</p>` : ''}`
       : picture(p, 'lg', { cls: 'pdp-ph' })}
   </div>
   <div class="pdp-info">
     <nav class="crumbs"><a href="/">Home</a> / <a href="${sold ? '/collected' : '/shop'}">${sold ? 'Collected' : 'Shop'}</a></nav>
     <h1 class="h1">${p.name}</h1>
-    ${p.botanical ? html`<p class="botanical">${p.botanical}</p>` : ''}
+    ${p.botanical ? html`<p class="botanical" lang="la">${raw(botanicalHtml(p.botanical))}</p>` : ''}
     <p class="pdp-price">${sold ? html`<span class="sold">Collected</span>` : money(p.price)}</p>
     ${sold
       ? html`<p>This piece has found its home. We regularly source similar plants — tell us what you're looking for.</p>

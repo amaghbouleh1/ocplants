@@ -1,5 +1,5 @@
 import { html, raw } from 'hono/html';
-import { money, photosOf, img, tagLabel, parseTags } from './lib.js';
+import { money, photosOf, img, tagLabel, parseTags, botanicalHtml } from './lib.js';
 import { contact, fronds } from './layout.js';
 
 export function picture(p, size = 'sm', { eager = false, cls = '' } = {}) {
@@ -13,13 +13,14 @@ export const plantCard = (p, i = 0) => html`
   <div class="card-media">${picture(p, 'sm', { eager: i < 2 })}${p.status === 'sold' ? html`<span class="badge">Collected</span>` : ''}</div>
   <div class="card-body">
     <h3>${p.name}</h3>
+    ${p.botanical ? html`<p class="card-bot" lang="la">${raw(botanicalHtml(p.botanical))}</p>` : ''}
     <p class="card-meta">${[p.height_in && `${+p.height_in}″ tall`, p.vessel].filter(Boolean).join(' · ')}</p>
     <p class="price">${p.status === 'sold' ? 'Sold' : money(p.price)}</p>
   </div>
 </a>`;
 
 export const grid = (items) =>
-  items.length ? html`<div class="grid">${items.map((p, i) => plantCard(p, i))}</div>` : html`<p class="empty">New pieces are on the way. <a href="/contact">ask what's coming</a>.</p>`;
+  items.length ? html`<div class="grid">${items.map((p, i) => plantCard(p, i))}</div>` : html`<p class="empty">New pieces are on the way. <a href="/contact">Ask what's coming</a>.</p>`;
 
 export const tagChips = (tags, active) => html`
 <nav class="chips" aria-label="Filter plants">

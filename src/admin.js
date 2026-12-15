@@ -144,7 +144,7 @@ function plantForm(c, p = {}) {
     <p id="ai-status" class="a-muted" aria-live="polite"></p>
     <label>Description<textarea name="description" id="description" rows="9">${p.description || ''}</textarea></label>
     <details ${p.seo_title ? raw('open') : ''}><summary>Search (SEO) settings</summary>
-      <label>SEO title <small class="a-count" data-for="seo_title" data-max="60"></small><input name="seo_title" id="seo_title" value="${p.seo_title || ''}"></label>
+      <label>SEO title <small class="a-count" data-for="seo_title" data-max="58"></small><input name="seo_title" id="seo_title" value="${p.seo_title || ''}"></label>
       <label>Meta description <small class="a-count" data-for="meta_description" data-max="155"></small><textarea name="meta_description" id="meta_description" rows="3">${p.meta_description || ''}</textarea></label>
     </details>
   </section>
@@ -265,7 +265,7 @@ admin.post('/api/describe', async (c) => {
 Voice: calm, refined, specific — like a design gallery or luxury real estate listing. No exclamation marks, no emoji, no clichés like "elevate your space" or "breathe life". Never invent facts (origin, age, rarity, health claims, air purification). Only mention pet safety if given. If a botanical name is misspelled, use the correct spelling.
 Return ONLY a JSON object with keys:
 "description": 110-170 words of markdown, 2-3 short paragraphs, no headings. Paragraph 1: what makes this specific plant and vessel striking. Paragraph 2: where it works in a home or office and one sentence of practical care (light/water). Final sentence: pickup in North Tustin or hand delivery in Orange County. Work in natural search phrases such as the common name, "indoor plant", "statement plant", "Orange County" once each, without stuffing.
-"seo_title": max 60 characters, include the common name and size or vessel, e.g. "34-inch ZZ Plant in Limestone Planter | Orange County".
+"seo_title": max 58 characters, common name first, then the botanical name in parentheses, then size or vessel, e.g. "34-inch ZZ Plant (Zamioculcas zamiifolia), Limestone Pot". Do not add the business name.
 "meta_description": max 155 characters, include price if given and "pickup or delivery in Orange County".
 "botanical": correct botanical name (or empty string if unknown).
 "tags": array of tag slugs that clearly apply, chosen only from: ${allowed}.

@@ -110,7 +110,7 @@ async function matching(db, sp, status) {
   return results;
 }
 
-export const speciesLinks = () => html`<div class="link-list">${SPECIES.map((s) => html`<a href="/orange-county/${s.slug}">${cap(s.plural)}</a>`)}</div>`;
+export const speciesLinks = () => html`<div class="link-list">${SPECIES.map((s) => html`<a href="/orange-county/${s.slug}">${cap(s.plural)} <i lang="la">${s.botanical}</i></a>`)}</div>`;
 export const cityLinks = () => html`<div class="link-list">${CITIES.map((s) => html`<a href="/areas/${s.slug}">${s.name}</a>`)}</div>`;
 
 // /orange-county  (hub)
@@ -124,7 +124,7 @@ export async function speciesHub(c) {
 <section class="page-head wide wrap"><p class="eyebrow">Orange County</p><h1 class="h1">Where to buy statement plants in Orange County</h1>
 <p class="lede">OC Plants is a statement plant studio in North Tustin. Choose a plant type to see what is available now, past pieces and care notes. Everything is picked up by appointment or hand delivered.</p></section>
 <section class="section tight"><div class="wrap">
-<div class="svc-grid">${SPECIES.map((s) => html`<a class="svc" href="/orange-county/${s.slug}"><h3>${cap(s.plural)}</h3><p>${s.intro.split('. ')[0]}.</p>${arrow}</a>`)}</div>
+<div class="svc-grid">${SPECIES.map((s) => html`<a class="svc" href="/orange-county/${s.slug}"><h3>${cap(s.plural)}</h3><p class="svc-bot" lang="la"><i>${s.botanical}</i></p><p>${s.intro.split('. ')[0]}.</p>${arrow}</a>`)}</div>
 </div></section>
 <section class="section"><div class="wrap"><h2 class="h2">Delivery by city</h2>${cityLinks()}</div></section>
 ${ctaBand(c.env)}`,
@@ -149,7 +149,7 @@ export async function speciesPage(c) {
     ['Do you deliver?', 'Yes. We hand deliver across Orange County and nearby Southern California, from Malibu to La Jolla and inland to Menifee. The fee depends on drive time. Pickup in North Tustin is free.']];
   const path = '/orange-county/' + sp.slug;
   return layout(c, {
-    title: `${cap(sp.name)} for Sale in Orange County — Where to Buy`,
+    title: `${cap(sp.name)} (${sp.botanical}) for Sale in Orange County`,
     description: `Where to buy a ${sp.name} (${sp.botanical}) in Orange County: one-of-a-kind specimens in handmade vessels from OC Plants in North Tustin. Pickup or hand delivery.`,
     path,
     schema: [
@@ -161,7 +161,7 @@ export async function speciesPage(c) {
 <section class="page-head wide wrap">
   <nav class="crumbs"><a href="/orange-county">Plants by type</a></nav>
   <h1 class="h1">Where to buy a ${sp.name} in Orange County</h1>
-  <p class="botanical">${sp.botanical}</p>
+  <p class="botanical" lang="la"><i>${sp.botanical}</i></p>
   <div class="answer"><p>${answer}</p></div>
 </section>
 <section class="section tight"><div class="wrap">
