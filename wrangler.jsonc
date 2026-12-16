@@ -23,7 +23,7 @@
     "GA4_ID": "G-GVTHJR83SL",         // Google Analytics 4 measurement ID
     "GOOGLE_ADS_ID": "AW-18637598932", // Google Ads tag ID
     "GOOGLE_ADS_LEAD_LABEL": "8TahCODLqc0dENThjLdF", // conversion label for "contact form sent"
-    "GOOGLE_ADS_CONTACT_LABEL": "",   // Google Ads conversion label for "tap to text or call"
+    "GOOGLE_ADS_CONTACT_LABEL": "jjlECKPmwM0dENThjLdF", // conversion label for "tap to text, call or email"
     "META_PIXEL_ID": "2243392406386374", // Meta Pixel (dataset) ID
     "META_API_VERSION": "v26.0",
     "META_DOMAIN_VERIFICATION": "",   // content of Meta's facebook-domain-verification meta tag      // Meta Conversions API version; META_CAPI_TOKEN is a Cloudflare secret
