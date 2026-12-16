@@ -138,7 +138,7 @@ app.get(`/${INDEXNOW_KEY}.txt`, (c) => c.text(INDEXNOW_KEY));
 
 const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Bingbot'];
 app.get('/robots.txt', (c) => c.text(
-  `# Content Signals (contentsignals.org): search, AI answers and AI training are all permitted.\nUser-agent: *\nContent-Signal: ${CONTENT_SIGNAL}\nAllow: /\nDisallow: /admin\n\n` +
+  `# Content Signals (contentsignals.org): search, AI answers and AI training are all permitted.\nUser-agent: *\nContent-Signal: ${CONTENT_SIGNAL}\nAllow: /\nDisallow: /admin\nDisallow: /ads-media/\n\n` +
   AI_BOTS.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /admin\n`).join('\n') +
   `\nSitemap: ${contact(c.env).url}/sitemap.xml\n`));
 
