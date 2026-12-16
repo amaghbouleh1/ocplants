@@ -5,7 +5,8 @@ import { SITE, SERVICE_AREAS } from './config.js';
 export const contact = (env) => ({
   tel: env.PHONE_E164 || '',
   telDisplay: env.PHONE_DISPLAY || '',
-  email: env.CONTACT_EMAIL || '',
+  // PUBLIC_EMAIL is the address shown on the site; CONTACT_EMAIL is where inquiry alerts are sent.
+  email: env.PUBLIC_EMAIL || env.CONTACT_EMAIL || '',
   url: (env.SITE_URL || 'https://ocplants.com').replace(/\/$/, ''),
 });
 

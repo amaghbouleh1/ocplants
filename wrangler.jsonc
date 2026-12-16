@@ -28,7 +28,8 @@
     "SITE_URL": "https://ocplants.com",
     "PHONE_E164": "+17149059812",
     "PHONE_DISPLAY": "(714) 905-9812",
-    "CONTACT_EMAIL": "amaghbouleh1@gmail.com",
+    "CONTACT_EMAIL": "amaghbouleh1@gmail.com", // where inquiry alerts are emailed (must match send_email destination)
+    "PUBLIC_EMAIL": "hello@ocplants.com",       // address shown on the site; Cloudflare Email Routing forwards it to CONTACT_EMAIL
     "MAIL_FROM": "website@ocplants.com",
     "NTFY_TOPIC": "",
     "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"

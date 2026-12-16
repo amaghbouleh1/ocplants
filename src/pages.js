@@ -148,7 +148,8 @@ export async function shop(c) {
   const h1 = tag ? `${tag.h1} for Sale in Orange County` : 'Statement Plants for Sale in Orange County';
   return layout(c, {
     title: tag ? `${tag.h1} for Sale — Orange County` : 'Shop Statement Plants & Indoor Trees — Orange County',
-    description: tag ? `${tag.intro} Pickup in North Tustin or hand delivery across Southern California.` : 'Shop one-of-a-kind statement plants, indoor trees and potted specimens in handmade vessels. Pickup in North Tustin or hand delivery across Orange County.',
+    // Keep the pickup line only when the description still fits in about 160 characters.
+    description: tag ? (tag.intro.length <= 90 ? `${tag.intro} Pickup in North Tustin or hand delivery across Southern California.` : tag.intro.length <= 122 ? `${tag.intro} Pickup or delivery in Orange County.` : tag.intro) : 'Shop one-of-a-kind statement plants, indoor trees and potted specimens in handmade vessels. Pickup in North Tustin or hand delivery across Orange County.',
     schema: [
       breadcrumbs(k, [['Home', '/'], ['Shop', '/shop'], ...(tag ? [[tag.h1, '/shop/' + tag.slug]] : [])]),
       { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: results.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${k.url}/plants/${p.slug}` })) },
@@ -297,7 +298,7 @@ export async function post(c) {
   const live = new Set(all.map((x) => x.slug));
   const more = all.filter((x) => x.id !== p.id).slice(0, 3);
   return layout(c, {
-    title: p.title,
+    title: p.seo_title || p.title,
     description: p.meta_description || p.excerpt || clip(stripMd(p.body), 155),
     image: p.cover ? img(p.cover) : undefined,
     schema: [

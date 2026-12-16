@@ -113,6 +113,23 @@ async function matching(db, sp, status) {
   return results;
 }
 
+// Per-city light/climate notes and plant picks, so each city page has its own content
+// (pages that only swap the city name can be treated as thin by Google). Picks are SPECIES slugs.
+const CITY_EXTRA = {
+  'newport-beach': { climate: 'Newport Beach stays mild all year. Late spring and early summer often start under a marine layer that burns off by afternoon, so rooms facing the water get bright, soft light rather than harsh sun.', picks: ['queensland-bottle-tree', 'dracaena-marginata', 'agave'] },
+  'laguna-beach': { climate: 'Laguna Beach homes sit on bluffs and canyon slopes, with cool ocean air, salt spray close to the water and strong reflected light on terraces. Wind on open decks favors plants with tough leaves.', picks: ['queensland-bottle-tree', 'ponytail-palm', 'agave'] },
+  'irvine': { climate: 'A few miles inland, Irvine is a little warmer and sunnier than the beach cities. Air conditioning dries indoor air in summer, which suits plants that store water in their stems and trunks.', picks: ['zz-plant', 'dracaena-marginata', 'rubber-plant'] },
+  'tustin': { climate: 'The foothill neighborhoods of North Tustin get more sun and summer heat than the coast, with cooler evenings. Bright windows here can handle sun-loving pieces year-round.', picks: ['queensland-bottle-tree', 'ponytail-palm', 'zz-plant'] },
+  'orange': { climate: 'Orange and Villa Park have warm inland summers and mild winters. Mature street trees shade many older homes, so interiors are often lower in light than newer builds.', picks: ['zz-plant', 'money-tree', 'dracaena-marginata'] },
+  'costa-mesa': { climate: 'Costa Mesa is close enough to the coast for mild temperatures and an afternoon sea breeze, without the salt spray of the beachfront. Compact pieces suit studios, condos and offices.', picks: ['money-tree', 'ponytail-palm', 'agave'] },
+  'huntington-beach': { climate: 'Huntington Beach is flat and open to the ocean, with strong afternoon sun and onshore wind. Patios and decks here call for plants that like full light and shrug off a breeze.', picks: ['queensland-bottle-tree', 'ponytail-palm', 'agave'] },
+  'yorba-linda': { climate: 'Yorba Linda and Anaheim Hills are among the warmer parts of Orange County, with hot, dry summer days and Santa Ana winds in the fall. Outdoor pieces need to handle heat and dry air.', picks: ['queensland-bottle-tree', 'agave', 'dracaena-marginata'] },
+  'dana-point': { climate: 'Dana Point and Laguna Niguel have a mild coastal climate, with ocean breezes and salt air near the harbor and bluffs, and a little more warmth inland.', picks: ['agave', 'queensland-bottle-tree', 'ponytail-palm'] },
+  'san-clemente': { climate: 'San Clemente is coastal and mild near the pier, and warmer and sunnier in the inland canyons around Talega. Courtyards and tiled patios get plenty of light.', picks: ['agave', 'queensland-bottle-tree', 'dracaena-marginata'] },
+  'mission-viejo': { climate: 'Inland South County runs warmer and drier than the coast, with hot summer afternoons and cooler nights. Easy-care plants that tolerate dry indoor air do well here.', picks: ['zz-plant', 'queensland-bottle-tree', 'money-tree'] },
+};
+const firstSentence = (t) => t.split(/(?<=\.)\s/)[0];
+
 export const speciesLinks = () => html`<div class="link-list">${SPECIES.map((s) => html`<a href="/orange-county/${s.slug}">${cap(s.plural)} <i lang="la">${s.botanical}</i></a>`)}</div>`;
 export const cityLinks = () => html`<div class="link-list">${CITIES.map((s) => html`<a href="/areas/${s.slug}">${s.name}</a>`)}</div>`;
 
@@ -208,6 +225,8 @@ export async function cityPage(c) {
   const { results: avail } = await c.env.DB.prepare(`SELECT ${COLS} FROM plants WHERE status='available' ORDER BY featured DESC, created_at DESC LIMIT 8`).all();
   const path = '/areas/' + city.slug;
   const isHome = city.slug === 'tustin';
+  const extra = CITY_EXTRA[city.slug];
+  const short = city.name.split(/,| and /)[0];
   const answer = `OC Plants sells one-of-a-kind statement plants and indoor trees to ${city.name} homes, offices and listings. ${isHome ? 'Pickup is by appointment in North Tustin, with local hand delivery available.' : `We hand deliver to ${city.name} from our North Tustin studio, about ${city.drive} minutes away in light traffic, or you can pick up by appointment.`} Text ${k.telDisplay} to reserve a piece.`;
   const faq = [
     [`Where can I buy statement plants in ${city.name}?`, answer],
@@ -240,6 +259,12 @@ export async function cityPage(c) {
   <p>We deliver throughout ${city.hoods}.</p>
   <p>Beyond single pieces, we offer <a href="/installations">plant installations</a> for homes and offices, <a href="/staging">staging for real estate listings</a>, <a href="/custom">custom sourcing</a> and <a href="/maintenance">maintenance plans</a>.</p></div>
 </div></section>
+${extra ? html`<section class="section"><div class="wrap narrow prose">
+  <h2 class="h2">Light and climate in ${short}</h2>
+  <p>${extra.climate}</p>
+  <h3>Good fits for ${short} homes</h3>
+  <ul>${extra.picks.map((slug) => SPECIES.find((s) => s.slug === slug)).filter(Boolean).map((sp) => html`<li><a href="/orange-county/${sp.slug}">${cap(sp.plural)}</a> (<i lang="la">${sp.botanical}</i>): ${firstSentence(sp.intro)}</li>`)}</ul>
+</div></section>` : ''}
 ${faqHtml(faq)}
 <section class="section"><div class="wrap finder"><div><h2>Shop by plant type</h2>${speciesLinks()}</div><div><h2>Nearby areas</h2>${cityLinks()}</div></div></section>
 <section class="section" id="inquire"><div class="wrap narrow">${inquiryForm({ kind: 'purchase', heading: `Delivery to ${city.name}` })}</div></section>`,

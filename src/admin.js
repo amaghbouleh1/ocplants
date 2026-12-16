@@ -306,7 +306,8 @@ const postForm = (c, p = {}) => shell(c, p.title || 'New post', html`
     </div>
     <label>Excerpt<textarea name="excerpt" rows="2">${p.excerpt || ''}</textarea></label>
     <label>Body (Markdown)<textarea name="body" rows="18">${p.body || ''}</textarea></label>
-    <details><summary>SEO</summary>
+    <details ${p.seo_title ? raw('open') : ''}><summary>SEO</summary>
+      <label>SEO title <small class="a-count" data-for="post_seo_title" data-max="60"></small><input name="seo_title" id="post_seo_title" value="${p.seo_title || ''}" placeholder="Optional. Shorter title for Google (about 60 characters); the headline above stays on the page"></label>
       <label>Meta description<textarea name="meta_description" rows="2">${p.meta_description || ''}</textarea></label>
       <label>Keywords<input name="keywords" value="${p.keywords || ''}"></label>
       <label>Cover photo key<input name="cover" value="${p.cover || ''}" placeholder="optional"></label>
@@ -324,14 +325,14 @@ admin.get('/posts/:id', async (c) => {
 async function savePost(c, id) {
   const f = await c.req.parseBody();
   const s = (k) => String(f[k] || '').trim();
-  const d = [s('title'), s('excerpt'), s('body'), s('cover') || null, s('meta_description'), s('keywords'), s('status') === 'draft' ? 'draft' : 'scheduled', s('publish_at') || today()];
+  const d = [s('title'), s('excerpt'), s('body'), s('cover') || null, s('meta_description'), s('keywords'), s('status') === 'draft' ? 'draft' : 'scheduled', s('publish_at') || today(), s('seo_title') || null];
   if (id) {
-    await c.env.DB.prepare(`UPDATE posts SET title=?, excerpt=?, body=?, cover=?, meta_description=?, keywords=?, status=?, publish_at=?, updated_at=datetime('now') WHERE id=?`).bind(...d, id).run();
+    await c.env.DB.prepare(`UPDATE posts SET title=?, excerpt=?, body=?, cover=?, meta_description=?, keywords=?, status=?, publish_at=?, seo_title=?, updated_at=datetime('now') WHERE id=?`).bind(...d, id).run();
     return id;
   }
   let slug = slugify(s('title')), i = 2;
   while (await c.env.DB.prepare('SELECT 1 FROM posts WHERE slug=?').bind(slug).first()) slug = `${slugify(s('title'))}-${i++}`;
-  const r = await c.env.DB.prepare('INSERT INTO posts (slug, title, excerpt, body, cover, meta_description, keywords, status, publish_at) VALUES (?,?,?,?,?,?,?,?,?)').bind(slug, ...d).run();
+  const r = await c.env.DB.prepare('INSERT INTO posts (slug, title, excerpt, body, cover, meta_description, keywords, status, publish_at, seo_title) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(slug, ...d).run();
   return r.meta.last_row_id;
 }
 admin.post('/posts', async (c) => c.redirect(`/admin/posts/${await savePost(c)}`, 303));
