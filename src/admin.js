@@ -1,3 +1,4 @@
+import { pingIndexNow, allPaths } from './indexnow.js';
 import { Hono } from 'hono';
 import { html, raw } from 'hono/html';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
@@ -54,6 +55,13 @@ admin.use('*', async (c, next) => {
 admin.post('/logout', (c) => { deleteCookie(c, COOKIE, { path: '/' }); return c.redirect('/admin/login', 303); });
 
 // ---------- Plants list ----------
+// Send every page in the sitemap to IndexNow (Bing, ChatGPT search, Copilot). Use after big changes.
+admin.post('/indexnow', async (c) => {
+  const urls = await allPaths(c.env);
+  const r = await pingIndexNow(c.env, urls);
+  return c.redirect('/admin?pinged=' + encodeURIComponent(r), 303);
+});
+
 admin.get('/', async (c) => {
   const f = c.req.query('s') || 'available';
   const { results } = await c.env.DB.prepare(
@@ -62,7 +70,9 @@ admin.get('/', async (c) => {
   const counts = Object.fromEntries((await c.env.DB.prepare('SELECT status, COUNT(*) n FROM plants GROUP BY status').all()).results.map((r) => [r.status, r.n]));
   return shell(c, 'Plants', html`
 <div class="a-head"><h1>Plants</h1><a class="a-btn" href="/admin/plants/new">+ New listing</a></div>
+${c.req.query('pinged') ? html`<p class="a-note">Sent to Bing and other IndexNow search engines: ${c.req.query('pinged')}</p>` : ''}
 <nav class="a-tabs">${[['available', 'Available'], ['sold', 'Sold'], ['hidden', 'Drafts'], ['all', 'All']].map(([k, l]) => html`<a href="?s=${k}" class="${f === k ? 'on' : ''}">${l}${counts[k] != null ? ` (${counts[k]})` : ''}</a>`)}</nav>
+<form method="post" action="/admin/indexnow" class="a-inline"><button class="a-btn sm ghost">Notify search engines of all pages</button></form>
 <ul class="a-list">
 ${results.map((p) => html`<li>
   <a class="a-item" href="/admin/plants/${p.id}">
@@ -195,6 +205,7 @@ admin.post('/plants', async (c) => {
   const slug = await uniqueSlug(c.env.DB, baseSlug(d));
   const r = await c.env.DB.prepare(`INSERT INTO plants (slug, ${FIELDS.join(',')}, sold_at) VALUES (?, ${FIELDS.map(() => '?').join(',')}, ?)`)
     .bind(slug, ...FIELDS.map((k) => d[k]), d.status === 'sold' ? today() : null).run();
+  if (d.status !== 'hidden') c.executionCtx.waitUntil(pingIndexNow(c.env, ['/plants/' + slug, '/', '/shop', '/collected']));
   return c.redirect(`/admin/plants/${r.meta.last_row_id}?saved=1`, 303);
 });
 
@@ -210,6 +221,7 @@ admin.post('/plants/:id', async (c) => {
     .bind(slug, ...FIELDS.map((k) => d[k]), soldAt, id).run();
   const removed = photosOf(old).filter((k) => k.startsWith('plants/') && !JSON.parse(d.photos).includes(k));
   if (removed.length) c.executionCtx.waitUntil(c.env.PHOTOS.delete(removed.flatMap((k) => [k, k.replace('.jpg', '-sm.jpg')])));
+  if (d.status !== 'hidden') c.executionCtx.waitUntil(pingIndexNow(c.env, ['/plants/' + slug, '/', '/shop', '/collected']));
   return c.redirect(`/admin/plants/${id}?saved=1`, 303);
 });
 
@@ -217,6 +229,8 @@ admin.post('/plants/:id/status', async (c) => {
   const { to } = await c.req.parseBody();
   if (!['available', 'sold'].includes(to)) return c.text('Bad status', 400);
   await c.env.DB.prepare(`UPDATE plants SET status=?, sold_at=?, updated_at=datetime('now') WHERE id=?`).bind(to, to === 'sold' ? today() : null, c.req.param('id')).run();
+  const row = await c.env.DB.prepare('SELECT slug FROM plants WHERE id=?').bind(c.req.param('id')).first();
+  if (row) c.executionCtx.waitUntil(pingIndexNow(c.env, ['/plants/' + row.slug, '/', '/shop', '/collected']));
   return c.redirect(c.req.header('referer') || '/admin', 303);
 });
 
@@ -328,11 +342,14 @@ async function savePost(c, id) {
   const d = [s('title'), s('excerpt'), s('body'), s('cover') || null, s('meta_description'), s('keywords'), s('status') === 'draft' ? 'draft' : 'scheduled', s('publish_at') || today(), s('seo_title') || null];
   if (id) {
     await c.env.DB.prepare(`UPDATE posts SET title=?, excerpt=?, body=?, cover=?, meta_description=?, keywords=?, status=?, publish_at=?, seo_title=?, updated_at=datetime('now') WHERE id=?`).bind(...d, id).run();
+    const row = await c.env.DB.prepare('SELECT slug FROM posts WHERE id=?').bind(id).first();
+    if (row && d[6] === 'scheduled' && d[7] <= today()) c.executionCtx.waitUntil(pingIndexNow(c.env, ['/journal/' + row.slug, '/journal']));
     return id;
   }
   let slug = slugify(s('title')), i = 2;
   while (await c.env.DB.prepare('SELECT 1 FROM posts WHERE slug=?').bind(slug).first()) slug = `${slugify(s('title'))}-${i++}`;
   const r = await c.env.DB.prepare('INSERT INTO posts (slug, title, excerpt, body, cover, meta_description, keywords, status, publish_at, seo_title) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(slug, ...d).run();
+  if (d[6] === 'scheduled' && d[7] <= today()) c.executionCtx.waitUntil(pingIndexNow(c.env, ['/journal/' + slug, '/journal']));
   return r.meta.last_row_id;
 }
 admin.post('/posts', async (c) => c.redirect(`/admin/posts/${await savePost(c)}`, 303));

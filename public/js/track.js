@@ -33,6 +33,28 @@
     }
   } catch (e) {}
 
+  // Enhanced conversions: when someone fills in the contact form, keep a SHA-256 hash of their email
+  // and phone for this tab only, so the Lead on the thank-you page can be matched to the ad click.
+  // Never sent when the visitor has a privacy signal. Raw values are never stored.
+  var hash = function (v) {
+    if (!window.crypto || !crypto.subtle || !window.TextEncoder) return Promise.resolve('');
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)).then(function (b) {
+      return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    });
+  };
+  if (ads && (O.aw || O.px)) {
+    document.addEventListener('change', function (e) {
+      var el = e.target; if (!el || !el.form || !el.name) return;
+      var v = (el.value || '').trim().toLowerCase(), k;
+      if (el.name === 'email' && /@/.test(v)) { k = 'em'; }
+      else if (el.name === 'phone') { v = v.replace(/\D/g, ''); if (v.length === 10) v = '1' + v; if (v.length !== 11) return; k = 'ph'; }
+      else return;
+      var save = function (key, val) { hash(val).then(function (h) { if (!h) return; try { var u = JSON.parse(sessionStorage.getItem('ocp_ud') || '{}'); u[key] = h; sessionStorage.setItem('ocp_ud', JSON.stringify(u)); } catch (x) {} }); };
+      save(k, v);
+      if (k === 'ph') save('gph', '+' + v); // Google wants E.164 (+1...), Meta wants digits only
+    });
+  }
+
   // Plant page view.
   if (P.view_item) {
     var it = P.view_item;
@@ -45,6 +67,13 @@
     var lk = 'ocp_lead_' + P.lead;
     try { if (sessionStorage.getItem(lk)) P.lead = 0; else sessionStorage.setItem(lk, '1'); } catch (e) {}
     if (P.lead) {
+      var ud = {}; try { ud = JSON.parse(sessionStorage.getItem('ocp_ud') || '{}'); sessionStorage.removeItem('ocp_ud'); } catch (e) {}
+      if (ads && (ud.em || ud.ph)) {
+        var gu = {}; if (ud.em) gu.sha256_email_address = ud.em; if (ud.gph) gu.sha256_phone_number = ud.gph;
+        if (window.gtag && O.aw) window.gtag('set', 'user_data', gu);
+        var fu = {}; if (ud.em) fu.em = ud.em; if (ud.ph) fu.ph = ud.ph;
+        if (window.fbq && O.px) window.fbq('init', O.px, fu);
+      }
       g('event', 'generate_lead', { lead_source: 'contact_form' });
       if (ads && O.aw && O.awLead) g('event', 'conversion', { send_to: O.aw + '/' + O.awLead, value: 1.0, currency: 'USD', transaction_id: 'lead-' + P.lead });
       f('track', 'Lead', {}, { eventID: 'lead-' + P.lead });

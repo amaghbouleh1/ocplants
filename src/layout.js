@@ -75,6 +75,7 @@ export function layout(c, { title, description, path = c.req.path, image, schema
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${fullTitle}</title>
 <meta name="description" content="${description}">
+${/^[a-z0-9]{20,40}$/.test(c.env.META_DOMAIN_VERIFICATION || '') ? html`<meta name="facebook-domain-verification" content="${c.env.META_DOMAIN_VERIFICATION}">` : ''}
 <link rel="canonical" href="${canonical}">
 ${noindex ? raw('<meta name="robots" content="noindex">') : ''}
 <meta property="og:type" content="website">

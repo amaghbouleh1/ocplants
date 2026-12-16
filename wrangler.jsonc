@@ -7,6 +7,8 @@
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": true },
+  // Daily 8:15 AM Pacific: send changed pages to IndexNow (Bing, ChatGPT search, Copilot).
+  "triggers": { "crons": ["15 16 * * *"] },
   // Custom domain: add ocplants.com in the dashboard (Workers → ocplants → Settings → Domains & Routes) once the domain is active.
   "d1_databases": [
     { "binding": "DB", "database_name": "ocplants", "database_id": "da4e68f6-8911-4dd9-94da-186466e18d5d", "migrations_dir": "migrations" }
@@ -23,7 +25,8 @@
     "GOOGLE_ADS_LEAD_LABEL": "8TahCODLqc0dENThjLdF", // conversion label for "contact form sent"
     "GOOGLE_ADS_CONTACT_LABEL": "",   // Google Ads conversion label for "tap to text or call"
     "META_PIXEL_ID": "2243392406386374", // Meta Pixel (dataset) ID
-    "META_API_VERSION": "v26.0",      // Meta Conversions API version; META_CAPI_TOKEN is a Cloudflare secret
+    "META_API_VERSION": "v26.0",
+    "META_DOMAIN_VERIFICATION": "",   // content of Meta's facebook-domain-verification meta tag      // Meta Conversions API version; META_CAPI_TOKEN is a Cloudflare secret
 
     "SITE_URL": "https://ocplants.com",
     "PHONE_E164": "+17149059812",

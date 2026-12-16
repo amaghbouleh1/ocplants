@@ -7,6 +7,7 @@ import { TAGS } from './config.js';
 import { livePosts } from './lib.js';
 import { registerAgentRoutes, wantsMarkdown, htmlToMarkdown, LINK_HEADER, CONTENT_SIGNAL } from './agents.js';
 import * as G from './guides.js';
+import { INDEXNOW_KEY, dailyIndexNow } from './indexnow.js';
 import STARTER_POSTS from './starter-posts.js';
 import STARTER_PLANTS, { EXISTING_PHOTOS } from './starter-plants.js';
 
@@ -133,6 +134,8 @@ app.get('/img/:folder/:file', async (c) => {
   return new Response(obj.body, { headers: { 'Content-Type': obj.httpMetadata?.contentType || 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', ETag: obj.httpEtag } });
 });
 
+app.get(`/${INDEXNOW_KEY}.txt`, (c) => c.text(INDEXNOW_KEY));
+
 const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Bingbot'];
 app.get('/robots.txt', (c) => c.text(
   `# Content Signals (contentsignals.org): search, AI answers and AI training are all permitted.\nUser-agent: *\nContent-Signal: ${CONTENT_SIGNAL}\nAllow: /\nDisallow: /admin\n\n` +
@@ -180,13 +183,17 @@ ${posts.map((p) => `- [${p.title}](${k.url}/journal/${p.slug})${p.excerpt ? ': '
 
 app.get('/sitemap.xml', async (c) => {
   const base = contact(c.env).url;
-  const { results: plants } = await c.env.DB.prepare(`SELECT slug, updated_at FROM plants WHERE status!='hidden'`).all();
+  const { results: plants } = await c.env.DB.prepare(`SELECT slug, name, botanical, photos, updated_at FROM plants WHERE status!='hidden'`).all();
   const posts = await livePosts(c.env.DB, 1000);
   const statics = ['/', '/shop', '/collected', '/custom', '/installations', '/staging', '/maintenance', '/delivery', '/about', '/contact', '/privacy', '/journal', ...TAGS.map((t) => '/shop/' + t.slug), ...G.GUIDE_PATHS];
-  const url = (loc, mod) => `<url><loc>${base}${loc}</loc>${mod ? `<lastmod>${mod.slice(0, 10)}</lastmod>` : ''}</url>`;
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[
+  const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const imgUrl = (k) => base + (k.startsWith('photos/') ? '/' + k : '/img/' + k);
+  const images = (p) => { let ph = []; try { ph = JSON.parse(p.photos || '[]'); } catch (e) {}
+    return ph.slice(0, 6).map((k) => `<image:image><image:loc>${esc(imgUrl(k))}</image:loc></image:image>`).join(''); };
+  const url = (loc, mod, extra = '') => `<url><loc>${base}${loc}</loc>${mod ? `<lastmod>${mod.slice(0, 10)}</lastmod>` : ''}${extra}</url>`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${[
     ...statics.map((s) => url(s)),
-    ...plants.map((p) => url('/plants/' + p.slug, p.updated_at)),
+    ...plants.map((p) => url('/plants/' + p.slug, p.updated_at, images(p))),
     ...posts.map((p) => url('/journal/' + p.slug, p.updated_at || p.publish_at)),
   ].join('')}</urlset>`;
   return c.body(xml, 200, { 'Content-Type': 'application/xml; charset=utf-8' });
@@ -200,4 +207,8 @@ app.notFound((c) => {
   });
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  // Daily: tell IndexNow search engines about pages that changed and posts that went live.
+  scheduled(event, env, ctx) { ctx.waitUntil(dailyIndexNow(env)); },
+};

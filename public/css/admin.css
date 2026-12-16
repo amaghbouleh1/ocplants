@@ -79,3 +79,5 @@ details summary{cursor:pointer;font-weight:600;margin:6px 0 12px}
 .x-copy{display:flex;gap:8px;align-items:flex-start;margin-top:5px}.x-copy input,.x-copy textarea{margin-top:0!important;background:#FAF8F3!important}
 .x-copy .a-btn{flex:none;min-height:46px}
 .x-status{border-top:1px solid var(--line);padding-top:12px;margin-top:6px}.x-btns{display:flex;gap:8px}
+.a-note{background:#eef5ef;border:1px solid #cfe0d2;padding:.6rem .8rem;border-radius:6px;margin:0 0 1rem;font-size:.9rem}
+.a-inline{margin:0 0 1rem}
