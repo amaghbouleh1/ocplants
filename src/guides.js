@@ -7,6 +7,9 @@ import { grid, inquiryForm, ctaBand, breadcrumbs } from './components.js';
 
 const COLS = 'id, slug, name, botanical, price, status, height_in, vessel, photos, tags, featured';
 
+// "ZZ plant" -> "ZZ Plant" for page titles.
+const titleCase = (s) => s.replace(/\b[a-z]/g, (m) => m.toUpperCase());
+
 export const SPECIES = [
   {
     slug: 'queensland-bottle-tree', name: 'Queensland bottle tree', plural: 'Queensland bottle trees', botanical: 'Brachychiton rupestris',
@@ -117,8 +120,8 @@ export const cityLinks = () => html`<div class="link-list">${CITIES.map((s) => h
 export async function speciesHub(c) {
   const k = contact(c.env);
   return layout(c, {
-    title: 'Where to Buy Statement Plants in Orange County — by Plant Type',
-    description: 'Find Queensland bottle trees, ZZ plants, dracaena, ponytail palms, money trees, rubber plants and agaves for sale in Orange County, with pickup in North Tustin and hand delivery.',
+    title: 'Statement Plants by Type — Orange County',
+    description: 'Bottle trees, ZZ plants, dracaena, ponytail palms, money trees, rubber plants and agaves for sale in Orange County. Pickup in North Tustin or delivery.',
     schema: [breadcrumbs(k, [['Home', '/'], ['Plants by type', '/orange-county']])],
     body: html`
 <section class="page-head wide wrap"><p class="eyebrow">Orange County</p><h1 class="h1">Where to buy statement plants in Orange County</h1>
@@ -149,8 +152,9 @@ export async function speciesPage(c) {
     ['Do you deliver?', 'Yes. We hand deliver across Orange County and nearby Southern California, from Malibu to La Jolla and inland to Menifee. The fee depends on drive time. Pickup in North Tustin is free.']];
   const path = '/orange-county/' + sp.slug;
   return layout(c, {
-    title: `${cap(sp.name)} (${sp.botanical}) for Sale in Orange County`,
-    description: `Where to buy a ${sp.name} (${sp.botanical}) in Orange County: one-of-a-kind specimens in handmade vessels from OC Plants in North Tustin. Pickup or hand delivery.`,
+    // Botanical name only when the title still fits in about 60 characters.
+    title: `${titleCase(sp.name)} (${sp.botanical}) for Sale in Orange County`.length <= 60 ? `${titleCase(sp.name)} (${sp.botanical}) for Sale in Orange County` : `${titleCase(sp.name)} for Sale in Orange County`,
+    description: `Buy a one-of-a-kind ${sp.name} (${sp.botanical}) in Orange County, potted in a handmade vessel. Pickup in North Tustin or hand delivery.`,
     path,
     schema: [
       breadcrumbs(k, [['Home', '/'], ['Plants by type', '/orange-county'], [cap(sp.plural), path]]),
@@ -184,8 +188,8 @@ ${faqHtml(faq)}
 export async function cityHub(c) {
   const k = contact(c.env);
   return layout(c, {
-    title: 'Plant Delivery Areas — Statement Plants Across Orange County',
-    description: 'OC Plants hand delivers statement plants and indoor trees to Newport Beach, Laguna Beach, Irvine, Tustin, Orange, Costa Mesa, Huntington Beach and the rest of Orange County.',
+    title: 'Plant Delivery Areas Across Orange County',
+    description: 'Statement plants hand delivered to Newport Beach, Laguna Beach, Irvine, Tustin, Costa Mesa, Huntington Beach and all of Orange County.',
     schema: [breadcrumbs(k, [['Home', '/'], ['Areas', '/areas']])],
     body: html`
 <section class="page-head wide wrap"><p class="eyebrow">Areas we serve</p><h1 class="h1">Statement plants, hand delivered across Orange County</h1>
@@ -212,8 +216,8 @@ export async function cityPage(c) {
     ['How do I pay?', 'Zelle or cash at pickup or delivery.'],
   ];
   return layout(c, {
-    title: `Statement Plants & Indoor Trees in ${city.name} — Delivery & Installation`,
-    description: `Buy statement plants, indoor trees and sculptural plants in ${city.name}, CA. One-of-a-kind pieces in handmade vessels, hand delivered from North Tustin. Installations and staging available.`,
+    title: `Statement Plants & Indoor Trees in ${city.name.split(/,| and /)[0]}`,
+    description: `Statement plants and indoor trees in ${city.name}, CA. One-of-a-kind pieces in handmade vessels, hand delivered and installed.`,
     path,
     schema: [
       breadcrumbs(k, [['Home', '/'], ['Areas', '/areas'], [city.name, path]]),

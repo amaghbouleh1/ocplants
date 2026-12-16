@@ -63,7 +63,8 @@ export function layout(c, { title, description, path = c.req.path, image, schema
   const k = contact(env);
   const canonical = k.url + path;
   const ogImage = image ? (image.startsWith('http') ? image : k.url + image) : k.url + '/og.jpg';
-  const fullTitle = title.includes(SITE.name) ? title : `${title} | ${SITE.name}`;
+  // Add the brand only when it fits: Google shows about 60 characters of a title.
+  const fullTitle = title.includes(SITE.name) || title.length + SITE.name.length + 3 > 60 ? title : `${title} | ${SITE.name}`;
   const ld = [businessSchema(env), ...(path === '/' ? [websiteSchema(env)] : []), ...schema];
   const link = ([h, l]) => html`<a href="${h}" ${path.startsWith(h) ? raw('aria-current="page"') : ''}>${l}</a>`;
   return c.html(html`<!doctype html>

@@ -52,7 +52,7 @@ export async function home(c) {
   for (let i = 0; i < Math.max(a2.length, s2.length); i++) { if (a2[i]) strip.push(a2[i]); if (s2[i]) strip.push(s2[i]); }
   return layout(c, {
     title: 'OC Plants — Statement Plants & Indoor Trees in Orange County',
-    description: 'One-of-a-kind statement plants and indoor trees in handmade vessels. Pickup in North Tustin, hand delivery across Orange County and Southern California, plus custom installations and staging.',
+    description: 'One-of-a-kind statement plants and indoor trees in handmade vessels. Pickup in North Tustin or hand delivery across Orange County. Installs and staging.',
     path: '/',
     schema: [faqSchema(FAQ)],
     body: html`
@@ -280,7 +280,7 @@ const fmtDate = (d) => (d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US
 export async function journal(c) {
   const posts = await livePosts(c.env.DB);
   return layout(c, {
-    title: 'Journal — Plant Care, Styling & Design for Southern California Homes',
+    title: 'Journal — Plant Care & Styling Guides',
     description: 'Plant care guides, styling ideas for new homes and notes on statement plants from OC Plants in Orange County.',
     body: html`
 <section class="page-head wrap"><p class="eyebrow">Journal</p><h1 class="h1">Plant care &amp; styling notes</h1>
@@ -340,7 +340,7 @@ ${faq.length ? faqBlock(faq) : ''}
 export const custom = (c) => svcPage(c, {
   path: '/custom', kind: 'custom', eyebrow: 'Custom pieces',
   title: 'Custom Statement Plants & Planters — Orange County',
-  description: 'Request a custom statement plant for your home or office. We source the plant and vessel to fit your room, light and style, with hand delivery across Southern California.',
+  description: 'Request a custom statement plant for your home or office. We source the plant and vessel to fit your room, light and style, then hand deliver it.',
   h1: 'A plant chosen for your room',
   lede: 'Tell us the space, the light and the look you are after. We source a plant with the right scale and character, pair it with a vessel and deliver it ready to place.',
   sections: `## What to send us\n\n- **A photo of the spot** — even a quick phone picture helps us judge scale and light.\n- **Rough dimensions** — ceiling height and the floor or table space you have.\n- **The feeling you want** — sculptural and spare, lush and soft, or somewhere in between.\n- **A budget range** — so we can suggest the right size and vessel.\n\n## What we look for\n\nWe choose plants for silhouette first: a strong trunk, a clean upright form, an interesting branch structure. Then we match a vessel — handmade ceramic, limestone-style stone, terracotta or a modern planter — to your interior.`,
@@ -349,8 +349,8 @@ export const custom = (c) => svcPage(c, {
 
 export const installations = (c) => svcPage(c, {
   path: '/installations', kind: 'installation', eyebrow: 'Installations',
-  title: 'Indoor Plant Installation for Homes & Offices — Orange County',
-  description: 'Plant design and installation for homes and offices in Orange County, Los Angeles and San Diego. Statement plants, indoor trees and vessels, with optional maintenance.',
+  title: 'Plant Installation for Homes & Offices — Orange County',
+  description: 'Plant design and installation for homes and offices in Orange County, LA and San Diego: statement plants, indoor trees and vessels, plus maintenance.',
   h1: 'Plant installations for homes & offices',
   lede: 'From a single statement tree in an entry to a full set of plants for a new home or office, we design, source, pot and install — then keep it thriving if you like.',
   sections: `## For homes\n\nMoving into a new home is the best moment to add greenery. We walk through the space, read the light in each room and propose plants and vessels that suit the architecture — tall indoor trees for double-height rooms, sculptural pieces for consoles and entries, low-light plants for hallways and bedrooms.\n\n## For offices & hospitality\n\nReception areas, conference rooms and open workspaces all benefit from plants that are hard to kill and easy to maintain. We favor durable, low-light-tolerant species and pair them with an optional [maintenance plan](/maintenance).\n\n## Where we work\n\nAcross Orange County, north to Malibu, south to La Jolla and inland to Menifee.`,
@@ -360,8 +360,8 @@ export const installations = (c) => svcPage(c, {
 
 export const staging = (c) => svcPage(c, {
   path: '/staging', kind: 'staging', eyebrow: 'Real estate staging',
-  title: 'Plant Staging for Real Estate Listings — Orange County',
-  description: 'Statement plants and greenery for real estate staging in Orange County and Southern California. Help listings photograph and show beautifully. Quoted per property.',
+  title: 'Plant Staging for Real Estate — Orange County',
+  description: 'Plants and greenery for real estate staging in Orange County and Southern California, so listings photograph and show beautifully. Quoted per property.',
   h1: 'Plant staging for real estate',
   lede: 'Greenery makes rooms feel finished and alive — in listing photos and at open houses. We supply and place statement plants for agents, stagers and sellers.',
   sections: `## Built for listings\n\nWe know how listings are shot and shown. Plants are chosen to frame rooms in wide-angle photos, soften empty corners and add height without blocking sightlines.\n\n## How pricing works\n\nStaging is priced differently from retail: each property is quoted based on the number of pieces and the length of the listing. Send the address, square footage and photo date to get a quote.\n\n## Who we work with\n\nListing agents, home stagers, interior designers and homeowners preparing to sell across Orange County, Los Angeles and San Diego.`,
@@ -370,7 +370,7 @@ export const staging = (c) => svcPage(c, {
 
 export const maintenance = (c) => svcPage(c, {
   path: '/maintenance', kind: 'maintenance', eyebrow: 'Maintenance',
-  title: 'Indoor Plant Maintenance — Quarterly & Yearly Plans, Orange County',
+  title: 'Indoor Plant Maintenance Plans — Orange County',
   description: 'Quarterly and yearly indoor plant maintenance for homes and offices in Orange County. Watering guidance, cleaning, pruning, repotting and health checks.',
   h1: 'Plant care, handled',
   lede: 'Quarterly or yearly visits that keep statement plants healthy, clean and looking the way they did on day one.',
@@ -380,7 +380,7 @@ export const maintenance = (c) => svcPage(c, {
 
 export function delivery(c) {
   return layout(c, {
-    title: 'Plant Pickup & Hand Delivery — Orange County to LA & San Diego',
+    title: 'Plant Pickup & Hand Delivery — Orange County',
     description: 'Pick up your plant in North Tustin or choose hand delivery across Orange County, Los Angeles, the Inland Empire and San Diego County. Zelle or cash.',
     body: html`
 <section class="page-head wrap"><p class="eyebrow">Pickup &amp; delivery</p><h1 class="h1">Pickup &amp; hand delivery</h1>
