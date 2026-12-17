@@ -58,24 +58,26 @@ const KINDS = [
   ['other', 'Something else'],
 ];
 
-export const inquiryForm = ({ kind = 'purchase', plant = null, heading = 'Send a message' } = {}) => html`
-<form class="form" method="post" action="/contact">
+export const inquiryForm = ({ kind = 'purchase', plant = null, heading = 'Send a message', values = {} } = {}) => html`
+<form class="form" method="post" action="/contact" data-inquiry>
   <h2>${heading}</h2>
+  <p class="fine" id="form-req">Fields marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required. Include a phone number or an email so we can reply.</p>
   <input type="hidden" name="plant_id" value="${plant ? plant.id : ''}">
   <input type="hidden" name="src" value="">
   <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
-  <label>Name<input name="name" required autocomplete="name"></label>
+  <label>Name <span class="req" aria-hidden="true">*</span><input name="name" required aria-required="true" autocomplete="name" value="${values.name || ''}"></label>
   <div class="row2">
-    <label>Phone<input name="phone" type="tel" autocomplete="tel"></label>
-    <label>Email<input name="email" type="email" autocomplete="email"></label>
+    <label>Phone<input name="phone" type="tel" autocomplete="tel" aria-describedby="form-req" value="${values.phone || ''}"></label>
+    <label>Email<input name="email" type="email" autocomplete="email" aria-describedby="form-req" value="${values.email || ''}"></label>
   </div>
   <div class="row2">
-    <label>City<input name="city" autocomplete="address-level2" placeholder="e.g. Irvine"></label>
+    <label>City<input name="city" autocomplete="address-level2" placeholder="e.g. Irvine" value="${values.city || ''}"></label>
     <label>I'm interested in
       <select name="kind">${KINDS.map(([v, l]) => html`<option value="${v}" ${v === kind ? raw('selected') : ''}>${l}</option>`)}</select>
     </label>
   </div>
-  <label>Message<textarea name="message" rows="4" required>${plant ? `I'm interested in the ${plant.name}${plant.status === 'sold' ? ' (or something similar)' : ''}.` : ''}</textarea></label>
+  <p class="form-err" role="alert" hidden></p>
+  <label>Message <span class="req" aria-hidden="true">*</span><textarea name="message" rows="4" required aria-required="true">${values.message ? values.message : plant ? `I'm interested in the ${plant.name}${plant.status === 'sold' ? ' (or something similar)' : ''}.` : ''}</textarea></label>
   <button class="btn" type="submit">Send</button>
   <p class="fine">We reply by text or email, usually the same day. See our <a href="/privacy">privacy policy</a>.</p>
 </form>`;

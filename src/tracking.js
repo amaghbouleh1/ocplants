@@ -24,7 +24,7 @@ export function trackingHead(env, page) {
   const cfg = JSON.stringify(id);
   const loader = id.ga || id.aw;
   return raw(`<script>${pageJson}
-window.OCP=${cfg};OCP.gpc=navigator.globalPrivacyControl===true;
+window.OCP=${cfg};OCP.gpc=navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1';
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
 if(OCP.ga||(OCP.aw&&!OCP.gpc)){var s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id=${loader}';document.head.appendChild(s);
 gtag('js',new Date());
@@ -49,7 +49,7 @@ const cookie = (header, name) => {
 export async function sendMetaLead(env, req, row, id) {
   const px = trackingIds(env).px;
   if (!px || !env.META_CAPI_TOKEN) return '';
-  if (req.header('Sec-GPC') === '1') return 'meta:skipped (privacy signal)';
+  if (req.header('Sec-GPC') === '1' || req.header('DNT') === '1') return 'meta:skipped (privacy signal)';
   const ud = {
     client_ip_address: req.header('CF-Connecting-IP') || undefined,
     client_user_agent: req.header('User-Agent') || undefined,

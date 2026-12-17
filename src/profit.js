@@ -66,8 +66,8 @@ export function registerProfit(admin, shell) {
     const stat = (label, val, sub = '') => html`<div class="p-stat"><small>${label}</small><b>${val}</b>${sub ? html`<small>${sub}</small>` : ''}</div>`;
     return shell(c, 'Profit', html`
 <div class="a-head"><h1>Profit</h1><a class="a-link" href="/admin/profit.csv?p=${period}&v=${view}">Download CSV</a></div>
-<nav class="p-views">${[['sales', 'Sales & stock'], ['delivery', 'Delivery']].map(([k, l]) => html`<a href="?v=${k}&p=${period}" class="${view === k ? 'on' : ''}">${l}</a>`)}</nav>
-<nav class="a-tabs">${PERIODS.map(([k, l]) => html`<a href="?v=${view}&p=${k}" class="${period === k ? 'on' : ''}">${l}</a>`)}</nav>
+<nav class="p-views" aria-label="Report">${[['sales', 'Sales & stock'], ['delivery', 'Delivery']].map(([k, l]) => html`<a href="?v=${k}&p=${period}" class="${view === k ? 'on' : ''}">${l}</a>`)}</nav>
+<nav class="a-tabs" aria-label="Period">${PERIODS.map(([k, l]) => html`<a href="?v=${view}&p=${k}" class="${period === k ? 'on' : ''}">${l}</a>`)}</nav>
 ${view === 'delivery' ? deliveryView(R, stat) : html`
 <section class="a-card"><h2>Sales</h2>
   <div class="p-stats">${stat('Revenue', usd(R.revenue), 'before tax, incl. delivery')}${stat('Costs', usd(R.cost), 'plants, pots & delivery')}${stat('Profit', usd(R.profit), 'margin ' + pct(R.profit, R.revenue))}${stat('Sales', R.sales.length)}</div>

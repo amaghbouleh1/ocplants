@@ -29,23 +29,50 @@
   var track = d.querySelector('.mq-track');
   if (track) track.style.setProperty('--mq-dur', Math.max(40, track.children.length * 4.5) + 's');
 
-  // Tap a photo on the plant page to view it full screen (desktop).
+  // Tap a photo on the plant page to view it full screen (desktop). Esc, the close button or a click closes it.
   d.addEventListener('click', function (e) {
     var t = e.target;
     if (t.matches && t.matches('.gallery img') && window.matchMedia('(min-width:900px)').matches) {
+      var opener = d.activeElement;
       var box = d.createElement('div');
       box.className = 'lightbox';
       box.setAttribute('role', 'dialog');
-      box.setAttribute('aria-label', 'Photo');
+      box.setAttribute('aria-modal', 'true');
+      box.setAttribute('aria-label', t.alt || 'Photo');
+      var btn = d.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-close'; btn.textContent = 'Close';
       var im = d.createElement('img');
       im.src = t.currentSrc || t.src; im.alt = t.alt;
-      box.appendChild(im);
-      var close = function () { box.remove(); d.removeEventListener('keydown', esc); };
-      var esc = function (ev) { if (ev.key === 'Escape') close(); };
+      box.appendChild(btn); box.appendChild(im);
+      var close = function () { box.remove(); d.removeEventListener('keydown', key); if (opener && opener.focus) opener.focus(); };
+      var key = function (ev) { if (ev.key === 'Escape') close(); if (ev.key === 'Tab') { ev.preventDefault(); btn.focus(); } };
       box.addEventListener('click', close);
-      d.addEventListener('keydown', esc);
+      d.addEventListener('keydown', key);
       d.body.appendChild(box);
+      btn.focus();
     }
+  });
+
+  // Pause / play the moving collection strip (WCAG 2.2.2). Remembers the choice.
+  var mq = d.querySelector('.marquee'), tg = mq && mq.querySelector('.mq-toggle');
+  if (tg) {
+    var setP = function (p) { mq.classList.toggle('paused', p); tg.setAttribute('aria-pressed', p ? 'true' : 'false'); tg.textContent = p ? 'Play' : 'Pause'; };
+    try { setP(localStorage.getItem('ocp_mq') === 'paused'); } catch (e) {}
+    tg.addEventListener('click', function () { var p = !mq.classList.contains('paused'); setP(p); try { localStorage.setItem('ocp_mq', p ? 'paused' : 'play'); } catch (e) {} });
+  }
+
+  // Contact form: ask for a phone number or an email before sending, with a message screen readers announce.
+  d.querySelectorAll('form[data-inquiry]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      var err = f.querySelector('.form-err');
+      if (!f.phone.value.trim() && !f.email.value.trim()) {
+        e.preventDefault();
+        err.textContent = 'Please add a phone number or an email so we can reply.';
+        err.hidden = false;
+        f.phone.setAttribute('aria-invalid', 'true'); f.email.setAttribute('aria-invalid', 'true');
+        f.phone.focus();
+      } else if (err) { err.hidden = true; f.phone.removeAttribute('aria-invalid'); f.email.removeAttribute('aria-invalid'); }
+    });
   });
 
   // Close the mobile menu when a link in it is tapped.

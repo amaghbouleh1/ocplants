@@ -49,11 +49,11 @@ export const websiteSchema = (env) => {
 const NAV_L = [['/shop', 'Shop'], ['/collected', 'Collected'], ['/installations', 'Installations']];
 const NAV_R = [['/staging', 'Staging'], ['/journal', 'Journal'], ['/contact', 'Contact']];
 const NAV = [...NAV_L, ...NAV_R];
-const wordmark = (cls = '') => html`<a class="wordmark ${cls}" href="/" aria-label="OC Plants home"><span class="wm-oc">OC</span><span class="wm-pl">Plants</span></a>`;
+const wordmark = (cls = '') => html`<a class="wordmark ${cls}" href="/"><span class="wm-oc">OC</span><span class="sr-only"> </span><span class="wm-pl">Plants</span><span class="sr-only">, home</span></a>`;
 const fronds = raw('<div class="fronds" aria-hidden="true"><i></i><i></i></div>');
 export { fronds };
 
-const ASSET_V = 11;
+const ASSET_V = 12;
 // Footer links to the "where to buy" plant pages and city pages (kept here to avoid a circular import).
 const SPECIES_NAV = [['/orange-county/queensland-bottle-tree', 'Queensland bottle trees'], ['/orange-county/zz-plant', 'ZZ plants'], ['/orange-county/dracaena-marginata', 'Dracaena'], ['/orange-county/ponytail-palm', 'Ponytail palms'], ['/orange-county/money-tree', 'Money trees'], ['/orange-county/rubber-plant', 'Rubber plants'], ['/orange-county/agave', 'Agaves']];
 const CITY_NAV = [['/areas/newport-beach', 'Newport Beach'], ['/areas/laguna-beach', 'Laguna Beach'], ['/areas/irvine', 'Irvine'], ['/areas/tustin', 'Tustin'], ['/areas/orange', 'Orange'], ['/areas/costa-mesa', 'Costa Mesa'], ['/areas/huntington-beach', 'Huntington Beach'], ['/areas/yorba-linda', 'Yorba Linda'], ['/areas/dana-point', 'Dana Point'], ['/areas/san-clemente', 'San Clemente'], ['/areas/mission-viejo', 'Mission Viejo']];
@@ -145,7 +145,7 @@ ${trackingHead(env, track)}
     </div>
     <div class="footer-areas">
       <p><strong>Serving</strong> ${raw(CITY_NAV.map(([h, l]) => `<a href="${h}">${l}</a>`).join(', '))}, and ${Object.values(SERVICE_AREAS).flat().filter((x) => !CITY_NAMES.includes(x)).join(', ')}</p>
-      <p>© ${new Date().getFullYear()} ${SITE.name}, ocplants.com. <a href="/privacy">Privacy</a></p>
+      <p>© ${new Date().getFullYear()} ${SITE.name}, ocplants.com. <a href="/privacy">Privacy</a> · <a href="/accessibility">Accessibility</a></p>
     </div>
   </div>
 </footer>

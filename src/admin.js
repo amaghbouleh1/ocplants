@@ -17,12 +17,12 @@ const sessionKey = (env) => env.SESSION_SECRET || (env.ADMIN_PASSWORD ? 'ocp-ses
 const shell = (c, title, body, { nav = true } = {}) => c.html(html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>${title} · OC Plants Admin</title>
-<link rel="stylesheet" href="/css/admin.css?v=4"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/css/admin.css?v=5"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1F2A1E"></head>
 <body>
 ${nav ? html`<header class="a-top"><a class="a-brand" href="/admin">OC Plants</a>
-<nav><a href="/admin">Plants</a><a href="/admin/receipts">Receipts</a><a href="/admin/profit">Profit</a><a href="/admin/crosspost">Crosspost</a><a href="/admin/posts">Journal</a><a href="/admin/inquiries">Inbox</a><a href="/" target="_blank">Site ↗</a></nav></header>` : ''}
-<main class="a-main">${body}</main>
+<nav aria-label="Admin"><a href="/admin">Plants</a><a href="/admin/receipts">Receipts</a><a href="/admin/profit">Profit</a><a href="/admin/crosspost">Crosspost</a><a href="/admin/posts">Journal</a><a href="/admin/inquiries">Inbox</a><a href="/" target="_blank">Site ↗</a></nav></header>` : ''}
+<main class="a-main">${String(body).includes('<h1') ? '' : html`<h1 class="sr-only">${title}</h1>`}${body}</main>
 <script src="/js/admin.js?v=3" defer></script>
 </body></html>`);
 
@@ -74,7 +74,7 @@ admin.get('/', async (c) => {
   return shell(c, 'Plants', html`
 <div class="a-head"><h1>Plants</h1><a class="a-btn" href="/admin/plants/new">+ New listing</a></div>
 ${c.req.query('pinged') ? html`<p class="a-note">Sent to Bing and other IndexNow search engines: ${c.req.query('pinged')}</p>` : ''}
-<nav class="a-tabs">${[['available', 'Available'], ['sold', 'Sold'], ['hidden', 'Drafts'], ['all', 'All']].map(([k, l]) => html`<a href="?s=${k}" class="${f === k ? 'on' : ''}">${l}${counts[k] != null ? ` (${counts[k]})` : ''}</a>`)}</nav>
+<nav class="a-tabs" aria-label="Filter plants">${[['available', 'Available'], ['sold', 'Sold'], ['hidden', 'Drafts'], ['all', 'All']].map(([k, l]) => html`<a href="?s=${k}" class="${f === k ? 'on' : ''}">${l}${counts[k] != null ? ` (${counts[k]})` : ''}</a>`)}</nav>
 <form method="post" action="/admin/indexnow" class="a-inline"><button class="a-btn sm ghost">Notify search engines of all pages</button></form>
 <ul class="a-list">
 ${results.map((p) => html`<li>

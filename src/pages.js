@@ -71,7 +71,7 @@ export async function home(c) {
 </section>
 
 ${strip.length > 3 ? html`<section class="marquee" aria-label="The collection">
-  <div class="wrap mq-head"><h2 class="h2">The collection</h2><a class="more" href="/shop">Shop all</a></div>
+  <div class="wrap mq-head"><h2 class="h2">The collection</h2><span class="mq-actions"><button type="button" class="mq-toggle" aria-pressed="false">Pause</button><a class="more" href="/shop">Shop all</a></span></div>
   <div class="mq-view"><div class="mq-track">${strip.map((p) => mqItem(p))}${strip.map((p) => mqItem(p, true))}</div></div>
 </section>` : ''}
 
@@ -163,7 +163,7 @@ export async function shop(c) {
   <p class="lede">${tag ? tag.intro : 'Each plant below is a single piece, photographed as-is. Reserve by text or message, then pick up in North Tustin or choose hand delivery.'}</p>
 </section>
 <section class="wrap">${tagChips(TAGS, tag?.slug)}</section>
-<section class="section tight"><div class="wrap">${grid(results)}</div></section>
+<section class="section tight" aria-labelledby="results-h"><div class="wrap"><h2 class="sr-only" id="results-h">Plants</h2>${grid(results)}</div></section>
 ${ctaBand(c.env)}`,
   });
 }
@@ -213,7 +213,7 @@ export async function plant(c) {
 <article class="pdp wrap">
   <div class="pdp-gallery">
     ${photos.length
-      ? html`<div class="gallery" tabindex="0" aria-label="Photos">${photos.map((x, i) => html`<img src="${img(x)}" alt="${p.name}${p.botanical ? ' (' + p.botanical + ')' : ''}, photo ${i + 1} of ${photos.length}" ${i ? raw('loading="lazy"') : raw('fetchpriority="high"')} width="800" height="1200">`)}</div>
+      ? html`<div class="gallery" tabindex="0" role="region" aria-label="Photos of ${p.name}">${photos.map((x, i) => html`<img src="${img(x)}" alt="${p.name}${p.botanical ? ' (' + p.botanical + ')' : ''}, photo ${i + 1} of ${photos.length}" ${i ? raw('loading="lazy"') : raw('fetchpriority="high"')} width="800" height="1200">`)}</div>
          ${photos.length > 1 ? html`<p class="gallery-hint">${photos.length} photos, swipe to see more</p>` : ''}`
       : picture(p, 'lg', { cls: 'pdp-ph' })}
   </div>
@@ -252,7 +252,7 @@ export async function collected(c) {
   <h1 class="h1">Collected pieces</h1>
   <p class="lede">Plants that have found their homes. Each was one of a kind — but we source similar specimens regularly, and can find one for your space.</p>
 </section>
-<section class="section tight"><div class="wrap">${grid(results)}</div></section>
+<section class="section tight" aria-labelledby="results-h"><div class="wrap"><h2 class="sr-only" id="results-h">Collected plants</h2>${grid(results)}</div></section>
 ${ctaBand(c.env, { title: 'See something you missed?', text: 'Send us a screenshot or a description. We will look for a comparable plant and vessel.' })}`,
   });
 }
@@ -260,7 +260,7 @@ ${ctaBand(c.env, { title: 'See something you missed?', text: 'Send us a screensh
 // ---------------- Journal ----------------
 const postCard = (p) => html`
 <a class="post-card" href="/journal/${p.slug}" data-reveal>
-  <div class="post-media">${p.cover ? html`<img src="${img(p.cover, 'sm')}" alt="${p.title}" loading="lazy" width="700" height="467">` : html`<div class="ph small"><span>Journal</span></div>`}</div>
+  <div class="post-media">${p.cover ? html`<img src="${img(p.cover, 'sm')}" alt="" loading="lazy" width="700" height="467">` : html`<div class="ph small"><span>Journal</span></div>`}</div>
   <p class="post-date">${fmtDate(p.publish_at)}</p>
   <h3>${p.title}</h3>
   <p>${p.excerpt || ''}</p>
@@ -288,7 +288,7 @@ export async function journal(c) {
     body: html`
 <section class="page-head wrap"><p class="eyebrow">Journal</p><h1 class="h1">Plant care &amp; styling notes</h1>
 <p class="lede">Practical guides for keeping statement plants thriving — and ideas for styling them in Southern California homes.</p></section>
-<section class="section tight"><div class="wrap"><div class="posts">${posts.length ? posts.map(postCard) : html`<p class="empty">First articles coming soon.</p>`}</div></div></section>`,
+<section class="section tight" aria-labelledby="posts-h"><div class="wrap"><h2 class="sr-only" id="posts-h">Articles</h2><div class="posts">${posts.length ? posts.map(postCard) : html`<p class="empty">First articles coming soon.</p>`}</div></div></section>`,
   });
 }
 
@@ -440,7 +440,7 @@ export async function contactPage(c) {
   ${k.email ? html`<a class="btn ghost" href="mailto:${k.email}">Email</a>` : ''}
 </div></section>
 <section class="section"><div class="wrap narrow">
-${sent ? html`<div class="notice">Thank you — your message was sent. We'll be in touch shortly.</div>` : inquiryForm({ kind: c.req.query('kind') || 'purchase', plant: p })}
+${sent ? html`<div class="notice" role="status">Thank you — your message was sent. We'll be in touch shortly.</div>` : inquiryForm({ kind: c.req.query('kind') || 'purchase', plant: p })}
 </div></section>`,
   });
 }
@@ -450,7 +450,15 @@ export async function submitContact(c) {
   if (f.website) return c.redirect('/contact?sent=1', 303); // honeypot
   const v = (k, n = 500) => String(f[k] || '').trim().slice(0, n);
   if (!v('name') || !v('message') || (!v('phone') && !v('email'))) {
-    return c.html('<p style="font-family:sans-serif;padding:2rem">Please include your name, a message and a phone number or email. <a href="javascript:history.back()">Go back</a></p>', 400);
+    const missing = [!v('name') && 'your name', !v('message') && 'a message', !v('phone') && !v('email') && 'a phone number or email'].filter(Boolean);
+    c.status(400);
+    return layout(c, { title: 'Contact', noindex: true, body: html`
+<section class="page-head wrap"><h1 class="h1">Contact</h1></section>
+<section class="section light"><div class="wrap narrow">
+<div class="notice error" role="alert" tabindex="-1" id="form-error">Please add ${missing.join(' and ')} so we can reply.</div>
+${inquiryForm({ kind: v('kind', 30) || 'purchase', values: { name: v('name'), phone: v('phone'), email: v('email'), city: v('city'), message: v('message', 4000) } })}
+</div></section>
+<script>document.getElementById('form-error').focus()</script>` });
   }
   const row = { name: v('name', 120), email: v('email', 200), phone: v('phone', 40), city: v('city', 80), kind: v('kind', 30), plant_id: Number(f.plant_id) || null, message: v('message', 4000), source: v('src', 300) };
   await ensureSourceColumn(c.env.DB);
@@ -498,29 +506,92 @@ export async function notify(env, r) {
 }
 
 // ---------------- Privacy ----------------
+const POLICY_DATE = 'December 17, 2026';
+
 export function privacy(c) {
   const k = contact(c.env);
+  const reach = html`email ${k.email ? html`<a href="mailto:${k.email}">${k.email}</a>` : 'us'}${k.telDisplay ? html` or call or text ${k.tel ? html`<a href="tel:${k.tel}">${k.telDisplay}</a>` : k.telDisplay}` : ''}`;
   return layout(c, {
     title: 'Privacy Policy',
-    description: 'How OC Plants handles information from the contact form, analytics and advertising cookies on ocplants.com.',
+    description: 'What OC Plants collects on ocplants.com and at purchase, who it is shared with, how Global Privacy Control and Do Not Track are honored, and how to see or delete your information.',
     body: html`
-<section class="page-head wrap"><h1 class="h1">Privacy policy</h1><p class="lede">Last updated December 15, 2026.</p></section>
+<section class="page-head wrap"><h1 class="h1">Privacy policy</h1><p class="lede">Effective ${POLICY_DATE}.</p></section>
 <section class="section light"><div class="wrap narrow prose">
+<p>OC Plants is a small plant studio in North Tustin, California. This policy explains what we collect through ocplants.com and when you buy from us, why we collect it, who else receives it, and the choices you have.</p>
+
 <h2>What we collect</h2>
-<p>When you send a message through this site, we receive what you enter: your name, phone number, email, city and message, plus a note of how you found the site (for example, a search engine or an ad). We use it only to reply to you, arrange pickup or delivery, and keep a record of the conversation.</p>
-<h2>Analytics and advertising</h2>
-<p>We use Google Analytics to understand how visitors use the site, and the Google Ads tag and Meta Pixel to measure our ads and to show ads to people who have visited this site. These services set cookies or similar technologies in your browser and receive information such as the pages you view, your device and browser, and your approximate location.</p>
-<p>When you send a message, we may also share a scrambled (hashed) version of your email address and phone number with Google and Meta so they can match the inquiry to an ad and measure results. We never share the content of your message.</p>
+<ul>
+<li><strong>Messages you send us.</strong> Your name, phone number, email, city and message, the plant you asked about, and how you found the site (for example a search engine or an ad).</li>
+<li><strong>Purchases.</strong> When you buy a plant we keep a receipt: your name, the phone number or email you want it sent to, your city, what you bought, the price, the payment method (such as cash or Zelle) and whether it was picked up or delivered. We never take card or bank details on this site.</li>
+<li><strong>Use of the site.</strong> Pages you view, links you click, your browser and device type, approximate location from your IP address, and the page that sent you here. This comes from the analytics and advertising tools described below and from our hosting provider's security logs.</li>
+</ul>
+
+<h2>How we use it</h2>
+<p>To reply to you, arrange pickup or delivery, send your receipt and care notes, ask for a review, keep business and tax records, keep the site secure, and understand which pages and ads work so we can improve them.</p>
+
+<h2>Who receives it</h2>
+<ul>
+<li><strong>Cloudflare</strong> hosts the site and stores messages and receipts. It also processes visit logs to block abuse.</li>
+<li><strong>Google</strong> receives the email alert we get for each new message (our inbox is Gmail). Google Analytics and the Google Ads tag measure visits and ads.</li>
+<li><strong>Meta</strong> (Facebook and Instagram) receives visit data through the Meta Pixel. When you send a message, Meta may also receive a scrambled (hashed) copy of your email and phone number through its Conversions API, so it can match the message to an ad. Meta never receives what you wrote.</li>
+<li><strong>Your receipt link</strong> is private and is not listed in search engines, but anyone you forward it to can open it.</li>
+</ul>
+<p>Google and Meta may collect information about your activity on this site and on other sites over time, and use it to show you ads. Their own privacy policies apply to that information. We do not sell your personal information for money, and we do not share it with anyone other than the services listed here, except where the law requires it.</p>
+
 <h2>Your choices</h2>
 <ul>
-<li>If your browser sends a <a href="https://globalprivacycontrol.org/">Global Privacy Control</a> signal, we turn off the Google Ads tag and the Meta Pixel and do not share your inquiry with Google or Meta. Google Analytics then runs with its advertising features off.</li>
+<li><strong>Global Privacy Control and Do Not Track.</strong> If your browser sends a <a href="https://globalprivacycontrol.org/">Global Privacy Control</a> or Do Not Track signal, we turn off the Google Ads tag and the Meta Pixel, we do not send your message details to Meta, and Google Analytics runs with its advertising features off.</li>
 <li>You can manage ad personalization in your <a href="https://myadcenter.google.com/">Google ad settings</a> and <a href="https://www.facebook.com/adpreferences">Meta ad preferences</a>, and opt out of Google Analytics with Google's <a href="https://tools.google.com/dlpage/gaoptout">browser add-on</a>.</li>
-<li>You can block or delete cookies in your browser settings.</li>
+<li>You can block or delete cookies in your browser settings. The site still works without them.</li>
 </ul>
-<h2>What we do not do</h2>
-<p>We do not sell your personal information for money, and we do not accept payments through this site.</p>
+
+<h2>See, correct or delete your information</h2>
+<p>To see what we hold about you, correct it, or have it deleted, ${reach}. We will reply within 30 days. We may keep a purchase record where tax or accounting rules require it, and will tell you if that applies.</p>
+
+<h2>How long we keep it</h2>
+<p>Messages are kept while we are talking with you and for up to two years after, so we can look back at past requests. Receipts are kept as long as tax and accounting rules require, usually up to seven years. Analytics and advertising data is kept under Google's and Meta's own retention settings.</p>
+
+<h2>Security</h2>
+<p>The site uses encrypted connections (HTTPS), and our records are behind a password that only we hold. No system is perfectly secure, so please don't send sensitive information such as account numbers through the contact form.</p>
+
+<h2>Children</h2>
+<p>This site is not meant for children under 13, and we do not knowingly collect information from them. If you think a child has sent us information, contact us and we will delete it.</p>
+
+<h2>Changes to this policy</h2>
+<p>When we change this policy, we will post the new version here and update the effective date at the top. If a change affects how we use information you already gave us, we will tell you by email or text before it applies.</p>
+
 <h2>Contact</h2>
-<p>To ask what we hold about you, or to have it deleted, email ${k.email ? html`<a href="mailto:${k.email}">${k.email}</a>` : 'us'}${k.telDisplay ? html` or text ${k.telDisplay}` : ''}.</p>
+<p>OC Plants, North Tustin, California. ${reach}.</p>
+<p>See also our <a href="/accessibility">accessibility statement</a>.</p>
+</div></section>`,
+  });
+}
+
+export function accessibility(c) {
+  const k = contact(c.env);
+  const reach = html`email ${k.email ? html`<a href="mailto:${k.email}">${k.email}</a>` : 'us'}${k.telDisplay ? html` or call or text ${k.tel ? html`<a href="tel:${k.tel}">${k.telDisplay}</a>` : k.telDisplay}` : ''}`;
+  return layout(c, {
+    title: 'Accessibility',
+    description: 'OC Plants is committed to a site everyone can use. Our accessibility standard, what we have done, and how to get help.',
+    body: html`
+<section class="page-head wrap"><h1 class="h1">Accessibility</h1><p class="lede">Updated ${POLICY_DATE}.</p></section>
+<section class="section light"><div class="wrap narrow prose">
+<p>We want everyone to be able to browse and buy from OC Plants, including people who use a screen reader, a keyboard, magnification or voice control.</p>
+<h2>Our standard</h2>
+<p>We aim to meet the <a href="https://www.w3.org/TR/WCAG22/">Web Content Accessibility Guidelines (WCAG) 2.2</a> at level AA. The site was last checked on ${POLICY_DATE} with automated testing and by hand with a keyboard on phone and desktop layouts.</p>
+<h2>What we have done</h2>
+<ul>
+<li>Every page has a skip link, clear headings and labeled navigation.</li>
+<li>Everything works with a keyboard, with a visible focus outline.</li>
+<li>Plant photos have written descriptions, and text meets color-contrast requirements.</li>
+<li>Moving content can be paused, and animation is turned off if your device is set to reduce motion.</li>
+<li>Forms have labels, mark required fields, and explain how to fix a mistake.</li>
+<li>Pages zoom to 200% and reflow on small screens without losing content.</li>
+</ul>
+<h2>Known limits</h2>
+<p>Listings we post on Facebook Marketplace, OfferUp and Nextdoor follow those sites' own accessibility. Analytics and ad tools on this site come from Google and Meta.</p>
+<h2>Need help or found a problem?</h2>
+<p>If anything on this site is hard to use, ${reach}. Tell us the page and what happened. We will reply within two business days and can share plant details, photos described in words, or a quote by phone, text or email instead.</p>
 </div></section>`,
   });
 }
