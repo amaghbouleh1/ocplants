@@ -3,7 +3,7 @@
 import { html, raw } from 'hono/html';
 import { contact } from './layout.js';
 import { careFor } from './care.js';
-import { img, photosOf, today, botanicalHtml } from './lib.js';
+import { img, photosOf, today, botanicalHtml, plantCost } from './lib.js';
 import { pingIndexNow } from './indexnow.js';
 
 const PAYMENT_METHODS = ['Zelle', 'Cash', 'Venmo', 'Apple Pay', 'Card', 'Check', 'Other'];
@@ -19,7 +19,7 @@ async function ensureTables(db) {
       delivery_fee REAL DEFAULT 0, discount REAL DEFAULT 0, tax_rate REAL DEFAULT 0, note TEXT, sent_sms_at TEXT, sent_email_at TEXT,
       created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS receipt_items (id INTEGER PRIMARY KEY AUTOINCREMENT, receipt_id INTEGER NOT NULL, plant_id INTEGER,
-      name TEXT NOT NULL, botanical TEXT, detail TEXT, photo TEXT, price REAL DEFAULT 0, qty INTEGER DEFAULT 1, care TEXT, position INTEGER DEFAULT 0)`),
+      name TEXT NOT NULL, botanical TEXT, detail TEXT, photo TEXT, price REAL DEFAULT 0, qty INTEGER DEFAULT 1, care TEXT, position INTEGER DEFAULT 0, cost REAL)`),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_receipt_items ON receipt_items(receipt_id)'),
     db.prepare('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)'),
   ]);
@@ -231,7 +231,7 @@ ${results.length ? '' : html`<p class="a-muted">No receipts yet. Create one afte
     ${items.map((i, x) => html`<div class="r-line">
       <input type="hidden" name="li_${x}_id" value="${i.id}">
       <div class="r-line-head"><strong>${i.name}</strong><label class="a-check"><input type="checkbox" name="li_${x}_remove" value="1"> Remove</label></div>
-      <div class="a-row"><label>Price ($)<input name="li_${x}_price" inputmode="decimal" value="${i.price}"></label><label>Qty<input name="li_${x}_qty" inputmode="numeric" value="${i.qty || 1}"></label></div>
+      <div class="a-row r-3"><label>Price ($)<input name="li_${x}_price" inputmode="decimal" value="${i.price}"></label><label>Qty<input name="li_${x}_qty" inputmode="numeric" value="${i.qty || 1}"></label><label>Your cost ($)<input name="li_${x}_cost" inputmode="decimal" value="${i.cost ?? ''}" placeholder="private"></label></div>
       <label>Name on receipt<input name="li_${x}_name" value="${i.name}"></label>
       <details><summary>Care instructions</summary><textarea name="li_${x}_care" rows="6">${i.care || ''}</textarea></details>
     </div>`)}
@@ -246,8 +246,8 @@ ${results.length ? '' : html`<p class="a-muted">No receipts yet. Create one afte
   </section>
 
   <section class="a-card"><h2>Other items</h2>
-    <p class="a-muted">Optional: custom pieces, pots, installation and so on.</p>
-    ${[0, 1].map((j) => html`<div class="r-custom"><input name="cx_${j}_name" placeholder="Description" aria-label="Item description"><input name="cx_${j}_price" inputmode="decimal" placeholder="$" aria-label="Item price"></div>`)}
+    <p class="a-muted">Optional: custom pieces, pots, installation and so on. Cost is private, for profit tracking.</p>
+    ${[0, 1].map((j) => html`<div class="r-custom"><input name="cx_${j}_name" placeholder="Description" aria-label="Item description"><input name="cx_${j}_price" inputmode="decimal" placeholder="Price" aria-label="Item price"><input name="cx_${j}_cost" inputmode="decimal" placeholder="Cost" aria-label="Your cost (private)"></div>`)}
   </section>
 
   <section class="a-card"><h2>Customer</h2>
@@ -286,7 +286,7 @@ ${results.length ? '' : html`<p class="a-muted">No receipts yet. Create one afte
     // existing lines
     for (let x = 0; x < Math.min(n(one('li_count')), 100); x++) {
       if (one(`li_${x}_remove`)) continue;
-      items.push({ id: n(one(`li_${x}_id`)), name: one(`li_${x}_name`).slice(0, 140), price: round2(n(one(`li_${x}_price`))), qty: Math.max(1, Math.round(n(one(`li_${x}_qty`)) || 1)), care: one(`li_${x}_care`).slice(0, 3000) });
+      items.push({ id: n(one(`li_${x}_id`)), name: one(`li_${x}_name`).slice(0, 140), price: round2(n(one(`li_${x}_price`))), qty: Math.max(1, Math.round(n(one(`li_${x}_qty`)) || 1)), care: one(`li_${x}_care`).slice(0, 3000), cost: one(`li_${x}_cost`) === '' ? null : round2(n(one(`li_${x}_cost`))) });
     }
     const keepOld = id ? (await db.prepare('SELECT * FROM receipt_items WHERE receipt_id=?').bind(id).all()).results : [];
     const kept = items.map((i) => { const o = keepOld.find((x) => x.id === i.id); return o ? { ...o, ...i, name: i.name || o.name } : null; }).filter(Boolean);
@@ -297,11 +297,11 @@ ${results.length ? '' : html`<p class="a-muted">No receipts yet. Create one afte
       const p = await db.prepare('SELECT * FROM plants WHERE id=?').bind(pid).first();
       if (!p) continue;
       const price = one(`add_price_${pid}`) === '' ? n(p.price) : n(one(`add_price_${pid}`));
-      added.push({ plant_id: p.id, name: p.name, botanical: p.botanical, detail: plantDetail(p), photo: photosOf(p)[0] || null, price: round2(price), qty: 1, care: careFor(p), slug: p.slug, status: p.status });
+      added.push({ plant_id: p.id, name: p.name, botanical: p.botanical, detail: plantDetail(p), photo: photosOf(p)[0] || null, price: round2(price), qty: 1, care: careFor(p), cost: plantCost(p), slug: p.slug, status: p.status });
     }
     // custom lines
-    const custom = [0, 1].map((j) => ({ name: one(`cx_${j}_name`).slice(0, 140), price: round2(n(one(`cx_${j}_price`))) })).filter((x) => x.name)
-      .map((x) => ({ plant_id: null, name: x.name, price: x.price, qty: 1, care: null }));
+    const custom = [0, 1].map((j) => ({ name: one(`cx_${j}_name`).slice(0, 140), price: round2(n(one(`cx_${j}_price`))), cost: one(`cx_${j}_cost`) === '' ? null : round2(n(one(`cx_${j}_cost`))) })).filter((x) => x.name)
+      .map((x) => ({ plant_id: null, name: x.name, price: x.price, qty: 1, care: null, cost: x.cost }));
     const all = [...kept, ...added, ...custom];
     if (!all.length) return { error: 'Add at least one plant or item.' };
 
@@ -318,8 +318,8 @@ ${results.length ? '' : html`<p class="a-muted">No receipts yet. Create one afte
       id = res.meta.last_row_id;
     }
     const stmts = [db.prepare('DELETE FROM receipt_items WHERE receipt_id=?').bind(id)];
-    all.forEach((i, pos) => stmts.push(db.prepare('INSERT INTO receipt_items (receipt_id, plant_id, name, botanical, detail, photo, price, qty, care, position) VALUES (?,?,?,?,?,?,?,?,?,?)')
-      .bind(id, i.plant_id || null, i.name, i.botanical || null, i.detail || null, i.photo || null, i.price, i.qty || 1, i.care || null, pos)));
+    all.forEach((i, pos) => stmts.push(db.prepare('INSERT INTO receipt_items (receipt_id, plant_id, name, botanical, detail, photo, price, qty, care, position, cost) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(id, i.plant_id || null, i.name, i.botanical || null, i.detail || null, i.photo || null, i.price, i.qty || 1, i.care || null, pos, i.cost ?? null)));
     // Mark newly added plants as sold so they leave the shop.
     const toSell = one('mark_sold') ? added.filter((p) => p.status === 'available') : [];
     toSell.forEach((p) => stmts.push(db.prepare(`UPDATE plants SET status='sold', sold_at=?, updated_at=datetime('now') WHERE id=?`).bind(today(), p.plant_id)));
@@ -365,6 +365,12 @@ ${c.req.query('created') ? html`<p class="a-note">Receipt created. Send it below
   <ul class="r-sum">${items.map((i) => html`<li><span>${i.name}${n(i.qty) > 1 ? ' × ' + i.qty : ''}</span><b>${usd(n(i.price) * (n(i.qty) || 1))}</b></li>`)}
     ${t.discount ? html`<li><span>Discount</span><b>−${usd(t.discount)}</b></li>` : ''}${t.tax ? html`<li><span>Tax</span><b>${usd(t.tax)}</b></li>` : ''}${t.delivery ? html`<li><span>Delivery</span><b>${usd(t.delivery)}</b></li>` : ''}
     <li class="r-sum-total"><span>${r.kind === 'invoice' ? 'Due' : 'Total'}${r.payment_method && r.kind !== 'invoice' ? ' · ' + r.payment_method : ''}</span><b>${usd(t.total)}</b></li></ul>
+  ${(() => {
+    const cost = round2(items.reduce((s2, i) => s2 + n(i.cost) * (n(i.qty) || 1), 0));
+    const revenue = round2(t.subtotal - t.discount + t.delivery), profit = round2(revenue - cost);
+    const missing = items.filter((i) => i.cost == null).length;
+    return html`<p class="r-profit"><span>Your profit (private)</span><b>${usd(profit)}</b><small>${usd(revenue)} before tax − ${usd(cost)} cost${revenue > 0 ? ` · ${Math.round((profit / revenue) * 100)}% margin` : ''}${missing ? ` · ${missing} line${missing > 1 ? 's have' : ' has'} no cost (edit to add)` : ''}</small></p>`;
+  })()}
   <a class="a-btn ghost sm" href="${m.url}" target="_blank">View customer receipt ↗</a>
 </section>
 

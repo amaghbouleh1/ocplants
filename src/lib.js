@@ -83,3 +83,7 @@ export function plantTitle(p, sold) {
   const withBot = core.includes(p.name) ? core.replace(p.name, `${p.name} (${p.botanical})`) : `${core} (${p.botanical})`;
   return (withBot + ' | OC Plants').length <= 75 ? withBot : base;
 }
+
+// Private: total of what was paid for a plant (plant + pot + other), or null if nothing entered.
+export const plantCost = (p) => (p.plant_cost == null && p.pot_cost == null && p.extra_cost == null ? null
+  : Math.round(((+p.plant_cost || 0) + (+p.pot_cost || 0) + (+p.extra_cost || 0)) * 100) / 100);

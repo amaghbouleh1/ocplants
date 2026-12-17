@@ -5,7 +5,8 @@ import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { TAGS, VESSEL_PRESETS } from './config.js';
 import { registerCrosspost } from './crosspost.js';
 import { registerReceipts } from './receipts.js';
-import { slugify, money, photosOf, img, parseTags, makeSession, checkSession, safeEqual, today } from './lib.js';
+import { registerProfit } from './profit.js';
+import { slugify, money, photosOf, img, parseTags, makeSession, checkSession, safeEqual, today, plantCost } from './lib.js';
 
 const admin = new Hono();
 const COOKIE = 'ocp_admin';
@@ -20,7 +21,7 @@ const shell = (c, title, body, { nav = true } = {}) => c.html(html`<!doctype htm
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1F2A1E"></head>
 <body>
 ${nav ? html`<header class="a-top"><a class="a-brand" href="/admin">OC Plants</a>
-<nav><a href="/admin">Plants</a><a href="/admin/receipts">Receipts</a><a href="/admin/crosspost">Crosspost</a><a href="/admin/posts">Journal</a><a href="/admin/inquiries">Inbox</a><a href="/" target="_blank">Site ↗</a></nav></header>` : ''}
+<nav><a href="/admin">Plants</a><a href="/admin/receipts">Receipts</a><a href="/admin/profit">Profit</a><a href="/admin/crosspost">Crosspost</a><a href="/admin/posts">Journal</a><a href="/admin/inquiries">Inbox</a><a href="/" target="_blank">Site ↗</a></nav></header>` : ''}
 <main class="a-main">${body}</main>
 <script src="/js/admin.js?v=3" defer></script>
 </body></html>`);
@@ -67,7 +68,7 @@ admin.post('/indexnow', async (c) => {
 admin.get('/', async (c) => {
   const f = c.req.query('s') || 'available';
   const { results } = await c.env.DB.prepare(
-    `SELECT id, slug, name, price, status, photos, featured FROM plants ${f === 'all' ? '' : 'WHERE status=?'} ORDER BY updated_at DESC`
+    `SELECT id, slug, name, price, status, photos, featured, plant_cost, pot_cost, extra_cost FROM plants ${f === 'all' ? '' : 'WHERE status=?'} ORDER BY updated_at DESC`
   ).bind(...(f === 'all' ? [] : [f])).all();
   const counts = Object.fromEntries((await c.env.DB.prepare('SELECT status, COUNT(*) n FROM plants GROUP BY status').all()).results.map((r) => [r.status, r.n]));
   return shell(c, 'Plants', html`
@@ -79,7 +80,7 @@ ${c.req.query('pinged') ? html`<p class="a-note">Sent to Bing and other IndexNow
 ${results.map((p) => html`<li>
   <a class="a-item" href="/admin/plants/${p.id}">
     ${photosOf(p)[0] ? html`<img src="${img(photosOf(p)[0], 'sm')}" alt="">` : html`<span class="a-noimg">No photo</span>`}
-    <span><strong>${p.name}</strong><small>${money(p.price)} · ${p.status}${p.featured ? ' · ★' : ''}</small></span>
+    <span><strong>${p.name}</strong><small>${money(p.price)} · ${p.status}${p.featured ? ' · ★' : ''}${plantCost(p) != null ? ` · cost ${money(plantCost(p))} · ${(p.price || 0) - plantCost(p) >= 0 ? '+' : '−'}${money(Math.abs((p.price || 0) - plantCost(p)))}` : ''}</small></span>
   </a>
   <form method="post" action="/admin/plants/${p.id}/status"><input type="hidden" name="to" value="${p.status === 'sold' ? 'available' : 'sold'}">
   <button class="a-btn sm ${p.status === 'sold' ? 'ghost' : ''}">${p.status === 'sold' ? 'Relist' : 'Mark sold'}</button></form>
@@ -116,6 +117,35 @@ function plantForm(c, p = {}) {
     </div>
     <label class="a-check"><input type="checkbox" name="featured" value="1" ${p.featured ? raw('checked') : ''}> Feature on homepage</label>
   </section>
+
+  <section class="a-card a-costs">
+    <h2>Your costs (private)</h2>
+    <p class="a-muted">Only you see these. Used for profit on receipts and the Profit page.</p>
+    <div class="a-row">
+      <label>Plant cost ($)<input name="plant_cost" inputmode="decimal" value="${p.plant_cost ?? ''}"></label>
+      <label>Pot cost ($)<input name="pot_cost" inputmode="decimal" value="${p.pot_cost ?? ''}"></label>
+    </div>
+    <div class="a-row">
+      <label>Other costs ($)<input name="extra_cost" inputmode="decimal" value="${p.extra_cost ?? ''}" placeholder="Soil, stand, gas"></label>
+      <label>Date bought<input type="date" name="acquired_at" value="${p.acquired_at || ''}"></label>
+    </div>
+    <label>Where from / notes<input name="cost_notes" value="${p.cost_notes || ''}" placeholder="e.g. Marketplace seller in Fullerton; pot from HomeGoods"></label>
+    <p class="a-cost-sum" id="cost-sum" aria-live="polite"></p>
+  </section>
+  <script>
+  (() => {
+    const f = document.getElementById('plant-form'), out = document.getElementById('cost-sum');
+    const v = (n) => parseFloat(f.elements[n].value) || 0, has = (n) => f.elements[n].value.trim() !== '';
+    const fmt = (x) => '$' + x.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    const calc = () => {
+      if (!['plant_cost', 'pot_cost', 'extra_cost'].some(has)) { out.textContent = ''; return; }
+      const cost = v('plant_cost') + v('pot_cost') + v('extra_cost'), price = v('price'), profit = price - cost;
+      out.textContent = 'Total cost ' + fmt(cost) + (price ? ' · Profit at list price ' + (profit < 0 ? '−' : '') + fmt(Math.abs(profit)) + ' (' + Math.round(profit / price * 100) + '% margin)' : '');
+      out.classList.toggle('neg', profit < 0);
+    };
+    ['plant_cost', 'pot_cost', 'extra_cost', 'price'].forEach((n) => f.elements[n].addEventListener('input', calc)); calc();
+  })();
+  </script>
 
   <section class="a-card">
     <h2>Size &amp; vessel</h2>
@@ -184,9 +214,11 @@ async function readPlant(c) {
     tags: tags.join(','), notes: one('notes') || null, description: one('description') || null,
     seo_title: one('seo_title') || null, meta_description: one('meta_description') || null,
     photos: JSON.stringify(photos), featured: one('featured') ? 1 : 0,
+    plant_cost: num(one('plant_cost')), pot_cost: num(one('pot_cost')), extra_cost: num(one('extra_cost')),
+    acquired_at: /^\d{4}-\d{2}-\d{2}$/.test(one('acquired_at')) ? one('acquired_at') : null, cost_notes: one('cost_notes').slice(0, 300) || null,
   };
 }
-const FIELDS = ['name', 'botanical', 'price', 'status', 'height_in', 'width_in', 'pot_diameter_in', 'pot_height_in', 'vessel', 'light', 'care', 'pet_safety', 'placement', 'tags', 'notes', 'description', 'seo_title', 'meta_description', 'photos', 'featured'];
+const FIELDS = ['name', 'botanical', 'price', 'status', 'height_in', 'width_in', 'pot_diameter_in', 'pot_height_in', 'vessel', 'light', 'care', 'pet_safety', 'placement', 'tags', 'notes', 'description', 'seo_title', 'meta_description', 'photos', 'featured', 'plant_cost', 'pot_cost', 'extra_cost', 'acquired_at', 'cost_notes'];
 
 async function uniqueSlug(db, base, id = 0) {
   let slug = base || 'plant', i = 2;
@@ -240,7 +272,7 @@ admin.post('/plants/:id/duplicate', async (c) => {
   const p = await c.env.DB.prepare('SELECT * FROM plants WHERE id=?').bind(c.req.param('id')).first();
   if (!p) return c.notFound();
   const slug = await uniqueSlug(c.env.DB, p.slug + '-copy');
-  const copy = { ...p, status: 'hidden', photos: '[]', featured: 0, description: '', seo_title: null, meta_description: null, notes: null };
+  const copy = { ...p, status: 'hidden', photos: '[]', featured: 0, description: '', seo_title: null, meta_description: null, notes: null, plant_cost: null, pot_cost: null, extra_cost: null, acquired_at: null, cost_notes: null };
   const r = await c.env.DB.prepare(`INSERT INTO plants (slug, ${FIELDS.join(',')}) VALUES (?, ${FIELDS.map(() => '?').join(',')})`)
     .bind(slug, ...FIELDS.map((k) => copy[k])).run();
   return c.redirect(`/admin/plants/${r.meta.last_row_id}`, 303);
@@ -386,5 +418,6 @@ admin.post('/inquiries/:id/handled', async (c) => {
 
 registerCrosspost(admin, shell);
 registerReceipts(admin, shell);
+registerProfit(admin, shell);
 
 export default admin;
