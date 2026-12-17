@@ -16,7 +16,7 @@ async function ensureTables(db) {
   await db.batch([
     db.prepare(`CREATE TABLE IF NOT EXISTS receipts (id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT UNIQUE NOT NULL, kind TEXT NOT NULL DEFAULT 'receipt',
       customer_name TEXT, customer_phone TEXT, customer_email TEXT, customer_city TEXT, sale_date TEXT, payment_method TEXT,
-      delivery_fee REAL DEFAULT 0, discount REAL DEFAULT 0, tax_rate REAL DEFAULT 0, note TEXT, sent_sms_at TEXT, sent_email_at TEXT,
+      delivery_fee REAL DEFAULT 0, discount REAL DEFAULT 0, tax_rate REAL DEFAULT 0, note TEXT, sent_sms_at TEXT, sent_email_at TEXT, fulfillment TEXT, delivery_cost REAL,
       created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS receipt_items (id INTEGER PRIMARY KEY AUTOINCREMENT, receipt_id INTEGER NOT NULL, plant_id INTEGER,
       name TEXT NOT NULL, botanical TEXT, detail TEXT, photo TEXT, price REAL DEFAULT 0, qty INTEGER DEFAULT 1, care TEXT, position INTEGER DEFAULT 0, cost REAL)`),
@@ -38,12 +38,26 @@ const round2 = (x) => Math.round(x * 100) / 100;
 export const usd = (x) => '$' + Number(x || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const receiptNo = (r) => 'OCP-' + (1000 + Number(r.id));
 
+// Split a receipt-wide discount across its lines in proportion to each line's price (to the cent).
+export function allocate(items, discount) {
+  const gross = items.map((i) => round2(n(i.price) * (n(i.qty) || 1)));
+  const sub = round2(gross.reduce((a, b) => a + b, 0));
+  if (!(discount > 0) || !(sub > 0)) return gross.map(() => 0);
+  const shares = gross.map((g) => Math.floor(((discount * g) / sub) * 100) / 100);
+  let rem = Math.round((discount - shares.reduce((a, b) => a + b, 0)) * 100);
+  const order = gross.map((g, i) => i).sort((a, b) => gross[b] - gross[a]);
+  for (let k = 0; rem > 0; k = (k + 1) % order.length, rem--) shares[order[k]] = round2(shares[order[k]] + 0.01);
+  return shares;
+}
+
 export function totals(r, items) {
   const subtotal = round2(items.reduce((s, i) => s + n(i.price) * (n(i.qty) || 1), 0));
   const discount = round2(Math.min(n(r.discount), subtotal));
   const tax = round2(((subtotal - discount) * n(r.tax_rate)) / 100);
   const delivery = round2(n(r.delivery_fee));
-  return { subtotal, discount, tax, delivery, total: round2(subtotal - discount + tax + delivery) };
+  const shares = allocate(items, discount);
+  const lines = items.map((i, x) => { const gross = round2(n(i.price) * (n(i.qty) || 1)); return { gross, disc: shares[x], net: round2(gross - shares[x]) }; });
+  return { subtotal, discount, tax, delivery, lines, total: round2(subtotal - discount + tax + delivery) };
 }
 
 function newToken() {
@@ -73,17 +87,17 @@ function messages(env, r, items, s) {
     ? `Hi ${firstName(r.customer_name)}, here is your OC Plants invoice for ${usd(t.total)}: ${url}`
     : `Hi ${firstName(r.customer_name)}, thank you for choosing OC Plants! Here is your receipt with care instructions for your new plant${plural}: ${url}` +
       (s.review_url ? `\n\nIf you love it, a quick review would mean a lot to us: ${s.review_url}` : '');
-  const lines = items.map((i) => `• ${i.name}${n(i.qty) > 1 ? ' × ' + i.qty : ''}: ${usd(n(i.price) * (n(i.qty) || 1))}`).join('\n');
+  const lines = items.map((i, x) => `• ${i.name}${n(i.qty) > 1 ? ' × ' + i.qty : ''}: ${usd(t.lines[x].net)}${t.lines[x].disc ? ` (was ${usd(t.lines[x].gross)})` : ''}`).join('\n');
   const body = [
     `Hi ${firstName(r.customer_name)},`, '',
     isInvoice ? 'Here is your invoice from OC Plants.' : `${s.thanks}`, '',
     lines,
-    t.discount ? `Discount: -${usd(t.discount)}` : '', t.tax ? `Sales tax: ${usd(t.tax)}` : '', t.delivery ? `Delivery: ${usd(t.delivery)}` : '',
+    t.discount ? `Discount applied: -${usd(t.discount)}` : null, t.tax ? `Sales tax: ${usd(t.tax)}` : null, t.delivery ? `Delivery: ${usd(t.delivery)}` : null,
     `Total: ${usd(t.total)}${isInvoice ? ' (due)' : r.payment_method ? ` (paid by ${r.payment_method})` : ''}`, '',
     `View your ${isInvoice ? 'invoice' : 'receipt'} and care instructions: ${url}`,
     !isInvoice && s.review_url ? `\nIf you are enjoying your plant${plural}, a short review would mean a lot: ${s.review_url}` : '',
     '', 'Questions anytime, just reply or text us.', '', s.signature, contact(env).telDisplay,
-  ].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
+  ].filter((x) => x !== null).filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
   const subject = `Your OC Plants ${isInvoice ? 'invoice' : 'receipt'} ${receiptNo(r)}`;
   return { url, sms, subject, body };
 }
@@ -104,7 +118,7 @@ export async function publicReceipt(c) {
   return c.html(html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>${label} ${receiptNo(r)} · OC Plants</title>
-<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/css/receipt.css?v=1">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/css/receipt.css?v=2">
 </head><body>
 <main class="rc">
   <header class="rc-top">
@@ -114,20 +128,21 @@ export async function publicReceipt(c) {
 
   <section class="rc-to">
     ${r.customer_name ? html`<p><span>For</span>${r.customer_name}${r.customer_city ? html`<br><small>${r.customer_city}</small>` : ''}</p>` : ''}
+    ${r.fulfillment ? html`<p><span>${r.fulfillment === 'delivery' ? 'Delivery' : 'Pickup'}</span>${r.fulfillment === 'delivery' ? 'Hand delivered' : 'North Tustin'}</p>` : ''}
     <p><span>${isInvoice ? 'Status' : 'Payment'}</span>${isInvoice ? 'Payment due' : `Paid${r.payment_method ? ' by ' + r.payment_method : ''}`}</p>
   </section>
 
   <ul class="rc-items">
-    ${items.map((i) => html`<li>
+    ${items.map((i, x) => html`<li>
       ${i.photo ? html`<img src="${img(i.photo, 'sm')}" alt="" width="64" height="80" loading="lazy">` : html`<span class="rc-noimg"></span>`}
       <div><strong>${i.name}</strong>${i.botanical ? html`<small class="rc-bot">${raw(botanicalHtml(i.botanical))}</small>` : ''}${i.detail ? html`<small>${i.detail}</small>` : ''}</div>
-      <b>${n(i.qty) > 1 ? html`<small>${i.qty} × ${usd(i.price)}</small>` : ''}${usd(n(i.price) * (n(i.qty) || 1))}</b>
+      <b>${n(i.qty) > 1 ? html`<small>${i.qty} × ${usd(i.price)}</small>` : ''}${t.lines[x].disc ? html`<s>${usd(t.lines[x].gross)}</s>` : ''}${usd(t.lines[x].net)}</b>
     </li>`)}
   </ul>
 
   <dl class="rc-totals">
-    <div><dt>Subtotal</dt><dd>${usd(t.subtotal)}</dd></div>
-    ${t.discount ? html`<div><dt>Discount</dt><dd>−${usd(t.discount)}</dd></div>` : ''}
+    <div><dt>Subtotal</dt><dd>${usd(t.subtotal - t.discount)}</dd></div>
+    ${t.discount ? html`<div class="rc-saved"><dt>You saved</dt><dd>${usd(t.discount)}</dd></div>` : ''}
     ${t.tax ? html`<div><dt>Sales tax (${n(r.tax_rate)}%)</dt><dd>${usd(t.tax)}</dd></div>` : ''}
     ${t.delivery ? html`<div><dt>Delivery</dt><dd>${usd(t.delivery)}</dd></div>` : ''}
     <div class="rc-total"><dt>${isInvoice ? 'Amount due' : 'Total paid'}</dt><dd>${usd(t.total)}</dd></div>
@@ -266,12 +281,17 @@ ${results.length ? '' : html`<p class="a-muted">No receipts yet. Create one afte
     </div>
     <div class="a-row">
       <label>Paid by<select name="payment_method"><option value="">—</option>${PAYMENT_METHODS.map((m) => opt(m, v.payment_method))}</select></label>
-      <label>Delivery fee ($)<input name="delivery_fee" inputmode="decimal" value="${v.delivery_fee || ''}"></label>
+      <label>Pickup or delivery<select name="fulfillment">${opt('pickup', v.fulfillment || 'pickup', 'Pickup')}${opt('delivery', v.fulfillment, 'Delivery')}</select></label>
     </div>
     <div class="a-row">
-      <label>Discount ($)<input name="discount" inputmode="decimal" value="${v.discount || ''}"></label>
+      <label>Delivery fee charged ($)<input name="delivery_fee" inputmode="decimal" value="${v.delivery_fee || ''}"></label>
+      <label>Your delivery cost ($)<input name="delivery_cost" inputmode="decimal" value="${v.delivery_cost ?? ''}" placeholder="private: gas, helper"></label>
+    </div>
+    <div class="a-row">
+      <label>Discount ($, whole sale)<input name="discount" inputmode="decimal" value="${v.discount || ''}"></label>
       <label>Sales tax (%)<input name="tax_rate" inputmode="decimal" value="${v.tax_rate ?? s.tax_rate}"></label>
     </div>
+    <p class="a-muted">A discount is split across the items in proportion to their prices, so each plant's profit stays accurate.</p>
     <label>Note on receipt (optional)<textarea name="note" rows="2" placeholder="e.g. Delivered and placed in the living room">${v.note || ''}</textarea></label>
   </section>
   <div class="a-save"><button class="a-btn">${r ? 'Save receipt' : 'Create receipt'}</button></div>
@@ -309,8 +329,9 @@ ${results.length ? '' : html`<p class="a-muted">No receipts yet. Create one afte
     const vals = [kind, one('customer_name').slice(0, 120) || null, one('customer_phone').slice(0, 40) || null, one('customer_email').slice(0, 160) || null,
       one('customer_city').slice(0, 80) || null, /^\d{4}-\d{2}-\d{2}$/.test(one('sale_date')) ? one('sale_date') : today(),
       PAYMENT_METHODS.includes(one('payment_method')) ? one('payment_method') : null,
-      round2(n(one('delivery_fee'))), round2(n(one('discount'))), Math.min(20, Math.max(0, n(one('tax_rate')))), one('note').slice(0, 1000) || null];
-    const cols = 'kind, customer_name, customer_phone, customer_email, customer_city, sale_date, payment_method, delivery_fee, discount, tax_rate, note';
+      round2(n(one('delivery_fee'))), round2(n(one('discount'))), Math.min(20, Math.max(0, n(one('tax_rate')))), one('note').slice(0, 1000) || null,
+      one('fulfillment') === 'delivery' || n(one('delivery_fee')) > 0 ? 'delivery' : 'pickup', one('delivery_cost') === '' ? null : round2(n(one('delivery_cost')))];
+    const cols = 'kind, customer_name, customer_phone, customer_email, customer_city, sale_date, payment_method, delivery_fee, discount, tax_rate, note, fulfillment, delivery_cost';
     if (id) {
       await db.prepare(`UPDATE receipts SET ${cols.split(', ').map((x) => x + '=?').join(', ')}, updated_at=datetime('now') WHERE id=?`).bind(...vals, id).run();
     } else {
@@ -362,14 +383,15 @@ ${c.req.query('created') ? html`<p class="a-note">Receipt created. Send it below
 <section class="a-card">
   <h2>${r.kind === 'invoice' ? 'Invoice' : 'Receipt'} ${receiptNo(r)}</h2>
   <p><strong>${r.customer_name || 'No name'}</strong><br><small class="a-muted">${[r.customer_phone, r.customer_email, r.customer_city].filter(Boolean).join(' · ')}</small></p>
-  <ul class="r-sum">${items.map((i) => html`<li><span>${i.name}${n(i.qty) > 1 ? ' × ' + i.qty : ''}</span><b>${usd(n(i.price) * (n(i.qty) || 1))}</b></li>`)}
-    ${t.discount ? html`<li><span>Discount</span><b>−${usd(t.discount)}</b></li>` : ''}${t.tax ? html`<li><span>Tax</span><b>${usd(t.tax)}</b></li>` : ''}${t.delivery ? html`<li><span>Delivery</span><b>${usd(t.delivery)}</b></li>` : ''}
+  <ul class="r-sum">${items.map((i, x) => html`<li><span>${i.name}${n(i.qty) > 1 ? ' × ' + i.qty : ''}${t.lines[x].disc ? html`<small class="a-muted"> (${usd(t.lines[x].gross)} − ${usd(t.lines[x].disc)} discount)</small>` : ''}</span><b>${usd(t.lines[x].net)}</b></li>`)}
+    ${t.discount ? html`<li><span class="a-muted">Discount ${usd(t.discount)}, split across items by price</span><b></b></li>` : ''}${t.tax ? html`<li><span>Tax</span><b>${usd(t.tax)}</b></li>` : ''}${t.delivery ? html`<li><span>Delivery</span><b>${usd(t.delivery)}</b></li>` : ''}
     <li class="r-sum-total"><span>${r.kind === 'invoice' ? 'Due' : 'Total'}${r.payment_method && r.kind !== 'invoice' ? ' · ' + r.payment_method : ''}</span><b>${usd(t.total)}</b></li></ul>
   ${(() => {
-    const cost = round2(items.reduce((s2, i) => s2 + n(i.cost) * (n(i.qty) || 1), 0));
+    const cost = round2(items.reduce((s2, i) => s2 + n(i.cost) * (n(i.qty) || 1), 0) + n(r.delivery_cost));
     const revenue = round2(t.subtotal - t.discount + t.delivery), profit = round2(revenue - cost);
     const missing = items.filter((i) => i.cost == null).length;
-    return html`<p class="r-profit"><span>Your profit (private)</span><b>${usd(profit)}</b><small>${usd(revenue)} before tax − ${usd(cost)} cost${revenue > 0 ? ` · ${Math.round((profit / revenue) * 100)}% margin` : ''}${missing ? ` · ${missing} line${missing > 1 ? 's have' : ' has'} no cost (edit to add)` : ''}</small></p>`;
+    return html`<div class="r-profit"><span>Your profit (private)</span><b>${usd(profit)}</b><small>${usd(revenue)} before tax − ${usd(cost)} cost${n(r.delivery_cost) ? ` (incl. ${usd(r.delivery_cost)} delivery)` : ''}${revenue > 0 ? ` · ${Math.round((profit / revenue) * 100)}% margin` : ''}${missing ? ` · ${missing} line${missing > 1 ? 's have' : ' has'} no cost (edit to add)` : ''}</small>
+      ${items.length > 1 ? html`<ul class="r-lines">${items.map((i, x) => html`<li><span>${i.name}</span><span>${usd(t.lines[x].net)} − ${i.cost == null ? '?' : usd(n(i.cost) * (n(i.qty) || 1))} = <b>${i.cost == null ? '—' : usd(t.lines[x].net - n(i.cost) * (n(i.qty) || 1))}</b></span></li>`)}${t.delivery || n(r.delivery_cost) ? html`<li><span>Delivery</span><span>${usd(t.delivery)} − ${usd(r.delivery_cost)} = <b>${usd(t.delivery - n(r.delivery_cost))}</b></span></li>` : ''}</ul>` : ''}</div>`;
   })()}
   <a class="a-btn ghost sm" href="${m.url}" target="_blank">View customer receipt ↗</a>
 </section>
