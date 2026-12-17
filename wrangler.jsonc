@@ -6,6 +6,9 @@
   "assets": { "directory": "./public" },
   "workers_dev": true,
   "preview_urls": false,
+  // Keep variables added in the Cloudflare dashboard when GitHub deploys this file.
+  // (Without this, every deploy deletes dashboard "Text" variables such as an ADMIN_PASSWORD saved as plain text.)
+  "keep_vars": true,
   "observability": { "enabled": true },
   // Daily 8:15 AM Pacific: send changed pages to IndexNow (Bing, ChatGPT search, Copilot).
   "triggers": { "crons": ["15 16 * * *"] },
@@ -37,5 +40,5 @@
     "NTFY_TOPIC": "",
     "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
   }
-  // Secrets (set with: npx wrangler secret put NAME): ADMIN_PASSWORD, SESSION_SECRET
+  // Secrets (dashboard → Variables and secrets → type "Secret", or npx wrangler secret put NAME): ADMIN_PASSWORD, SESSION_SECRET, META_CAPI_TOKEN
 }

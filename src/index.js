@@ -8,6 +8,7 @@ import { livePosts } from './lib.js';
 import { registerAgentRoutes, wantsMarkdown, htmlToMarkdown, LINK_HEADER, CONTENT_SIGNAL } from './agents.js';
 import * as G from './guides.js';
 import { INDEXNOW_KEY, dailyIndexNow } from './indexnow.js';
+import { publicReceipt } from './receipts.js';
 import STARTER_POSTS from './starter-posts.js';
 import STARTER_PLANTS, { EXISTING_PHOTOS } from './starter-plants.js';
 
@@ -86,6 +87,7 @@ app.get('/', P.home);
 app.get('/shop', P.shop);
 app.get('/shop/:tag', P.shop);
 app.get('/plants/:slug', P.plant);
+app.get('/r/:token', publicReceipt); // customer receipt (private link, noindex)
 app.get('/collected', P.collected);
 app.get('/journal', P.journal);
 app.get('/journal/:slug', P.post);
@@ -138,8 +140,8 @@ app.get(`/${INDEXNOW_KEY}.txt`, (c) => c.text(INDEXNOW_KEY));
 
 const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Bingbot'];
 app.get('/robots.txt', (c) => c.text(
-  `# Content Signals (contentsignals.org): search, AI answers and AI training are all permitted.\nUser-agent: *\nContent-Signal: ${CONTENT_SIGNAL}\nAllow: /\nDisallow: /admin\nDisallow: /ads-media/\n\n` +
-  AI_BOTS.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /admin\n`).join('\n') +
+  `# Content Signals (contentsignals.org): search, AI answers and AI training are all permitted.\nUser-agent: *\nContent-Signal: ${CONTENT_SIGNAL}\nAllow: /\nDisallow: /admin\nDisallow: /ads-media/\nDisallow: /r/\n\n` +
+  AI_BOTS.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /admin\nDisallow: /r/\n`).join('\n') +
   `\nSitemap: ${contact(c.env).url}/sitemap.xml\n`));
 
 // llms.txt: a plain-language summary for AI assistants (ChatGPT, Claude, Perplexity) that cite local businesses.

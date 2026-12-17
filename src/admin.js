@@ -4,6 +4,7 @@ import { html, raw } from 'hono/html';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { TAGS, VESSEL_PRESETS } from './config.js';
 import { registerCrosspost } from './crosspost.js';
+import { registerReceipts } from './receipts.js';
 import { slugify, money, photosOf, img, parseTags, makeSession, checkSession, safeEqual, today } from './lib.js';
 
 const admin = new Hono();
@@ -19,7 +20,7 @@ const shell = (c, title, body, { nav = true } = {}) => c.html(html`<!doctype htm
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1F2A1E"></head>
 <body>
 ${nav ? html`<header class="a-top"><a class="a-brand" href="/admin">OC Plants</a>
-<nav><a href="/admin">Plants</a><a href="/admin/crosspost">Crosspost</a><a href="/admin/posts">Journal</a><a href="/admin/inquiries">Inbox</a><a href="/" target="_blank">Site ↗</a></nav></header>` : ''}
+<nav><a href="/admin">Plants</a><a href="/admin/receipts">Receipts</a><a href="/admin/crosspost">Crosspost</a><a href="/admin/posts">Journal</a><a href="/admin/inquiries">Inbox</a><a href="/" target="_blank">Site ↗</a></nav></header>` : ''}
 <main class="a-main">${body}</main>
 <script src="/js/admin.js?v=3" defer></script>
 </body></html>`);
@@ -28,6 +29,7 @@ ${nav ? html`<header class="a-top"><a class="a-brand" href="/admin">OC Plants</a
 admin.get('/login', (c) => shell(c, 'Sign in', html`
 <form class="a-card a-login" method="post" action="/admin/login">
   <h1>OC Plants</h1>
+  ${c.env.ADMIN_PASSWORD ? '' : html`<p class="a-err">No admin password is set on the server. In Cloudflare: Workers → ocplants → Settings → Variables and secrets → Add, choose type <b>Secret</b>, name it ADMIN_PASSWORD.</p>`}
   ${c.req.query('e') ? html`<p class="a-err">Incorrect password.</p>` : ''}
   <label>Password<input type="password" name="password" autocomplete="current-password" required autofocus></label>
   <button class="a-btn">Sign in</button>
@@ -94,7 +96,7 @@ function plantForm(c, p = {}) {
   const tags = parseTags(p.tags);
   const isNew = !p.id;
   return shell(c, isNew ? 'New listing' : p.name, html`
-<div class="a-head"><a class="a-back" href="/admin">← Plants</a>${p.id && p.status !== 'hidden' ? html`<a class="a-link" href="/plants/${p.slug}" target="_blank">View ↗</a>` : ''}</div>
+<div class="a-head"><a class="a-back" href="/admin">← Plants</a><span>${p.id && p.status !== 'hidden' ? html`<a class="a-link" href="/admin/receipts/new?plant=${p.id}">Create receipt</a> &nbsp; <a class="a-link" href="/plants/${p.slug}" target="_blank">View ↗</a>` : ''}</span></div>
 <form id="plant-form" class="a-form" method="post" action="${isNew ? '/admin/plants' : '/admin/plants/' + p.id}">
   <section class="a-card">
     <h2>Photos</h2>
@@ -383,5 +385,6 @@ admin.post('/inquiries/:id/handled', async (c) => {
 });
 
 registerCrosspost(admin, shell);
+registerReceipts(admin, shell);
 
 export default admin;
