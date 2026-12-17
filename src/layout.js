@@ -43,7 +43,7 @@ export function businessSchema(env) {
 }
 export const websiteSchema = (env) => {
   const k = contact(env);
-  return { '@context': 'https://schema.org', '@type': 'WebSite', '@id': k.url + '/#website', url: k.url, name: SITE.name, publisher: { '@id': k.url + '/#business' }, inLanguage: 'en-US' };
+  return { '@context': 'https://schema.org', '@type': 'WebSite', '@id': k.url + '/#website', url: k.url, name: SITE.name, alternateName: ['OC Plants Studio', 'ocplants.com'], description: 'Statement plants and indoor trees for Orange County homes, offices and listings.', publisher: { '@id': k.url + '/#business' }, inLanguage: 'en-US' };
 };
 
 const NAV_L = [['/shop', 'Shop'], ['/collected', 'Collected'], ['/installations', 'Installations']];
@@ -86,8 +86,12 @@ ${noindex ? raw('<meta name="robots" content="noindex">') : ''}
 <meta property="og:image" content="${ogImage}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#08150F">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-192.png" sizes="192x192" type="image/png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/fonts/bodoni-moda-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/manrope-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v=${ASSET_V}">

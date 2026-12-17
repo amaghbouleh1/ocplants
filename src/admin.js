@@ -17,7 +17,7 @@ const sessionKey = (env) => env.SESSION_SECRET || (env.ADMIN_PASSWORD ? 'ocp-ses
 const shell = (c, title, body, { nav = true } = {}) => c.html(html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>${title} · OC Plants Admin</title>
-<link rel="stylesheet" href="/css/admin.css?v=2"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/admin.css?v=2"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1F2A1E"></head>
 <body>
 ${nav ? html`<header class="a-top"><a class="a-brand" href="/admin">OC Plants</a>

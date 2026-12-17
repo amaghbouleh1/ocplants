@@ -401,7 +401,7 @@ ${ctaBand(c.env)}`,
 
 export function about(c) {
   return layout(c, {
-    title: 'About OC Plants — A Statement Plant Studio in North Tustin',
+    title: 'About Us — Statement Plant Studio, North Tustin',
     description: 'OC Plants is a small statement plant studio in North Tustin, Orange County, sourcing one-of-a-kind plants and vessels for homes, offices and listings.',
     body: html`
 <section class="page-head wrap"><p class="eyebrow">About</p><h1 class="h1">A small studio for statement plants</h1>
