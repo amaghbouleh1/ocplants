@@ -330,3 +330,15 @@ body:has(.nav-mobile[open]){overflow:hidden}
   .js [data-reveal]{opacity:1;transform:none}
 }
 .footer-areas a{color:var(--ink-2);text-decoration:none}.footer-areas a:hover{color:var(--brass)}
+
+/* In real rooms gallery */
+.rooms-intro{max-width:60ch;color:var(--muted);margin:-8px 0 24px}
+.rooms-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.rooms-grid.rooms-3 figure:first-child{grid-column:1/-1}
+.rooms-grid.rooms-3 figure:first-child img{aspect-ratio:4/5}
+@media(min-width:760px){.rooms-grid{grid-template-columns:repeat(3,1fr);gap:22px}.rooms-grid.rooms-3 figure:first-child{grid-column:auto}.rooms-grid.rooms-3 figure:first-child img{aspect-ratio:2/3}}
+.rooms figure{margin:0}
+.rooms figure a{display:block;overflow:hidden;background:var(--green)}
+.rooms img{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;transition:transform 1.2s var(--ease)}
+.rooms figure a:hover img{transform:scale(1.04)}
+.rooms figcaption{font:italic 400 .95rem/1.4 var(--serif);color:var(--muted);margin-top:10px}

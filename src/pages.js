@@ -1,8 +1,8 @@
 import { sendMetaLead } from './tracking.js';
 import { html, raw } from 'hono/html';
-import { SITE, TAGS, SERVICE_AREAS, REVIEWS, FAQ } from './config.js';
+import { SITE, TAGS, SERVICE_AREAS, REVIEWS, FAQ, INTERIORS } from './config.js';
 import { layout, contact, fronds } from './layout.js';
-import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, breadcrumbs, tagLinks } from './components.js';
+import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, breadcrumbs, tagLinks, roomsGallery } from './components.js';
 import { speciesLinks, cityLinks, arrow } from './guides.js';
 import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today, botanicalHtml, plantTitle } from './lib.js';
 
@@ -91,6 +91,8 @@ ${strip.length > 3 ? html`<section class="marquee" aria-label="The collection">
     </div>
   </div>
 </section>
+
+${roomsGallery({ heading: 'In real rooms', items: INTERIORS.slice(0, 3), more: ['/installations', 'Installations'] })}
 
 <section class="section services">
   <div class="wrap">
@@ -322,7 +324,7 @@ ${more.length ? html`<section class="section"><div class="wrap"><h2 class="h2">K
 }
 
 // ---------------- Service & info pages ----------------
-const svcPage = (c, { path, title, description, eyebrow, h1, lede, sections, steps, kind, faq = [] }) =>
+const svcPage = (c, { path, title, description, eyebrow, h1, lede, sections, steps, kind, faq = [], gallery = null }) =>
   layout(c, {
     title, description, path,
     schema: [
@@ -333,6 +335,7 @@ const svcPage = (c, { path, title, description, eyebrow, h1, lede, sections, ste
 <section class="page-head wrap"><p class="eyebrow">${eyebrow}</p><h1 class="h1">${h1}</h1><p class="lede">${lede}</p>
 <div class="btns"><a class="btn" href="#inquire">Start a conversation</a></div></section>
 <section class="section light"><div class="wrap narrow prose">${raw(md(sections))}</div></section>
+${gallery ? roomsGallery(gallery) : ''}
 ${steps ? html`<section class="section how"><div class="wrap"><h2 class="h2">The process</h2><ol class="steps">${steps.map(([h, t]) => html`<li><h3>${h}</h3><p>${t}</p></li>`)}</ol></div></section>` : ''}
 ${faq.length ? faqBlock(faq) : ''}
 <section class="section" id="inquire"><div class="wrap narrow">${inquiryForm({ kind, heading: 'Tell us about your space' })}</div></section>`,
@@ -350,6 +353,7 @@ export const custom = (c) => svcPage(c, {
 
 export const installations = (c) => svcPage(c, {
   path: '/installations', kind: 'installation', eyebrow: 'Installations',
+  gallery: { heading: 'Recent interiors', intro: 'Plants from our collection, styled and photographed in a client home.', items: INTERIORS },
   title: 'Plant Installation for Homes & Offices — Orange County',
   description: 'Plant design and installation for homes and offices in Orange County, LA and San Diego: statement plants, indoor trees and vessels, plus maintenance.',
   h1: 'Plant installations for homes & offices',
@@ -361,6 +365,7 @@ export const installations = (c) => svcPage(c, {
 
 export const staging = (c) => svcPage(c, {
   path: '/staging', kind: 'staging', eyebrow: 'Real estate staging',
+  gallery: { heading: 'How it reads on camera', intro: 'A single sculptural plant gives a room a focal point in wide listing photos.', items: [INTERIORS[3], INTERIORS[1], INTERIORS[4]] },
   title: 'Plant Staging for Real Estate — Orange County',
   description: 'Plants and greenery for real estate staging in Orange County and Southern California, so listings photograph and show beautifully. Quoted per property.',
   h1: 'Plant staging for real estate',

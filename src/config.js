@@ -52,3 +52,13 @@ export const FAQ = [
   { q: 'Can you find a specific plant or size?', a: 'Yes. Custom requests are a large part of what we do — tell us the room, the light and the look you want, and we will source and pot a piece to match.' },
   { q: 'Do you install plants in homes and offices?', a: 'Yes. We design and install plants for homes, offices and real estate listings, and offer quarterly or yearly maintenance.' },
 ];
+
+// Interior photos of our plants styled in real rooms (public/photos/interiors). Used on the homepage and service pages.
+export const INTERIORS = [
+  { key: 'bottle-tree-living-room', alt: 'Queensland bottle tree in a cream ceramic bowl on a glass table beside a white sofa', caption: 'Queensland bottle tree, living room', href: '/plants/queensland-bottle-tree-33-inch-beige-ceramic-bowl' },
+  { key: 'money-tree-sunset', alt: 'Bonsai-style money tree in a stone bowl on a glass side table by a leather armchair at sunset', caption: 'Money tree in a stone bowl, lounge', href: '/plants/money-tree-bonsai-14-inch-stone-bowl' },
+  { key: 'money-tree-ceramic', alt: 'Money tree with a sculpted trunk in a handmade blue and beige ceramic pot on a marble table', caption: 'Bonsai-style money tree, dining table', href: '/plants/bonsai-money-tree-16-inch-ceramic-pot' },
+  { key: 'bottle-tree-lounge', alt: 'Queensland bottle tree styled on a glass coffee table in an open living room with warm evening light', caption: 'Queensland bottle tree, open-plan lounge', href: '/plants/queensland-bottle-tree-33-inch-beige-ceramic-bowl' },
+  { key: 'money-tree-marble', alt: 'Money tree in a grey stone bowl beside a marble fireplace surround', caption: 'Money tree by a marble fireplace', href: '/plants/money-tree-bonsai-14-inch-stone-bowl' },
+  { key: 'bottle-tree-canopy', alt: 'Fine leaves of a Queensland bottle tree against a softly lit dining room', caption: 'Bottle tree canopy, evening light', href: '/plants/queensland-bottle-tree-33-inch-beige-ceramic-bowl' },
+];
