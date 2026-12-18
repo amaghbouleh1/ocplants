@@ -62,3 +62,40 @@ export const INTERIORS = [
   { key: 'money-tree-marble', alt: 'Money tree in a grey stone bowl beside a marble fireplace surround', caption: 'Money tree by a marble fireplace', href: '/plants/money-tree-bonsai-14-inch-stone-bowl' },
   { key: 'bottle-tree-canopy', alt: 'Fine leaves of a Queensland bottle tree against a softly lit dining room', caption: 'Bottle tree canopy, evening light', href: '/plants/queensland-bottle-tree-33-inch-beige-ceramic-bowl' },
 ];
+
+// Plant + vessel pairing guide on /custom. `guide` links to an existing species guide (shown as "In our collection").
+export const PAIRINGS = [
+  {
+    id: 'bowls', vessel: 'Low bowls and wide, shallow planters',
+    intro: 'Bowls suit plants with a swollen base, a sculptural trunk or roots that spread sideways rather than down.',
+    plants: [
+      { name: 'Queensland bottle tree', bot: 'Brachychiton rupestris', guide: 'queensland-bottle-tree', note: 'A bowl shows off the swollen trunk, so the pair reads like a bonsai or a sculpture. Our strongest premium pairing.' },
+      { name: 'Ponytail palm', bot: 'Beaucarnea recurvata', guide: 'ponytail-palm', note: 'Same idea as the bottle tree: the bulb-shaped base becomes the centerpiece.' },
+      { name: 'ZZ plant, including ZZ Raven', bot: "Zamioculcas zamiifolia 'Raven'", guide: 'zz-plant', note: 'Underground stems spread sideways, so a wide pot suits it, and the arching stems echo the curve of the bowl.' },
+      { name: 'Agave, aloe and euphorbia', bot: 'Agave, Aloe, Euphorbia', guide: 'agave', note: 'Shallow roots and a need for fast-drying soil make these natural bowl plants, alone or grouped.' },
+      { name: 'Cactus groupings', bot: 'Cactaceae', note: 'Several heights in one wide planter make a desert garden for a sunny table or patio.' },
+      { name: 'Desert rose and Pachypodium', bot: 'Adenium obesum, Pachypodium lamerei', note: 'Fat, sculptural trunks that look best raised up in a low, wide vessel.' },
+      { name: 'Ginseng ficus and bonsai-style ficus', bot: 'Ficus microcarpa', note: 'Exposed roots and a compact canopy, made for a bowl.' },
+      { name: 'Bromeliads', bot: 'Bromeliaceae', note: 'Small root systems and bright rosettes for low, colorful groupings.' },
+      { name: 'Bird’s nest snake plant', bot: "Dracaena trifasciata 'Hahnii'", note: 'Low, spreading snake plant varieties fill a bowl without getting top-heavy.' },
+    ],
+    caution: 'A shallow pot keeps more of its soil wet at the bottom, so we use a gritty mix (pumice or bark) and always a drainage hole. Nothing tall or top-heavy goes in a bowl: it looks unstable, and it is.',
+  },
+  {
+    id: 'urns', vessel: 'Urns and tall, tapered planters',
+    intro: 'Tall vessels suit upright, tree-shaped plants that need deep roots and some weight at the base to stay upright.',
+    plants: [
+      { name: 'Olive tree', bot: 'Olea europaea', note: 'A tall vessel continues the upward line of the trunk. A favorite for bright entries and patios.' },
+      { name: 'Ficus Audrey', bot: "Ficus benghalensis 'Audrey'", note: 'Velvety leaves on a clean single trunk, and easier going than a fiddle leaf fig.' },
+      { name: 'Fiddle leaf fig tree', bot: 'Ficus lyrata', note: 'Grown as a single-trunk tree, it needs a deep pot and bright, steady light.' },
+      { name: 'Kentia palm', bot: 'Howea forsteriana', note: 'Fronds fan out above a narrow base. One of the best palms for lower indoor light.' },
+      { name: 'Bird of paradise', bot: 'Strelitzia nicolai and S. reginae', note: 'Big paddle leaves rising from a slim urn, for bright rooms and courtyards.' },
+      { name: 'Dracaena tree forms', bot: 'Dracaena marginata, D. fragrans', guide: 'dracaena-marginata', note: 'Tall, multi-trunk silhouettes that hold their shape for years.' },
+      { name: 'Yucca', bot: 'Yucca gigantea', note: 'A tough, architectural cane that handles sun and dry air.' },
+      { name: 'Rubber tree', bot: 'Ficus elastica', guide: 'rubber-plant', note: 'Glossy leaves on a strong trunk; variegated forms brighten a corner.' },
+      { name: 'Tall money tree', bot: 'Pachira aquatica', guide: 'money-tree', note: 'Braided trunks look their best lifted up in a tall vessel.' },
+      { name: 'Monstera on a moss pole', bot: 'Monstera deliciosa', note: 'Trained up a pole, monstera becomes a tall statement plant that needs a deep, stable pot.' },
+    ],
+  },
+];
+export const ALSO_SOURCED = ['Ficus Alii', 'Philodendron Hope', 'Umbrella tree (Schefflera)', 'Majesty palm', 'Areca palm', 'Snake plant', 'Pothos and trailing philodendron'];

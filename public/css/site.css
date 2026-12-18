@@ -354,3 +354,20 @@ body:has(.nav-mobile[open]){overflow:hidden}
 .mq-toggle:hover{color:var(--ivory);border-color:var(--ink-2)}
 @media(min-width:900px) and (prefers-reduced-motion:no-preference){.mq-toggle{display:inline-block}.marquee.paused .mq-track{animation-play-state:paused}}
 .lb-close{position:absolute;top:18px;right:18px;font:500 12px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--ivory);background:rgba(8,21,15,.6);border:1px solid var(--line);border-radius:999px;padding:12px 18px;cursor:pointer}
+
+/* Plant + vessel pairing guide (/custom) */
+.pairings .lede{max-width:680px}
+.pair-groups{display:grid;gap:clamp(40px,5vw,72px);grid-template-columns:1fr;margin-top:12px}
+@media(min-width:960px){.pair-groups{grid-template-columns:1fr 1fr}}
+.pair-group h3{font:400 clamp(1.5rem,2.4vw,1.9rem)/1.15 var(--serif);margin:0 0 10px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.pair-intro{color:var(--ink-2);margin:0 0 8px}
+.pair-list{list-style:none;margin:0;padding:0}
+.pair-list li{padding:18px 0;border-bottom:1px solid var(--line)}
+.pair-list p{margin:0}
+.pair-name{font-weight:600;color:var(--ink)}
+.pair-name a{color:var(--ink)}
+.pair-tag{display:inline-block;margin-left:8px;font-size:12px;font-weight:500;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:2px 9px;vertical-align:2px}
+.pair-bot{color:var(--muted);font-size:14px;margin:2px 0 6px!important}
+.pair-list li>p:last-child{color:var(--ink-2)}
+.pair-caution{margin:22px 0 0;padding:16px 18px;border-left:3px solid var(--accent);background:rgba(241,235,220,.05);color:var(--ink-2)}
+.pair-more{margin:clamp(32px,4vw,48px) 0 0;color:var(--ink-2);max-width:780px}

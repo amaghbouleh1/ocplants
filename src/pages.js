@@ -1,6 +1,6 @@
 import { sendMetaLead } from './tracking.js';
 import { html, raw } from 'hono/html';
-import { SITE, TAGS, SERVICE_AREAS, REVIEWS, FAQ, INTERIORS } from './config.js';
+import { SITE, TAGS, SERVICE_AREAS, REVIEWS, FAQ, INTERIORS, PAIRINGS, ALSO_SOURCED } from './config.js';
 import { layout, contact, fronds } from './layout.js';
 import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, breadcrumbs, tagLinks, roomsGallery } from './components.js';
 import { speciesLinks, cityLinks, arrow } from './guides.js';
@@ -324,7 +324,20 @@ ${more.length ? html`<section class="section"><div class="wrap"><h2 class="h2">K
 }
 
 // ---------------- Service & info pages ----------------
-const svcPage = (c, { path, title, description, eyebrow, h1, lede, sections, steps, kind, faq = [], gallery = null }) =>
+const pairingsBlock = () => html`
+<section class="section pairings" id="plants" aria-labelledby="pairings-h"><div class="wrap">
+<h2 class="h2" id="pairings-h">Plants we source, matched to the vessel</h2>
+<p class="lede">These are the plants clients ask for most. Some are in our collection now. We can source the rest on request, potted in the right vessel and delivered across Orange County.</p>
+<div class="pair-groups">${PAIRINGS.map((g) => html`
+<div class="pair-group" id="${g.id}">
+<h3>${g.vessel}</h3><p class="pair-intro">${g.intro}</p>
+<ul class="pair-list">${g.plants.map((p) => html`<li><p class="pair-name">${p.guide ? html`<a href="/orange-county/${p.guide}">${p.name}</a>` : p.name}${p.guide ? html` <span class="pair-tag">In our collection</span>` : ''}</p><p class="pair-bot"><i>${p.bot}</i></p><p>${p.note}</p></li>`)}</ul>
+${g.caution ? html`<p class="pair-caution"><strong>Good to know.</strong> ${g.caution}</p>` : ''}
+</div>`)}</div>
+<p class="pair-more"><strong>Also on request:</strong> ${ALSO_SOURCED.join(', ')}. If it grows well indoors in Southern California, ask us.</p>
+</div></section>`;
+
+const svcPage = (c, { path, title, description, eyebrow, h1, lede, sections, steps, kind, faq = [], gallery = null, pairings = false }) =>
   layout(c, {
     title, description, path,
     schema: [
@@ -336,6 +349,7 @@ const svcPage = (c, { path, title, description, eyebrow, h1, lede, sections, ste
 <div class="btns"><a class="btn" href="#inquire">Start a conversation</a></div></section>
 <section class="section light"><div class="wrap narrow prose">${raw(md(sections))}</div></section>
 ${gallery ? roomsGallery(gallery) : ''}
+${pairings ? pairingsBlock() : ''}
 ${steps ? html`<section class="section how"><div class="wrap"><h2 class="h2">The process</h2><ol class="steps">${steps.map(([h, t]) => html`<li><h3>${h}</h3><p>${t}</p></li>`)}</ol></div></section>` : ''}
 ${faq.length ? faqBlock(faq) : ''}
 <section class="section" id="inquire"><div class="wrap narrow">${inquiryForm({ kind, heading: 'Tell us about your space' })}</div></section>`,
@@ -343,12 +357,18 @@ ${faq.length ? faqBlock(faq) : ''}
 
 export const custom = (c) => svcPage(c, {
   path: '/custom', kind: 'custom', eyebrow: 'Custom pieces',
+  pairings: true,
   title: 'Custom Statement Plants & Planters — Orange County',
-  description: 'Request a custom statement plant for your home or office. We source the plant and vessel to fit your room, light and style, then hand deliver it.',
+  description: 'Custom-sourced olive trees, fiddle leaf figs, Ficus Audrey, bird of paradise, kentia palms, bottle trees, ponytail palms and bonsai-style ficus, matched to the right pot and delivered in Orange County.',
   h1: 'A plant chosen for your room',
   lede: 'Tell us the space, the light and the look you are after. We source a plant with the right scale and character, pair it with a vessel and deliver it ready to place.',
   sections: `## What to send us\n\n- **A photo of the spot** — even a quick phone picture helps us judge scale and light.\n- **Rough dimensions** — ceiling height and the floor or table space you have.\n- **The feeling you want** — sculptural and spare, lush and soft, or somewhere in between.\n- **A budget range** — so we can suggest the right size and vessel.\n\n## What we look for\n\nWe choose plants for silhouette first: a strong trunk, a clean upright form, an interesting branch structure. Then we match a vessel — handmade ceramic, limestone-style stone, terracotta or a modern planter — to your interior.`,
   steps: [['Share', 'Send photos, measurements and a few words about the style you like.'], ['Source', 'We find options and send photos for you to approve.'], ['Pot & deliver', 'Your plant is potted in its vessel and hand delivered, or ready for pickup.']],
+  faq: [
+    { q: 'Can you find a plant that is not in your shop?', a: 'Yes. Olive trees, fiddle leaf figs, Ficus Audrey, kentia palms, bird of paradise and many others are sourced on request. Send us the plant, the size and the spot, and we will send options with photos and pricing.' },
+    { q: 'Which plants look best in a low bowl?', a: 'Plants with a swollen base or shallow, spreading roots: Queensland bottle trees, ponytail palms, ZZ plants, agaves, desert rose, Pachypodium and bonsai-style ficus. Tall, top-heavy plants belong in a deeper urn.' },
+    { q: 'Which plants suit a tall urn or tapered planter?', a: 'Upright, tree-shaped plants with deep roots: olive trees, Ficus Audrey, fiddle leaf figs, kentia palms, bird of paradise, dracaena, yucca, rubber trees and tall money trees.' },
+  ],
 });
 
 export const installations = (c) => svcPage(c, {
@@ -358,7 +378,7 @@ export const installations = (c) => svcPage(c, {
   description: 'Plant design and installation for homes and offices in Orange County, LA and San Diego: statement plants, indoor trees and vessels, plus maintenance.',
   h1: 'Plant installations for homes & offices',
   lede: 'From a single statement tree in an entry to a full set of plants for a new home or office, we design, source, pot and install — then keep it thriving if you like.',
-  sections: `## For homes\n\nMoving into a new home is the best moment to add greenery. We walk through the space, read the light in each room and propose plants and vessels that suit the architecture — tall indoor trees for double-height rooms, sculptural pieces for consoles and entries, low-light plants for hallways and bedrooms.\n\n## For offices & hospitality\n\nReception areas, conference rooms and open workspaces all benefit from plants that are hard to kill and easy to maintain. We favor durable, low-light-tolerant species and pair them with an optional [maintenance plan](/maintenance).\n\n## Where we work\n\nAcross Orange County, north to Malibu, south to La Jolla and inland to Menifee.`,
+  sections: `## For homes\n\nMoving into a new home is the best moment to add greenery. We walk through the space, read the light in each room and propose plants and vessels that suit the architecture — tall indoor trees for double-height rooms, sculptural pieces for consoles and entries, low-light plants for hallways and bedrooms.\n\n## For offices & hospitality\n\nReception areas, conference rooms and open workspaces all benefit from plants that are hard to kill and easy to maintain. We favor durable, low-light-tolerant species and pair them with an optional [maintenance plan](/maintenance). See [the plants we source and the vessels they suit](/custom#plants).\n\n## Where we work\n\nAcross Orange County, north to Malibu, south to La Jolla and inland to Menifee.`,
   steps: [['Consult', 'A walkthrough or photo review of your space, light and style.'], ['Proposal', 'A plant and vessel plan with pricing for your approval.'], ['Install', 'We deliver, place and style every piece, and clean up after.'], ['Care', 'Optional quarterly or yearly maintenance visits.']],
   faq: [{ q: 'How much does a plant installation cost?', a: 'It depends on the number and size of plants and the vessels chosen. After a quick review of your space we send a fixed proposal.' }, { q: 'Do you offer maintenance after installation?', a: 'Yes — quarterly or yearly maintenance visits are available for homes and offices.' }],
 });
