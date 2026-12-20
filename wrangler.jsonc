@@ -11,7 +11,8 @@
   "keep_vars": true,
   "observability": { "enabled": true },
   // Daily 8:15 AM Pacific: send changed pages to IndexNow (Bing, ChatGPT search, Copilot).
-  "triggers": { "crons": ["15 16 * * *"] },
+  // Every 10 minutes: publish due Instagram/Facebook posts (src/social.js).
+  "triggers": { "crons": ["15 16 * * *", "*/10 * * * *"] },
   // Custom domain: add ocplants.com in the dashboard (Workers → ocplants → Settings → Domains & Routes) once the domain is active.
   "d1_databases": [
     { "binding": "DB", "database_name": "ocplants", "database_id": "da4e68f6-8911-4dd9-94da-186466e18d5d", "migrations_dir": "migrations" }
@@ -29,6 +30,9 @@
     "GOOGLE_ADS_CONTACT_LABEL": "jjlECKPmwM0dENThjLdF", // conversion label for "tap to text, call or email"
     "META_PIXEL_ID": "2243392406386374", // Meta Pixel (dataset) ID
     "META_API_VERSION": "v26.0",
+    "META_PAGE_ID": "",                 // optional: the OC Plants Facebook Page ID (auto-detected when empty)
+    "META_LOCATION_NORTH_TUSTIN": "",   // Facebook place Page ID used as the location tag for North Tustin posts
+    "META_LOCATION_ORANGE_COUNTY": "",  // Facebook place Page ID used as the location tag for Orange County posts
     "META_DOMAIN_VERIFICATION": "",   // content of Meta's facebook-domain-verification meta tag      // Meta Conversions API version; META_CAPI_TOKEN is a Cloudflare secret
 
     "SITE_URL": "https://ocplants.com",
@@ -40,5 +44,5 @@
     "NTFY_TOPIC": "",
     "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
   }
-  // Secrets (dashboard → Variables and secrets → type "Secret", or npx wrangler secret put NAME): ADMIN_PASSWORD, SESSION_SECRET, META_CAPI_TOKEN
+  // Secrets (dashboard → Variables and secrets → type "Secret", or npx wrangler secret put NAME): ADMIN_PASSWORD, SESSION_SECRET, META_CAPI_TOKEN, META_TOKEN (Instagram/Facebook publishing)
 }

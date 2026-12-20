@@ -1,0 +1,20 @@
+-- Instagram + Facebook publishing queue (src/social.js also creates it if missing).
+CREATE TABLE IF NOT EXISTS social_posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  publish_at TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  media TEXT NOT NULL,
+  poster TEXT,
+  caption TEXT NOT NULL,
+  location TEXT,
+  cover_ms INTEGER,
+  alt TEXT,
+  audio_query TEXT,
+  audio_id TEXT, audio_title TEXT,
+  to_ig INTEGER NOT NULL DEFAULT 1, to_fb INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'queued',
+  ig_children TEXT, ig_container TEXT, ig_media_id TEXT, ig_permalink TEXT,
+  fb_post_id TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  note TEXT, error TEXT,
+  updated_at TEXT DEFAULT (datetime('now')));

@@ -9,6 +9,7 @@ import { registerAgentRoutes, wantsMarkdown, htmlToMarkdown, LINK_HEADER, CONTEN
 import * as G from './guides.js';
 import { INDEXNOW_KEY, dailyIndexNow } from './indexnow.js';
 import { publicReceipt } from './receipts.js';
+import { socialTick } from './social.js';
 import STARTER_POSTS from './starter-posts.js';
 import STARTER_PLANTS, { EXISTING_PHOTOS } from './starter-plants.js';
 
@@ -213,5 +214,9 @@ app.notFound((c) => {
 export default {
   fetch: app.fetch,
   // Daily: tell IndexNow search engines about pages that changed and posts that went live.
-  scheduled(event, env, ctx) { ctx.waitUntil(dailyIndexNow(env)); },
+  // Every 10 minutes: publish due Instagram/Facebook posts from the social queue (src/social.js).
+  scheduled(event, env, ctx) {
+    if (event.cron === '15 16 * * *') ctx.waitUntil(dailyIndexNow(env));
+    ctx.waitUntil(socialTick(env));
+  },
 };
