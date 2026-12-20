@@ -26,8 +26,6 @@
   }
 
   // Gallery speed: keep a steady pace whatever the number of photos.
-  var track = d.querySelector('.mq-track');
-  if (track) track.style.setProperty('--mq-dur', Math.max(40, track.children.length * 4.5) + 's');
 
   // Tap a photo on the plant page to view it full screen (desktop). Esc, the close button or a click closes it.
   d.addEventListener('click', function (e) {
@@ -53,12 +51,23 @@
     }
   });
 
-  // Pause / play the moving collection strip (WCAG 2.2.2). Remembers the choice.
-  var mq = d.querySelector('.marquee'), tg = mq && mq.querySelector('.mq-toggle');
-  if (tg) {
-    var setP = function (p) { mq.classList.toggle('paused', p); tg.setAttribute('aria-pressed', p ? 'true' : 'false'); tg.textContent = p ? 'Play' : 'Pause'; };
-    try { setP(localStorage.getItem('ocp_mq') === 'paused'); } catch (e) {}
-    tg.addEventListener('click', function () { var p = !mq.classList.contains('paused'); setP(p); try { localStorage.setItem('ocp_mq', p ? 'paused' : 'play'); } catch (e) {} });
+  // Collection strip: previous / next buttons scroll one screen of cards; buttons dim at the ends.
+  var mv = d.querySelector('.mq-view');
+  if (mv) {
+    var btns = d.querySelectorAll('.mq-btn');
+    var upd = function () {
+      var max = mv.scrollWidth - mv.clientWidth - 2;
+      btns.forEach(function (b) { b.disabled = b.dataset.dir === '-1' ? mv.scrollLeft <= 2 : mv.scrollLeft >= max; });
+    };
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        mv.scrollBy({ left: +b.dataset.dir * mv.clientWidth * 0.8, behavior: reduce ? 'auto' : 'smooth' });
+      });
+    });
+    mv.addEventListener('scroll', upd, { passive: true });
+    window.addEventListener('resize', upd);
+    upd();
   }
 
   // Contact form: ask for a phone number or an email before sending, with a message screen readers announce.

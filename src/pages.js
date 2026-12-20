@@ -71,8 +71,8 @@ export async function home(c) {
 </section>
 
 ${strip.length > 3 ? html`<section class="marquee" aria-label="The collection">
-  <div class="wrap mq-head"><h2 class="h2">The collection</h2><span class="mq-actions"><button type="button" class="mq-toggle" aria-pressed="false">Pause</button><a class="more" href="/shop">Shop all</a></span></div>
-  <div class="mq-view"><div class="mq-track">${strip.map((p) => mqItem(p))}${strip.map((p) => mqItem(p, true))}</div></div>
+  <div class="wrap mq-head"><h2 class="h2">The collection</h2><span class="mq-actions"><span class="mq-nav"><button type="button" class="mq-btn" data-dir="-1" aria-label="Previous plants" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="mq-btn" data-dir="1" aria-label="Next plants"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></span><a class="more" href="/shop">Shop all</a></span></div>
+  <div class="mq-view" tabindex="0" role="region" aria-label="Plants in the collection, scroll sideways"><div class="mq-track">${strip.map((p) => mqItem(p))}</div></div>
 </section>` : ''}
 
 <section class="section">

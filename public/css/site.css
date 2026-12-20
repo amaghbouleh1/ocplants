@@ -121,24 +121,17 @@ body:has(.nav-mobile[open]){overflow:hidden}
 /* Auto-scrolling gallery */
 .marquee{padding:clamp(18px,3vw,36px) 0 clamp(48px,7vw,96px);overflow:hidden}
 .mq-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:28px}
-.mq-view{overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.mq-view{overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-padding-inline:max(var(--pad),calc((100vw - var(--wrap))/2 + var(--pad)))}
 .mq-view::-webkit-scrollbar{display:none}
-.mq-track{display:flex;gap:clamp(10px,1.6vw,22px);width:max-content;padding:0 var(--pad)}
-.mq-item{position:relative;flex:none;height:clamp(360px,58svh,620px);aspect-ratio:2/3;overflow:hidden;text-decoration:none;scroll-snap-align:center;background:var(--green)}
+.mq-view:focus-visible{outline-offset:-3px}
+.mq-track{display:flex;gap:clamp(10px,1.6vw,22px);width:max-content;padding:0 max(var(--pad),calc((100vw - var(--wrap))/2 + var(--pad)))}
+.mq-item{position:relative;flex:none;height:clamp(360px,58svh,620px);aspect-ratio:2/3;overflow:hidden;text-decoration:none;scroll-snap-align:start;background:var(--green)}
 .mq-item img{width:100%;height:100%;object-fit:cover;transition:transform 1.4s var(--ease)}
 .mq-item:hover img{transform:scale(1.05)}
 .mq-cap{position:absolute;left:0;right:0;bottom:0;padding:70px 18px 16px;background:linear-gradient(transparent,rgba(8,21,15,.88));display:flex;flex-direction:column;gap:3px;color:var(--ivory)}
 .mq-cap b{font:400 1.25rem/1.15 var(--serif)}
 .mq-cap em{font:italic 400 .9rem/1.2 var(--serif);color:var(--ink-2);opacity:.9}
 .mq-cap span{font-size:.8rem;color:var(--brass);letter-spacing:.06em}
-.mq-dup{display:none}
-@media(min-width:900px) and (prefers-reduced-motion:no-preference){
-  .mq-view{overflow:hidden;scroll-snap-type:none}
-  .mq-track{padding:0;animation:marquee var(--mq-dur,90s) linear infinite}
-  .mq-dup{display:block}
-  .mq-view:hover .mq-track,.mq-view:focus-within .mq-track{animation-play-state:paused}
-  @keyframes marquee{to{transform:translateX(calc(-50% - clamp(10px,1.6vw,22px)/2))}}
-}
 
 /* Sections */
 .section{padding:clamp(64px,9vw,128px) 0;position:relative}
@@ -350,9 +343,6 @@ body:has(.nav-mobile[open]){overflow:hidden}
 .notice.error:focus{outline:2px solid var(--accent);outline-offset:3px}
 [aria-invalid="true"]{border-color:#E8A08A!important}
 .mq-actions{display:flex;align-items:baseline;gap:18px}
-.mq-toggle{display:none;font:500 12px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-2);background:none;border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:32px;cursor:pointer}
-.mq-toggle:hover{color:var(--ivory);border-color:var(--ink-2)}
-@media(min-width:900px) and (prefers-reduced-motion:no-preference){.mq-toggle{display:inline-block}.marquee.paused .mq-track{animation-play-state:paused}}
 .lb-close{position:absolute;top:18px;right:18px;font:500 12px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--ivory);background:rgba(8,21,15,.6);border:1px solid var(--line);border-radius:999px;padding:12px 18px;cursor:pointer}
 
 /* Plant + vessel pairing guide (/custom) */
@@ -372,3 +362,10 @@ body:has(.nav-mobile[open]){overflow:hidden}
 .pair-caution{margin:22px 0 0;padding:16px 18px;border-left:3px solid var(--accent);background:rgba(241,235,220,.05);color:var(--ink-2)}
 .pair-more{margin:clamp(32px,4vw,48px) 0 0;color:var(--ink-2);max-width:780px}
 @media(max-width:759px){.rooms-grid.rooms-9 figure:first-child{grid-column:1/-1}.rooms-grid.rooms-9 figure:first-child img{aspect-ratio:4/5}}
+.mq-nav{display:none;gap:8px}
+@media(min-width:760px){.mq-nav{display:flex}}
+.mq-btn{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:none;color:var(--ivory);cursor:pointer;transition:border-color .2s,opacity .2s}
+.mq-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5}
+.mq-btn:hover:not(:disabled){border-color:var(--brass)}
+.mq-btn:disabled{opacity:.3;cursor:default}
+.mq-actions{align-items:center!important}
