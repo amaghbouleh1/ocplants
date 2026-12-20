@@ -33,7 +33,7 @@ async function report(db, period) {
   });
   // Plants marked sold without a receipt: count them at list price.
   const { results: loose } = await db.prepare(
-    `SELECT * FROM plants WHERE status='sold' AND sold_at>=? AND sold_at<? AND id NOT IN (SELECT plant_id FROM receipt_items WHERE plant_id IS NOT NULL)`).bind(from, to).all();
+    `SELECT * FROM plants WHERE status='sold' AND COALESCE(not_a_sale,0)=0 AND sold_at>=? AND sold_at<? AND id NOT IN (SELECT plant_id FROM receipt_items WHERE plant_id IS NOT NULL)`).bind(from, to).all();
   loose.forEach((p) => sales.push({ kind: 'plant', id: p.id, date: p.sold_at, label: p.name, names: 'No receipt, counted at list price', revenue: num(p.price), cost: plantCost(p) ?? 0, missing: plantCost(p) == null, href: `/admin/plants/${p.id}` }));
   sales.sort((a, b) => (a.date < b.date ? 1 : -1));
   const revenue = r2(sales.reduce((s, x) => s + x.revenue, 0)), cost = r2(sales.reduce((s, x) => s + x.cost, 0));
