@@ -30,7 +30,7 @@
     "GOOGLE_ADS_CONTACT_LABEL": "jjlECKPmwM0dENThjLdF", // conversion label for "tap to text, call or email"
     "META_PIXEL_ID": "2243392406386374", // Meta Pixel (dataset) ID
     "META_API_VERSION": "v26.0",
-    "META_PAGE_ID": "",                 // optional: the OC Plants Facebook Page ID (auto-detected when empty)
+    "META_PAGE_ID": "1604944356027608", // OC Plants Facebook Page (linked Instagram: @oc_plants)
     "META_LOCATION_NORTH_TUSTIN": "",   // Facebook place Page ID used as the location tag for North Tustin posts
     "META_LOCATION_ORANGE_COUNTY": "",  // Facebook place Page ID used as the location tag for Orange County posts
     "META_DOMAIN_VERIFICATION": "",   // content of Meta's facebook-domain-verification meta tag      // Meta Conversions API version; META_CAPI_TOKEN is a Cloudflare secret

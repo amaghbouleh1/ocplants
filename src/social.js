@@ -86,8 +86,8 @@ export async function getAuth(env) {
 
 // ---------- Audio ----------
 export async function searchAudio(env, auth, query) {
-  const { data = [] } = await graph(env, 'GET', '/ig_audio', { audio_type: 'music', user_id: auth.igId, search_query: query || undefined }, auth.pageToken);
-  return data;
+  const r = await graph(env, 'GET', '/ig_audio', { audio_type: 'music', user_id: auth.igId, search_query: query || undefined }, auth.pageToken);
+  return r.audio || r.data || []; // the endpoint returns { audio: [...] }
 }
 
 // ---------- Publishing ----------
