@@ -243,7 +243,7 @@ ${related.length ? html`<section class="section"><div class="wrap"><h2 class="h2
 
 // ---------------- Collected (portfolio) ----------------
 export async function collected(c) {
-  const { results } = await c.env.DB.prepare(`SELECT ${PLANT_COLS} FROM plants WHERE status='sold' ORDER BY sold_at DESC, updated_at DESC`).all();
+  const { results } = await c.env.DB.prepare(`SELECT ${PLANT_COLS} FROM plants WHERE status='sold' ORDER BY collected_rank IS NULL, collected_rank, sold_at DESC, updated_at DESC`).all();
   return layout(c, {
     title: 'Collected — Past Statement Plants & Placements',
     description: 'An archive of statement plants and indoor trees that have found homes across Orange County and Southern California. Commission something similar.',
