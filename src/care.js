@@ -4,6 +4,12 @@
 
 const GUIDES = [
   {
+    match: /yucca/i,
+    light: 'Bright light: a sunny window, a bright room with some direct sun, or outdoors in full sun to part shade.',
+    water: 'Water deeply, then let the top half of the soil dry out. About every 2–3 weeks indoors, less in winter. Yucca handles drought far better than wet soil.',
+    extras: ['Lower leaves dry and fall as the trunks grow taller; pull them off for a clean trunk.', 'Rotate a quarter turn every few weeks so all the heads get light.'],
+  },
+  {
     match: /brachychiton/i,
     light: 'As much light as you can give it: a bright window with some direct sun, or outdoors in full sun to part shade.',
     water: 'Water deeply, then let the soil dry out almost completely. About every 2–3 weeks indoors, more often outdoors in summer, much less in winter. The swollen trunk stores water.',

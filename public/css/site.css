@@ -371,3 +371,4 @@ body:has(.nav-mobile[open]){overflow:hidden}
 .pair-list li>p:last-child{color:var(--ink-2)}
 .pair-caution{margin:22px 0 0;padding:16px 18px;border-left:3px solid var(--accent);background:rgba(241,235,220,.05);color:var(--ink-2)}
 .pair-more{margin:clamp(32px,4vw,48px) 0 0;color:var(--ink-2);max-width:780px}
+@media(max-width:759px){.rooms-grid.rooms-9 figure:first-child{grid-column:1/-1}.rooms-grid.rooms-9 figure:first-child img{aspect-ratio:4/5}}

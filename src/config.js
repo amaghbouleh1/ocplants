@@ -55,6 +55,9 @@ export const FAQ = [
 
 // Interior photos of our plants styled in real rooms (public/photos/interiors). Used on the homepage and service pages.
 export const INTERIORS = [
+  { key: 'yucca-dining', alt: 'Multi-trunk yucca in a stone planter reflected in a glass dining table, lit by low golden sun', caption: 'Multi-trunk yucca, dining room', href: '/plants/yucca-elephantipes-multi-trunk-stone-planter' },
+  { key: 'yucca-lounge', alt: 'Tall yucca with several leafy heads behind a velvet sofa, casting long shadows on a plaster wall', caption: 'Yucca elephantipes, lounge', href: '/plants/yucca-elephantipes-multi-trunk-stone-planter' },
+  { key: 'yucca-dining-room', alt: 'Yucca tree anchoring the corner of an open dining room with a vaulted wood ceiling at sunset', caption: 'Yucca anchoring an open dining room', href: '/plants/yucca-elephantipes-multi-trunk-stone-planter' },
   { key: 'bottle-tree-living-room', alt: 'Queensland bottle tree in a cream ceramic bowl on a glass table beside a white sofa', caption: 'Queensland bottle tree, living room', href: '/plants/queensland-bottle-tree-33-inch-beige-ceramic-bowl' },
   { key: 'money-tree-sunset', alt: 'Bonsai-style money tree in a stone bowl on a glass side table by a leather armchair at sunset', caption: 'Money tree in a stone bowl, lounge', href: '/plants/money-tree-bonsai-14-inch-stone-bowl' },
   { key: 'money-tree-ceramic', alt: 'Money tree with a sculpted trunk in a handmade blue and beige ceramic pot on a marble table', caption: 'Bonsai-style money tree, dining table', href: '/plants/bonsai-money-tree-16-inch-ceramic-pot' },

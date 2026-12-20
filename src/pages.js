@@ -92,7 +92,7 @@ ${strip.length > 3 ? html`<section class="marquee" aria-label="The collection">
   </div>
 </section>
 
-${roomsGallery({ heading: 'In real rooms', items: INTERIORS.slice(0, 3), more: ['/installations', 'Installations'] })}
+${roomsGallery({ heading: 'In real rooms', items: [INTERIORS[0], INTERIORS[3], INTERIORS[1]], more: ['/installations', 'Installations'] })}
 
 <section class="section services">
   <div class="wrap">
@@ -164,6 +164,7 @@ export async function shop(c) {
 </section>
 <section class="wrap">${tagChips(TAGS, tag?.slug)}</section>
 <section class="section tight" aria-labelledby="results-h"><div class="wrap"><h2 class="sr-only" id="results-h">Plants</h2>${grid(results)}</div></section>
+${!tag || tag.slug === 'statement' || tag.slug === 'tall' ? roomsGallery({ heading: 'Statement plants in real rooms', intro: 'One sculptural plant gives a whole room a focal point. Here is a multi-trunk yucca from our collection at golden hour.', items: INTERIORS.slice(0, 3), more: ['/installations', 'More interiors'] }) : ''}
 ${ctaBand(c.env)}`,
   });
 }
@@ -385,7 +386,7 @@ export const installations = (c) => svcPage(c, {
 
 export const staging = (c) => svcPage(c, {
   path: '/staging', kind: 'staging', eyebrow: 'Real estate staging',
-  gallery: { heading: 'How it reads on camera', intro: 'A single sculptural plant gives a room a focal point in wide listing photos.', items: [INTERIORS[3], INTERIORS[1], INTERIORS[4]] },
+  gallery: { heading: 'How it reads on camera', intro: 'A single sculptural plant gives a room a focal point in wide listing photos.', items: [INTERIORS[2], INTERIORS[6], INTERIORS[4]] },
   title: 'Plant Staging for Real Estate — Orange County',
   description: 'Plants and greenery for real estate staging in Orange County and Southern California, so listings photograph and show beautifully. Quoted per property.',
   h1: 'Plant staging for real estate',
