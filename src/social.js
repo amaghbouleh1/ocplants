@@ -12,6 +12,8 @@ import { html } from 'hono/html';
 
 const LOCATIONS = { 'north-tustin': 'North Tustin, CA', 'orange-county': 'Orange County, CA' };
 const locId = (env, key) => (key === 'north-tustin' ? env.META_LOCATION_NORTH_TUSTIN : key === 'orange-county' ? env.META_LOCATION_ORANGE_COUNTY : '') || '';
+// Places to try for a post, best first: its own place, then Orange County (always a valid Facebook place).
+const locCandidates = (env, key) => [...new Set([locId(env, key), env.META_LOCATION_ORANGE_COUNTY || ''].filter(Boolean))];
 const site = (env) => (env.SITE_URL || 'https://ocplants.com').replace(/\/$/, '');
 const ver = (env) => env.META_API_VERSION || 'v26.0';
 const nowIso = () => new Date().toISOString().slice(0, 19) + 'Z';
@@ -99,8 +101,7 @@ async function save(db, id, fields) {
   await db.prepare(`UPDATE social_posts SET ${keys.map((k) => k + '=?').join(',')}, updated_at=datetime('now') WHERE id=?`).bind(...keys.map((k) => fields[k]), id).run();
 }
 
-async function igCreate(env, auth, row, media, withLocation, withAudio) {
-  const loc = withLocation ? locId(env, row.location) : '';
+async function igCreate(env, auth, row, media, loc, withAudio) {
   const common = { caption: row.caption, location_id: loc || undefined };
   if (row.kind === 'image') return graph(env, 'POST', `/${auth.igId}/media`, { ...common, image_url: mediaUrl(env, media[0]), alt_text: row.alt || undefined }, auth.pageToken);
   if (row.kind === 'reel') {
@@ -131,14 +132,17 @@ async function stepInstagram(env, auth, row, media) {
         else notes.push('No audio found for "' + (row.audio_query || 'trending') + '"');
       } catch (e) { notes.push('Audio search failed: ' + e.message); }
     }
-    // Try with location and audio; fall back without each if Instagram rejects it, rather than missing the slot.
-    const tries = [[true, true], [false, true], [true, false], [false, false]];
+    // Try each place (own, then Orange County, then none), with audio first; fall back rather than miss the slot.
+    const places = [...locCandidates(env, row.location), ''];
+    const audioOpts = row.kind === 'reel' && row.audio_id ? [true, false] : [false];
     let created = null, lastErr = null;
-    for (const [L, A] of tries) {
-      if (!L && !locId(env, row.location) ) continue;
-      if (!A && !(row.kind === 'reel' && row.audio_id)) continue;
-      try { created = await igCreate(env, auth, row, media, L, A); if (!L) notes.push('Posted without location tag'); if (!A) notes.push('Posted without audio'); break; }
-      catch (e) { lastErr = e; if (e.code === 190 || e.code === 10 || e.code === 200) break; }
+    outer: for (const A of audioOpts) for (const L of places) {
+      try {
+        created = await igCreate(env, auth, row, media, L, A);
+        if (L !== places[0]) notes.push(L ? 'Tagged Orange County (own place was rejected)' : 'Posted without location tag');
+        if (audioOpts[0] && !A) notes.push('Posted without audio');
+        break outer;
+      } catch (e) { lastErr = e; if (e.code === 190 || e.code === 10 || e.code === 200) break outer; }
     }
     if (!created) throw lastErr || new Error('Could not create Instagram container');
     row.ig_container = created.id;
@@ -158,8 +162,8 @@ async function stepInstagram(env, auth, row, media) {
 
 async function stepFacebook(env, auth, row, media) {
   const msg = fbCaption(row.caption);
-  const place = locId(env, row.location) || undefined;
-  const tryPlace = async (fn) => { try { return await fn(place); } catch (e) { if (!place) throw e; return fn(undefined); } };
+  const places = [...locCandidates(env, row.location), undefined];
+  const tryPlace = async (fn) => { let err; for (const pl of places) { try { return await fn(pl); } catch (e) { err = e; } } throw err; };
   let id;
   if (row.kind === 'reel') {
     const start = await graph(env, 'POST', `/${auth.pageId}/video_reels`, { upload_phase: 'start' }, auth.pageToken);
@@ -259,7 +263,8 @@ export function registerSocial(admin, shell) {
         <form method="get"><input name="q" value="${q}" placeholder="Search Instagram audio, or leave empty for trending" style="width:100%;min-height:44px;padding:0 10px;border:1px solid #ccc;border-radius:8px"></form>
         ${terr ? html`<p class="a-err">${terr}</p>` : ''}
         <ul class="a-list">${tracks.slice(0, 25).map((t) => html`<li><span style="flex:1"><strong>${t.title}</strong><br><small>${t.display_artist || ''} · ${Math.round((t.duration_in_ms || 0) / 1000)}s
-          ${t.on_platform_audio_preview_link ? html` · <a href="${t.on_platform_audio_preview_link}" target="_blank">Listen ↗</a>` : ''}</small></span>
+          ${t.on_platform_audio_preview_link ? html` · <a href="${t.on_platform_audio_preview_link}" target="_blank">Listen ↗</a>` : ''}</small>
+          ${t.download_url ? html`<audio controls preload="none" src="${t.download_url}" style="display:block;width:100%;max-width:320px;height:32px;margin-top:6px"></audio>` : ''}</span>
           <form method="post" action="/admin/social/${p.id}/audio"><input type="hidden" name="audio_id" value="${t.audio_id}"><input type="hidden" name="audio_title" value="${[t.title, t.display_artist].filter(Boolean).join(' — ')}"><button class="a-btn sm">Use</button></form></li>`)}</ul></div>` : ''}`);
   });
 
