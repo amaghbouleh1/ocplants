@@ -37,3 +37,9 @@ npx wrangler secret put SESSION_SECRET     # paste any long random text
 ## Journal
 Posts live in `seed/posts/*.md`. Edit there, run `python3 seed/build_posts.py`, then re-run the posts.sql command — or edit directly in the admin.
 Links to posts that aren't published yet show as plain text until their date.
+
+## Instagram + Facebook autopilot
+`/admin/social` shows the post queue (table `social_posts`). The cron publishes due posts every 10 minutes to Instagram (Content Publishing API; Reels get Instagram audio through the Audio API) and to the Facebook Page. Media lives in `public/ig/`.
+- One-time: add a Secret named `META_TOKEN` (Cloudflare → Workers → ocplants → Settings → Variables and secrets) holding a long-lived token for the OC Plants Page with instagram_basic, instagram_content_publish, pages_show_list, pages_read_engagement and pages_manage_posts.
+- Optional: set `META_LOCATION_NORTH_TUSTIN` / `META_LOCATION_ORANGE_COUNTY` in `wrangler.jsonc` to Facebook place Page IDs to location-tag posts.
+- A post more than 6 hours past its time is paused rather than published late; resume it from `/admin/social`.

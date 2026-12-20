@@ -6,6 +6,7 @@ import { TAGS, VESSEL_PRESETS } from './config.js';
 import { registerCrosspost } from './crosspost.js';
 import { registerReceipts } from './receipts.js';
 import { registerProfit } from './profit.js';
+import { registerSocial } from './social.js';
 import { slugify, money, photosOf, img, parseTags, makeSession, checkSession, safeEqual, today, plantCost } from './lib.js';
 
 const admin = new Hono();
@@ -21,7 +22,7 @@ const shell = (c, title, body, { nav = true } = {}) => c.html(html`<!doctype htm
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1F2A1E"></head>
 <body>
 ${nav ? html`<header class="a-top"><a class="a-brand" href="/admin">OC Plants</a>
-<nav aria-label="Admin"><a href="/admin">Plants</a><a href="/admin/receipts">Receipts</a><a href="/admin/profit">Profit</a><a href="/admin/crosspost">Crosspost</a><a href="/admin/posts">Journal</a><a href="/admin/inquiries">Inbox</a><a href="/" target="_blank">Site ↗</a></nav></header>` : ''}
+<nav aria-label="Admin"><a href="/admin">Plants</a><a href="/admin/receipts">Receipts</a><a href="/admin/profit">Profit</a><a href="/admin/crosspost">Crosspost</a><a href="/admin/social">Social</a><a href="/admin/posts">Journal</a><a href="/admin/inquiries">Inbox</a><a href="/" target="_blank">Site ↗</a></nav></header>` : ''}
 <main class="a-main">${String(body).includes('<h1') ? '' : html`<h1 class="sr-only">${title}</h1>`}${body}</main>
 <script src="/js/admin.js?v=3" defer></script>
 </body></html>`);
@@ -423,5 +424,6 @@ admin.post('/inquiries/:id/handled', async (c) => {
 registerCrosspost(admin, shell);
 registerReceipts(admin, shell);
 registerProfit(admin, shell);
+registerSocial(admin, shell);
 
 export default admin;
