@@ -259,7 +259,8 @@ export function registerSocial(admin, shell) {
         <form method="get"><input name="q" value="${q}" placeholder="Search Instagram audio, or leave empty for trending" style="width:100%;min-height:44px;padding:0 10px;border:1px solid #ccc;border-radius:8px"></form>
         ${terr ? html`<p class="a-err">${terr}</p>` : ''}
         <ul class="a-list">${tracks.slice(0, 25).map((t) => html`<li><span style="flex:1"><strong>${t.title}</strong><br><small>${t.display_artist || ''} · ${Math.round((t.duration_in_ms || 0) / 1000)}s
-          ${t.on_platform_audio_preview_link ? html` · <a href="${t.on_platform_audio_preview_link}" target="_blank">Listen ↗</a>` : ''}</small></span>
+          ${t.on_platform_audio_preview_link ? html` · <a href="${t.on_platform_audio_preview_link}" target="_blank">Listen ↗</a>` : ''}</small>
+          ${t.download_url ? html`<audio controls preload="none" src="${t.download_url}" style="display:block;width:100%;max-width:320px;height:32px;margin-top:6px"></audio>` : ''}</span>
           <form method="post" action="/admin/social/${p.id}/audio"><input type="hidden" name="audio_id" value="${t.audio_id}"><input type="hidden" name="audio_title" value="${[t.title, t.display_artist].filter(Boolean).join(' — ')}"><button class="a-btn sm">Use</button></form></li>`)}</ul></div>` : ''}`);
   });
 
