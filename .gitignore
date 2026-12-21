@@ -2,3 +2,8 @@ node_modules
 .wrangler
 .dev.vars
 wrangler.local.jsonc
+
+# Site media lives in Cloudflare R2 (src/media.js), not in git. Upload new files at /admin/media.
+public/photos/
+public/ig/
+public/ads-media/
