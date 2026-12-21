@@ -3,7 +3,7 @@
   "name": "ocplants",
   "main": "src/index.js",
   "compatibility_date": "2025-10-01",
-  "assets": { "directory": "./public" },
+  "assets": { "directory": "./public", "binding": "ASSETS" },
   "workers_dev": true,
   "preview_urls": false,
   // Keep variables added in the Cloudflare dashboard when GitHub deploys this file.

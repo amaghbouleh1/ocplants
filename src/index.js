@@ -11,6 +11,7 @@ import { INDEXNOW_KEY, dailyIndexNow } from './indexnow.js';
 import { publicReceipt } from './receipts.js';
 import { socialTick } from './social.js';
 import { countView, insightsTick } from './insights.js';
+import { serveMedia, MEDIA_DIRS } from './media.js';
 import STARTER_POSTS from './starter-posts.js';
 import STARTER_PLANTS, { EXISTING_PHOTOS } from './starter-plants.js';
 
@@ -133,6 +134,9 @@ app.get('/areas/:city', G.cityPage);
 app.post('/contact', P.submitContact);
 
 // Photos from R2
+// Site media from R2 (see src/media.js). Static files in public/ still win while they exist.
+for (const d of MEDIA_DIRS) { app.get(`/${d}/*`, serveMedia); app.on('HEAD', `/${d}/*`, serveMedia); }
+
 app.get('/img/:folder/:file', async (c) => {
   const key = `${c.req.param('folder')}/${c.req.param('file')}`;
   const obj = await c.env.PHOTOS.get(key);
