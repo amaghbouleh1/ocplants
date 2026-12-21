@@ -1,6 +1,6 @@
 import { sendMetaLead } from './tracking.js';
 import { html, raw } from 'hono/html';
-import { SITE, TAGS, SERVICE_AREAS, REVIEWS, FAQ, INTERIORS, PAIRINGS, ALSO_SOURCED } from './config.js';
+import { SITE, TAGS, SERVICE_AREAS, REVIEWS, FAQ, INTERIORS, PAIRINGS, ALSO_SOURCED, pickInteriors } from './config.js';
 import { layout, contact, fronds } from './layout.js';
 import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, breadcrumbs, tagLinks, roomsGallery } from './components.js';
 import { speciesLinks, cityLinks, arrow } from './guides.js';
@@ -45,6 +45,12 @@ export async function home(c) {
     livePosts(db, 3),
   ]);
   const hero = avail.find((p) => photosOf(p).length) || null;
+  // One hero photo per visit, only from plants that are still available.
+  const { results: live } = await db.prepare(`SELECT slug FROM plants WHERE status='available'`).all();
+  const liveSet = new Set(live.map((r) => r.slug));
+  const heroPool = (SITE.heroImages || []).filter((h) => liveSet.has((h.href || '').replace('/plants/', '')));
+  const heroList = heroPool.length ? heroPool : SITE.heroImages || [];
+  const heroPick = heroList.length ? heroList[Math.floor(Math.random() * heroList.length)] : null;
   const k = contact(c.env);
   // Gallery strip: alternate available and collected pieces so the strip always feels full.
   const strip = [];
@@ -58,8 +64,8 @@ export async function home(c) {
     body: html`
 <section class="hero">
   ${fronds}
-  <div class="hero-media">${SITE.heroImage?.src
-    ? html`<a href="${SITE.heroImage.href || '/shop'}"><img src="${SITE.heroImage.src}" srcset="${SITE.heroImage.srcSm} 900w, ${SITE.heroImage.src} 1600w" sizes="(min-width: 960px) 46vw, 100vw" alt="${SITE.heroImage.alt}" fetchpriority="high" width="1600" height="1937"></a>`
+  <div class="hero-media">${heroPick
+    ? html`<a href="${heroPick.href || '/shop'}"><img src="/photos/hero/${heroPick.key}.jpg" srcset="/photos/hero/${heroPick.key}-sm.jpg 900w, /photos/hero/${heroPick.key}.jpg 1600w" sizes="(min-width: 960px) 46vw, 100vw" alt="${heroPick.alt}" fetchpriority="high" width="1600" height="1937"></a>`
     : hero ? html`<img src="${img(photosOf(hero)[0])}" alt="${hero.name}" fetchpriority="high">` : ''}</div>
   <div class="hero-copy wrap">
     <p class="eyebrow">Orange County, California</p>
@@ -92,7 +98,7 @@ ${strip.length > 3 ? html`<section class="marquee" aria-label="The collection">
   </div>
 </section>
 
-${roomsGallery({ heading: 'In real rooms', items: [INTERIORS[0], INTERIORS[3], INTERIORS[1]], more: ['/installations', 'Installations'] })}
+${roomsGallery({ heading: 'In real rooms', items: pickInteriors('yucca-dining', 'audrey-column', 'bottle-tree-corner'), more: ['/installations', 'Installations'] })}
 
 <section class="section services">
   <div class="wrap">
@@ -164,7 +170,7 @@ export async function shop(c) {
 </section>
 <section class="wrap">${tagChips(TAGS, tag?.slug)}</section>
 <section class="section tight" aria-labelledby="results-h"><div class="wrap"><h2 class="sr-only" id="results-h">Plants</h2>${grid(results)}</div></section>
-${!tag || tag.slug === 'statement' || tag.slug === 'tall' ? roomsGallery({ heading: 'Statement plants in real rooms', intro: 'One sculptural plant gives a whole room a focal point. Here is a multi-trunk yucca from our collection at golden hour.', items: INTERIORS.slice(0, 3), more: ['/installations', 'More interiors'] }) : ''}
+${!tag || tag.slug === 'statement' || tag.slug === 'tall' ? roomsGallery({ heading: 'Statement plants in real rooms', intro: 'One sculptural plant gives a whole room a focal point. Pieces from our collection, photographed at golden hour.', items: pickInteriors('yucca-sunlit-wall', 'bottle-tree-corner', 'audrey-piano'), more: ['/installations', 'More interiors'] }) : ''}
 ${ctaBand(c.env)}`,
   });
 }
@@ -374,7 +380,7 @@ export const custom = (c) => svcPage(c, {
 
 export const installations = (c) => svcPage(c, {
   path: '/installations', kind: 'installation', eyebrow: 'Installations',
-  gallery: { heading: 'Recent interiors', intro: 'Plants from our collection, styled and photographed in a client home.', items: INTERIORS },
+  gallery: { heading: 'Recent interiors', intro: 'Plants from our collection, styled and photographed in a client home.', items: pickInteriors('yucca-dining', 'audrey-column', 'bottle-tree-corner', 'money-tree-lounge', 'yucca-lounge', 'audrey-piano', 'bottle-tree-dining', 'yucca-sunlit-wall', 'bottle-tree-living', 'audrey-dining', 'bottle-tree-living-room', 'money-tree-sunset') },
   title: 'Plant Installation for Homes & Offices — Orange County',
   description: 'Plant design and installation for homes and offices in Orange County, LA and San Diego: statement plants, indoor trees and vessels, plus maintenance.',
   h1: 'Plant installations for homes & offices',
@@ -386,7 +392,7 @@ export const installations = (c) => svcPage(c, {
 
 export const staging = (c) => svcPage(c, {
   path: '/staging', kind: 'staging', eyebrow: 'Real estate staging',
-  gallery: { heading: 'How it reads on camera', intro: 'A single sculptural plant gives a room a focal point in wide listing photos.', items: [INTERIORS[2], INTERIORS[6], INTERIORS[4]] },
+  gallery: { heading: 'How it reads on camera', intro: 'A single sculptural plant gives a room a focal point in wide listing photos.', items: pickInteriors('yucca-dining-room', 'bottle-tree-dining', 'audrey-dining') },
   title: 'Plant Staging for Real Estate — Orange County',
   description: 'Plants and greenery for real estate staging in Orange County and Southern California, so listings photograph and show beautifully. Quoted per property.',
   h1: 'Plant staging for real estate',

@@ -8,7 +8,16 @@ export const SITE = {
   instagram: '', // e.g. https://instagram.com/ocplants
   facebook: '',
   // Homepage hero photo (leave empty to use the first featured plant's cover)
-  heroImage: { src: '/photos/hero/home-bottle-tree.jpg', srcSm: '/photos/hero/home-bottle-tree-sm.jpg', alt: 'Queensland bottle tree with a curving exposed trunk in a beige ceramic bowl at sunset', href: '/plants/queensland-bottle-tree-33-inch-beige-ceramic-bowl' },
+  // Homepage hero photos: one is shown per visit, each linking to its plant.
+  heroImages: [
+    { key: 'yucca', alt: 'Multi-trunk yucca elephantipes in a stone planter against a sunlit wall', href: '/plants/yucca-elephantipes-multi-trunk-stone-planter' },
+    { key: 'ficus-audrey', alt: 'Ficus Audrey tree in a cream ceramic pot beside a blue plaster column in golden-hour light', href: '/plants/ficus-audrey-cream-ceramic-pot' },
+    { key: 'bottle-tree-corner', alt: 'Floor-standing Queensland bottle tree with a twisting trunk in a concrete planter in a lounge corner', href: '/plants/queensland-bottle-tree-concrete-planter' },
+    { key: 'ficus-audrey-piano', alt: 'Slender Ficus Audrey beside a grand piano and windows at dusk', href: '/plants/ficus-audrey-single-trunk-speckled-pot' },
+    { key: 'money-tree-lounge', alt: 'Multi-trunk money tree in a cream lava-glaze pot in a warmly lit lounge', href: '/plants/money-tree-multi-trunk-lava-glaze-pot' },
+    { key: 'bottle-tree-dining', alt: 'Slender Queensland bottle tree in a stone bowl with a dining room behind it', href: '/plants/queensland-bottle-tree-slender-stone-bowl' },
+    { key: 'bottle-tree-caudex', alt: 'Young Queensland bottle tree with a gnarled golden base in a charcoal bowl', href: '/plants/queensland-bottle-tree-caudex-charcoal-bowl' },
+  ],
   reviewSummary: { rating: 5.0, count: 21, source: 'Facebook Marketplace' },
 };
 
@@ -55,6 +64,15 @@ export const FAQ = [
 
 // Interior photos of our plants styled in real rooms (public/photos/interiors). Used on the homepage and service pages.
 export const INTERIORS = [
+  { key: 'yucca-sunlit-wall', alt: 'Multi-trunk yucca crowns against a sunlit plaster wall and a blue-washed soffit', caption: 'Yucca elephantipes, last light', href: '/plants/yucca-elephantipes-multi-trunk-stone-planter' },
+  { key: 'audrey-column', alt: 'Ficus Audrey tree in a cream ceramic pot beside a blue plaster column, its leaves throwing shadows in golden-hour sun', caption: 'Ficus Audrey by a plaster column', href: '/plants/ficus-audrey-cream-ceramic-pot' },
+  { key: 'audrey-dining', alt: 'Ficus Audrey tree catching low sun at the edge of an open dining room with a vaulted wood ceiling', caption: 'Ficus Audrey, open dining room', href: '/plants/ficus-audrey-cream-ceramic-pot' },
+  { key: 'audrey-piano', alt: 'Slender single-trunk Ficus Audrey beside a grand piano and floor-to-ceiling windows at dusk', caption: 'Single-trunk Ficus Audrey by the piano', href: '/plants/ficus-audrey-single-trunk-speckled-pot' },
+  { key: 'bottle-tree-corner', alt: 'Floor-standing Queensland bottle tree with a twisting trunk in a concrete planter in the corner of a lounge', caption: 'Floor-standing bottle tree, lounge corner', href: '/plants/queensland-bottle-tree-concrete-planter' },
+  { key: 'bottle-tree-dining', alt: 'Slender Queensland bottle tree in a stone bowl on a side table, with a dining room behind it', caption: 'Slender bottle tree, dining room', href: '/plants/queensland-bottle-tree-slender-stone-bowl' },
+  { key: 'bottle-tree-living', alt: 'Young Queensland bottle tree with a gnarled golden base in a charcoal bowl on a glass coffee table', caption: 'Bottle tree with a sculptural base', href: '/plants/queensland-bottle-tree-caudex-charcoal-bowl' },
+  { key: 'money-tree-lounge', alt: 'Multi-trunk money tree in a cream lava-glaze pot on a marble counter in a warmly lit lounge', caption: 'Money tree grove, lounge', href: '/plants/money-tree-multi-trunk-lava-glaze-pot' },
+  { key: 'money-tree-window', alt: 'Multi-trunk money tree in a glossy amber bowl by a window at sunset', caption: 'Money tree in an amber bowl', href: '/plants/money-tree-multi-trunk-amber-glazed-bowl' },
   { key: 'yucca-dining', alt: 'Multi-trunk yucca in a stone planter reflected in a glass dining table, lit by low golden sun', caption: 'Multi-trunk yucca, dining room', href: '/plants/yucca-elephantipes-multi-trunk-stone-planter' },
   { key: 'yucca-lounge', alt: 'Tall yucca with several leafy heads behind a velvet sofa, casting long shadows on a plaster wall', caption: 'Yucca elephantipes, lounge', href: '/plants/yucca-elephantipes-multi-trunk-stone-planter' },
   { key: 'yucca-dining-room', alt: 'Yucca tree anchoring the corner of an open dining room with a vaulted wood ceiling at sunset', caption: 'Yucca anchoring an open dining room', href: '/plants/yucca-elephantipes-multi-trunk-stone-planter' },
@@ -67,6 +85,9 @@ export const INTERIORS = [
 ];
 
 // Plant + vessel pairing guide on /custom. `guide` links to an existing species guide (shown as "In our collection").
+// Pick interiors by key, in the order given.
+export const pickInteriors = (...keys) => keys.map((k) => INTERIORS.find((i) => i.key === k)).filter(Boolean);
+
 export const PAIRINGS = [
   {
     id: 'bowls', vessel: 'Low bowls and wide, shallow planters',
