@@ -31,12 +31,15 @@ export function kit(p, m, site) {
     p.placement && `Placement: ${PLACEMENT[p.placement]}`,
   ].filter(Boolean);
   const plain = (x) => x.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
-  const body = String(p.description || '').split(/\n{2,}/).map(plain).filter(Boolean).join('\n\n');
+  // The site description ends with its own pickup/delivery line; drop it and add one closing line here.
+  const paras = String(p.description || '').split(/\n{2,}/).map(plain).filter(Boolean);
+  const pickupOnly = paras.some((x) => /pickup only/i.test(x));
+  const body = paras.filter((x) => !/^(pickup in north tustin|pickup only)/i.test(x)).join('\n\n');
   const description = [
     `${p.name}${p.botanical ? ` (${p.botanical})` : ''}. One of a kind, exactly as pictured, vessel included.`,
     specs.join('\n'),
     body,
-    'Pickup in North Tustin, or hand delivery across Orange County for a fee. Zelle or cash.',
+    pickupOnly ? 'Pickup only in North Tustin (too large and heavy to deliver). Zelle or cash.' : 'Pickup in North Tustin, or hand delivery across Orange County for a fee. Zelle or cash.',
     m.link ? `More photos and details: ${site}/plants/${p.slug}` : 'From OC Plants, a statement plant studio in North Tustin.',
   ].filter(Boolean).join('\n\n');
   return { title, price: p.price || '', description, category: m.category, condition: 'New', location: 'North Tustin, CA (92705)' };
