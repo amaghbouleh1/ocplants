@@ -90,6 +90,9 @@ export const breadcrumbs = (k, items) => ({
 
 export const tagLinks = (p) => html`${parseTags(p.tags).map((t) => html`<a href="/shop/${t}">${tagLabel(t)}</a>`)}`;
 
+// Interior photo URL without extension: { r2: true } entries live in R2 (/img/interiors/), older ones in public/photos/interiors/.
+export const interiorBase = (r) => (r.r2 ? '/img/interiors/' : '/photos/interiors/') + r.key;
+
 // "In real rooms" gallery of interior photos (portrait, 2:3).
 export function roomsGallery({ heading = 'In real rooms', intro = '', items = [], more = null, light = false } = {}) {
   if (!items.length) return '';
@@ -97,7 +100,7 @@ export function roomsGallery({ heading = 'In real rooms', intro = '', items = []
   <div class="section-head" data-reveal><h2 class="h2">${heading}</h2>${more ? html`<a class="more" href="${more[0]}">${more[1]}</a>` : ''}</div>
   ${intro ? html`<p class="rooms-intro">${intro}</p>` : ''}
   <div class="rooms-grid rooms-${items.length}">${items.map((r, i) => html`<figure data-reveal>
-    <a href="${r.href}"><img src="/photos/interiors/${r.key}-sm.jpg" srcset="/photos/interiors/${r.key}-sm.jpg 600w, /photos/interiors/${r.key}.jpg 1200w" sizes="(min-width: 960px) 30vw, 50vw" alt="${r.alt}" loading="lazy" decoding="async" width="600" height="900"></a>
+    <a href="${r.href}"><img src="${interiorBase(r)}-sm.jpg" srcset="${interiorBase(r)}-sm.jpg 600w, ${interiorBase(r)}.jpg 1200w" sizes="(min-width: 960px) 30vw, 50vw" alt="${r.alt}" loading="lazy" decoding="async" width="600" height="900"></a>
     <figcaption>${r.caption}</figcaption></figure>`)}</div>
 </div></section>`;
 }

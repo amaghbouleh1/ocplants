@@ -10,6 +10,7 @@ export const SITE = {
   // Homepage hero photo (leave empty to use the first featured plant's cover)
   // Homepage hero photos: one is shown per visit, each linking to its plant.
   // The entry marked first: true is the hero on a visitor's first visit; later visits rotate through the rest.
+  // New hero photos: upload at /admin/media (folder "interiors", 1200 px is plenty) and add { key, r2: true, ... }.
   heroImages: [
     { key: 'ficus-audrey-column', first: true, alt: 'Ficus Audrey tree in a cream pot beside a blue plaster column, its leaf shadows cast in golden-hour light, with a yucca and dining room behind', href: '/plants/ficus-audrey-cream-ceramic-pot' },
     { key: 'yucca-wide', alt: 'Multi-trunk yucca elephantipes in a stone planter against a sunlit plaster wall', href: '/plants/yucca-elephantipes-multi-trunk-stone-planter' },
@@ -64,7 +65,8 @@ export const FAQ = [
   { q: 'Do you install plants in homes and offices?', a: 'Yes. We design and install plants for homes, offices and real estate listings, and offer quarterly or yearly maintenance.' },
 ];
 
-// Interior photos of our plants styled in real rooms (public/photos/interiors). Used on the homepage and service pages.
+// Interior photos of our plants styled in real rooms. Used on the homepage and service pages.
+// New photos: upload at /admin/media (folder "interiors") and add an entry with r2: true. Older entries are in public/photos/interiors.
 export const INTERIORS = [
   { key: 'yucca-sunlit-wall', alt: 'Multi-trunk yucca crowns against a sunlit plaster wall and a blue-washed soffit', caption: 'Yucca elephantipes, last light', href: '/plants/yucca-elephantipes-multi-trunk-stone-planter' },
   { key: 'audrey-column', alt: 'Ficus Audrey tree in a cream ceramic pot beside a blue plaster column, its leaves throwing shadows in golden-hour sun', caption: 'Ficus Audrey by a plaster column', href: '/plants/ficus-audrey-cream-ceramic-pot' },

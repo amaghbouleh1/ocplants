@@ -11,6 +11,7 @@ import { INDEXNOW_KEY, dailyIndexNow } from './indexnow.js';
 import { publicReceipt } from './receipts.js';
 import { socialTick } from './social.js';
 import { countView, insightsTick } from './insights.js';
+import { serveImg } from './media.js';
 import STARTER_POSTS from './starter-posts.js';
 import STARTER_PLANTS, { EXISTING_PHOTOS } from './starter-plants.js';
 
@@ -132,13 +133,9 @@ app.get('/areas', G.cityHub);
 app.get('/areas/:city', G.cityPage);
 app.post('/contact', P.submitContact);
 
-// Photos from R2
-app.get('/img/:folder/:file', async (c) => {
-  const key = `${c.req.param('folder')}/${c.req.param('file')}`;
-  const obj = await c.env.PHOTOS.get(key);
-  if (!obj) return c.notFound();
-  return new Response(obj.body, { headers: { 'Content-Type': obj.httpMetadata?.contentType || 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', ETag: obj.httpEtag } });
-});
+// Photos in R2: plant photos (plants/, posts/) plus new Instagram and interior media (ig/, interiors/). See src/media.js.
+app.get('/img/:folder/:file', serveImg);
+app.on('HEAD', '/img/:folder/:file', serveImg);
 
 app.get(`/${INDEXNOW_KEY}.txt`, (c) => c.text(INDEXNOW_KEY));
 

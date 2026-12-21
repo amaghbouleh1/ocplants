@@ -37,6 +37,9 @@ const mqItem = (p, dup = false) => html`
   <span class="mq-cap"><b>${p.name}</b>${p.botanical ? html`<em lang="la">${raw(botanicalHtml(p.botanical))}</em>` : ''}<span>${p.status === 'sold' ? 'Collected' : money(p.price)}</span></span>
 </a>`;
 
+// Hero photo URL without extension: { r2: true } entries live in R2 (/img/interiors/), older ones in public/photos/hero/.
+const heroBase = (h) => (h.r2 ? '/img/interiors/' : '/photos/hero/') + h.key;
+
 export async function home(c) {
   const db = c.env.DB;
   const [{ results: avail }, { results: sold }, posts] = await Promise.all([
@@ -69,7 +72,7 @@ export async function home(c) {
 <section class="hero">
   ${fronds}
   <div class="hero-media">${heroPick
-    ? html`<a href="${heroPick.href || '/shop'}"><img src="/photos/hero/${heroPick.key}.jpg" srcset="/photos/hero/${heroPick.key}-sm.jpg 900w, /photos/hero/${heroPick.key}.jpg 1600w" sizes="(min-width: 960px) 46vw, 100vw" alt="${heroPick.alt}" fetchpriority="high" width="1600" height="1937"></a>`
+    ? html`<a href="${heroPick.href || '/shop'}"><img src="${heroBase(heroPick)}.jpg" srcset="${heroBase(heroPick)}-sm.jpg ${heroPick.r2 ? 600 : 900}w, ${heroBase(heroPick)}.jpg ${heroPick.r2 ? 1200 : 1600}w" sizes="(min-width: 960px) 46vw, 100vw" alt="${heroPick.alt}" fetchpriority="high" width="1600" height="1937"></a>`
     : hero ? html`<img src="${img(photosOf(hero)[0])}" alt="${hero.name}" fetchpriority="high">` : ''}</div>
   <div class="hero-copy wrap">
     <p class="eyebrow">Orange County, California</p>

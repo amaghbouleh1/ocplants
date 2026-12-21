@@ -1,0 +1,20 @@
+# New photos and videos belong in Cloudflare R2 (upload at /admin/media), not in the code.
+# This check fails a pull request that adds image or video files anywhere in the repo.
+# Images already in public/ are untouched and keep working.
+name: No new images in code
+on: pull_request
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Look for added image or video files
+        run: |
+          added=$(git diff --name-only --diff-filter=A "origin/${{ github.base_ref }}...HEAD" | grep -iE '\.(jpe?g|png|webp|gif|avif|heic|mp4|mov)$' || true)
+          if [ -n "$added" ]; then
+            echo "These media files should be uploaded at /admin/media (Cloudflare R2) instead of committed:"
+            echo "$added"
+            exit 1
+          fi
+          echo "No new media files."
