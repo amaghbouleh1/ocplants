@@ -7,6 +7,7 @@ import { registerCrosspost } from './crosspost.js';
 import { registerReceipts } from './receipts.js';
 import { registerProfit } from './profit.js';
 import { registerSocial } from './social.js';
+import { registerInsights } from './insights.js';
 import { slugify, money, photosOf, img, parseTags, makeSession, checkSession, safeEqual, today, plantCost } from './lib.js';
 
 const admin = new Hono();
@@ -18,11 +19,11 @@ const sessionKey = (env) => env.SESSION_SECRET || (env.ADMIN_PASSWORD ? 'ocp-ses
 const shell = (c, title, body, { nav = true } = {}) => c.html(html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>${title} · OC Plants Admin</title>
-<link rel="stylesheet" href="/css/admin.css?v=5"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/css/admin.css?v=6"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1F2A1E"></head>
 <body>
 ${nav ? html`<header class="a-top"><a class="a-brand" href="/admin">OC Plants</a>
-<nav aria-label="Admin"><a href="/admin">Plants</a><a href="/admin/receipts">Receipts</a><a href="/admin/profit">Profit</a><a href="/admin/crosspost">Crosspost</a><a href="/admin/social">Social</a><a href="/admin/posts">Journal</a><a href="/admin/inquiries">Inbox</a><a href="/" target="_blank">Site ↗</a></nav></header>` : ''}
+<nav aria-label="Admin"><a href="/admin">Plants</a><a href="/admin/receipts">Receipts</a><a href="/admin/profit">Profit</a><a href="/admin/insights">Insights</a><a href="/admin/crosspost">Crosspost</a><a href="/admin/social">Social</a><a href="/admin/posts">Journal</a><a href="/admin/inquiries">Inbox</a><a href="/" target="_blank">Site ↗</a></nav></header>` : ''}
 <main class="a-main">${String(body).includes('<h1') ? '' : html`<h1 class="sr-only">${title}</h1>`}${body}</main>
 <script src="/js/admin.js?v=3" defer></script>
 </body></html>`);
@@ -116,7 +117,7 @@ function plantForm(c, p = {}) {
       <label>Price ($)<input name="price" inputmode="numeric" pattern="[0-9]*" value="${p.price ?? ''}"></label>
       <label>Status${sel('status', p.status || 'available', [['available', 'Available'], ['sold', 'Sold'], ['hidden', 'Draft (hidden)']])}</label>
     </div>
-    <label class="a-check"><input type="checkbox" name="featured" value="1" ${p.featured ? raw('checked') : ''}> Feature on homepage</label>
+    <label class="a-check"><input type="checkbox" name="featured" value="${p.featured > 1 ? p.featured : 1}" ${p.featured ? raw('checked') : ''}> Feature on homepage</label>
   </section>
 
   <section class="a-card a-costs">
@@ -216,7 +217,7 @@ async function readPlant(c) {
     vessel: one('vessel') || null, light: one('light') || null, care: one('care') || null, pet_safety: one('pet_safety') || null, placement: one('placement') || null,
     tags: tags.join(','), notes: one('notes') || null, description: one('description') || null,
     seo_title: one('seo_title') || null, meta_description: one('meta_description') || null,
-    photos: JSON.stringify(photos), featured: one('featured') ? 1 : 0,
+    photos: JSON.stringify(photos), featured: one('featured') ? Math.max(1, parseInt(one('featured'), 10) || 1) : 0, // >1 pins a plant first on the homepage
     plant_cost: num(one('plant_cost')), pot_cost: num(one('pot_cost')), extra_cost: num(one('extra_cost')),
     acquired_at: /^\d{4}-\d{2}-\d{2}$/.test(one('acquired_at')) ? one('acquired_at') : null, cost_notes: one('cost_notes').slice(0, 300) || null,
     not_a_sale: one('not_a_sale') ? 1 : 0,
@@ -425,5 +426,6 @@ registerCrosspost(admin, shell);
 registerReceipts(admin, shell);
 registerProfit(admin, shell);
 registerSocial(admin, shell);
+registerInsights(admin, shell);
 
 export default admin;

@@ -9,7 +9,9 @@ export const SITE = {
   facebook: '',
   // Homepage hero photo (leave empty to use the first featured plant's cover)
   // Homepage hero photos: one is shown per visit, each linking to its plant.
+  // The entry marked first: true is the hero on a visitor's first visit; later visits rotate through the rest.
   heroImages: [
+    { key: 'ficus-audrey-column', first: true, alt: 'Ficus Audrey tree in a cream pot beside a blue plaster column, its leaf shadows cast in golden-hour light, with a yucca and dining room behind', href: '/plants/ficus-audrey-cream-ceramic-pot' },
     { key: 'yucca-wide', alt: 'Multi-trunk yucca elephantipes in a stone planter against a sunlit plaster wall', href: '/plants/yucca-elephantipes-multi-trunk-stone-planter' },
     { key: 'ficus-audrey', alt: 'Ficus Audrey tree in a cream ceramic pot beside a blue plaster column in golden-hour light', href: '/plants/ficus-audrey-cream-ceramic-pot' },
     { key: 'bottle-tree-corner', alt: 'Floor-standing Queensland bottle tree with a twisting trunk in a concrete planter in a lounge corner', href: '/plants/queensland-bottle-tree-concrete-planter' },

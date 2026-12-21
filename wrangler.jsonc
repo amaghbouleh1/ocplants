@@ -30,6 +30,9 @@
     "GOOGLE_ADS_CONTACT_LABEL": "jjlECKPmwM0dENThjLdF", // conversion label for "tap to text, call or email"
     "META_PIXEL_ID": "2243392406386374", // Meta Pixel (dataset) ID
     "META_API_VERSION": "v26.0",
+    "META_AD_ACCOUNT_ID": "2187469112159521", // Meta ad account for /admin/insights (needs ads_read on the token)
+    "GA4_PROPERTY_ID": "",            // numeric GA4 property ID for /admin/insights (Admin → Property details); needs the GOOGLE_SA_KEY secret
+    "GSC_SITE": "sc-domain:ocplants.com", // Search Console property for /admin/insights
     "META_PAGE_ID": "1604944356027608", // OC Plants Facebook Page (linked Instagram: @oc_plants)
     "META_LOCATION_NORTH_TUSTIN": "1009377107",  // Facebook place Page ID used as the location tag for North Tustin posts
     "META_LOCATION_ORANGE_COUNTY": "109486625743507",  // Facebook place Page ID used as the location tag for Orange County posts
@@ -44,5 +47,5 @@
     "NTFY_TOPIC": "",
     "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
   }
-  // Secrets (dashboard → Variables and secrets → type "Secret", or npx wrangler secret put NAME): ADMIN_PASSWORD, SESSION_SECRET, META_CAPI_TOKEN, META_TOKEN (Instagram/Facebook publishing)
+  // Secrets (dashboard → Variables and secrets → type "Secret", or npx wrangler secret put NAME): ADMIN_PASSWORD, SESSION_SECRET, META_CAPI_TOKEN, META_TOKEN (Instagram/Facebook publishing + insights: also needs ads_read, read_insights, instagram_manage_insights), GOOGLE_SA_KEY (Google service-account JSON for GA4 + Search Console)
 }

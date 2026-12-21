@@ -50,7 +50,11 @@ export async function home(c) {
   const liveSet = new Set(live.map((r) => r.slug));
   const heroPool = (SITE.heroImages || []).filter((h) => liveSet.has((h.href || '').replace('/plants/', '')));
   const heroList = heroPool.length ? heroPool : SITE.heroImages || [];
-  const heroPick = heroList.length ? heroList[Math.floor(Math.random() * heroList.length)] : null;
+  // First visit (no ocp_v cookie): the image marked first: true. Returning visits: random.
+  const firstVisit = !/(?:^|;\s*)ocp_v=/.test(c.req.header('cookie') || '');
+  const firstHero = heroList.find((h) => h.first);
+  const heroPick = firstVisit && firstHero ? firstHero : heroList.length ? heroList[Math.floor(Math.random() * heroList.length)] : null;
+  if (firstVisit) c.header('Set-Cookie', 'ocp_v=1; Path=/; Max-Age=31536000; SameSite=Lax; Secure');
   const k = contact(c.env);
   // Gallery strip: alternate available and collected pieces so the strip always feels full.
   const strip = [];

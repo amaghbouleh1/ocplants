@@ -10,6 +10,7 @@ import * as G from './guides.js';
 import { INDEXNOW_KEY, dailyIndexNow } from './indexnow.js';
 import { publicReceipt } from './receipts.js';
 import { socialTick } from './social.js';
+import { countView, insightsTick } from './insights.js';
 import STARTER_POSTS from './starter-posts.js';
 import STARTER_PLANTS, { EXISTING_PHOTOS } from './starter-plants.js';
 
@@ -73,6 +74,7 @@ app.use('*', async (c, next) => {
     c.res.headers.set('Vary', 'Accept');
     c.res.headers.set('Link', LINK_HEADER);
   }
+  if (c.req.method === 'GET' && !isAdmin && !wantsMarkdown(c.req.header('accept'))) countView(c);
   if (c.req.method === 'GET' && !isAdmin) {
     c.res.headers.set('Content-Signal', CONTENT_SIGNAL);
     if (!c.res.headers.get('Cache-Control')) c.res.headers.set('Cache-Control', 'public, max-age=60');
@@ -218,5 +220,7 @@ export default {
   scheduled(event, env, ctx) {
     if (event.cron === '15 16 * * *') ctx.waitUntil(dailyIndexNow(env));
     ctx.waitUntil(socialTick(env));
+    // Every 10 minutes: refresh the stalest analytics source for /admin/insights (src/insights.js).
+    if (event.cron !== '15 16 * * *') ctx.waitUntil(insightsTick(env));
   },
 };
