@@ -16,8 +16,10 @@ export function trackingIds(env) {
 }
 
 // Tags for <head>. `page` holds this page's event, e.g. { view_item: {...} } or { lead: 12 }.
-export function trackingHead(env, page) {
+export function trackingHead(env, page, own = false) {
   const id = trackingIds(env);
+  // Your own visits (admin signed in, or ?notrack=1): no Google/Meta tags and no view count.
+  if (own) return raw(`<script>window.OCP={own:1};</script>`);
   const any = id.ga || id.aw || id.px;
   const pageJson = page ? `window.OCP_PAGE=${JSON.stringify(page).replace(/</g, '\\u003c')};` : '';
   if (!any) return raw(pageJson ? `<script>${pageJson}</script>` : '');

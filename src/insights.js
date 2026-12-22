@@ -56,23 +56,29 @@ async function putEntities(db, rows) {
 }
 
 // ---------- First-party page views ----------
-const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|meta-externalagent|headless|lighthouse|pagespeed|python|curl|wget|httpclient|okhttp|axios|monitor|uptime|gptbot|chatgpt|claude|anthropic|perplexity|bytespider|petalbot|semrush|ahrefs|mj12|dotbot|yandex|baidu|duckduck|applebot|bingpreview/i;
-export function countView(c) {
+const BOT = /bot|crawl|spider|slurp|preview|scrap|fetch|validator|phantom|selenium|puppeteer|playwright|google-inspectiontool|adsbot|mediapartners|feedfetcher|facebookexternalhit|meta-externalagent|headless|lighthouse|pagespeed|python|curl|wget|httpclient|okhttp|axios|monitor|uptime|gptbot|chatgpt|claude|anthropic|perplexity|bytespider|petalbot|semrush|ahrefs|mj12|dotbot|yandex|baidu|duckduck|applebot|bingpreview/i;
+// Your own visits: signed in to the admin on this browser, or opted out with ?notrack=1.
+export const ownVisit = (c) => /(?:^|;\s*)(?:ocp_admin=|ocp_nt=1)/.test(c.req.header('cookie') || '');
+
+// Page views are counted from a beacon that /js/track.js sends after the page loads in a real browser,
+// so crawlers, link previews and bots that don't run JavaScript are never counted.
+export async function countView(c) {
   try {
-    if (c.req.method !== 'GET' || c.res.status !== 200) return;
-    if (!(c.res.headers.get('Content-Type') || '').includes('text/html')) return;
     const ua = c.req.header('user-agent') || '';
-    if (!ua || BOT.test(ua)) return;
-    const purpose = (c.req.header('sec-purpose') || c.req.header('purpose') || '').toLowerCase();
-    if (purpose.includes('prefetch') || purpose.includes('prerender')) return;
-    if (/(?:^|;\s*)ocp_admin=/.test(c.req.header('cookie') || '')) return; // your own visits
-    const path = (c.req.path.replace(/\/+$/, '') || '/').toLowerCase().slice(0, 200);
+    if (!ua || BOT.test(ua) || ownVisit(c)) return c.body(null, 204);
+    const site = c.req.header('sec-fetch-site');
+    if (site && site !== 'same-origin') return c.body(null, 204);
+    let p = '';
+    try { p = String((JSON.parse(await c.req.text()) || {}).p || ''); } catch (e) { return c.body(null, 204); }
+    if (!p.startsWith('/') || p.startsWith('/admin') || p.startsWith('/r/')) return c.body(null, 204);
+    const path = (p.replace(/\/+$/, '') || '/').toLowerCase().replace(/[^a-z0-9/_.-]/g, '').slice(0, 200);
     const db = c.env.DB;
     c.executionCtx.waitUntil((async () => {
       await ensureInsights(db);
       await db.prepare(`INSERT INTO page_views (day, path, views) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET views=views+1`).bind(pacificDay(), path).run();
     })().catch((e) => console.error('countView', e)));
   } catch (e) { /* never break a page over analytics */ }
+  return c.body(null, 204);
 }
 
 // ---------- Meta Graph ----------
@@ -349,7 +355,7 @@ async function sums(db, from, to) {
   const q = (sql, ...b) => db.prepare(sql).bind(...b);
   const [pv, inq, ads, ig, igF, gsc, ga, fb] = await db.batch([
     q(`SELECT COALESCE(SUM(views),0) v FROM page_views WHERE day>=? AND day<=?`, from, to),
-    q(`SELECT COUNT(*) v FROM inquiries WHERE date(created_at,'-8 hours')>=? AND date(created_at,'-8 hours')<=?`, from, to),
+    q(`SELECT COUNT(*) v FROM inquiries WHERE spam IS NULL AND date(created_at,'-8 hours')>=? AND date(created_at,'-8 hours')<=?`, from, to),
     q(`SELECT metric, SUM(value) v FROM metrics WHERE source='meta_ads' AND day>=? AND day<=? GROUP BY metric`, from, to),
     q(`SELECT metric, SUM(value) v FROM metrics WHERE source='instagram' AND entity='account' AND metric!='followers' AND metric!='media_count' AND day>=? AND day<=? GROUP BY metric`, from, to),
     q(`SELECT value v, day FROM metrics WHERE source='instagram' AND entity='account' AND metric='followers' AND day<=? ORDER BY day DESC LIMIT 1`, to),
@@ -366,7 +372,7 @@ async function plantBoard(db, from, to, period) {
   const [pl, pv, inq, ads, ig, gsc, ga, xp] = await db.batch([
     q(`SELECT id, slug, name, price, status, photos, created_at, sold_at FROM plants WHERE status='available' OR (status='sold' AND sold_at>=?)`, addDays(to, -period)),
     q(`SELECT path, SUM(views) v FROM page_views WHERE path LIKE '/plants/%' AND day>=? AND day<=? GROUP BY path`, from, to),
-    q(`SELECT plant_id, COUNT(*) v FROM inquiries WHERE plant_id IS NOT NULL AND date(created_at,'-8 hours')>=? AND date(created_at,'-8 hours')<=? GROUP BY plant_id`, from, to),
+    q(`SELECT plant_id, COUNT(*) v FROM inquiries WHERE spam IS NULL AND plant_id IS NOT NULL AND date(created_at,'-8 hours')>=? AND date(created_at,'-8 hours')<=? GROUP BY plant_id`, from, to),
     q(`SELECT e.plant_slug slug, m.metric, SUM(m.value) v FROM metrics m JOIN entities e ON e.source='meta_ads' AND 'ad:'||e.id=m.entity
        WHERE m.source='meta_ads' AND e.plant_slug IS NOT NULL AND m.day>=? AND m.day<=? GROUP BY e.plant_slug, m.metric`, from, to),
     q(`SELECT e.plant_slug slug, m.metric, SUM(m.value) v FROM metrics m JOIN entities e ON e.source='ig_media' AND e.id=m.entity
@@ -509,7 +515,7 @@ export function registerInsights(admin, shell) {
 
 <section class="a-card" id="sources"><h2>Data sources</h2>
   <ul class="i-sources">
-    <li><span class="x-state on">Live</span><div><strong>Website</strong><small>Page views counted on the site (no setup), inquiries, listings and sales.</small></div></li>
+    <li><span class="x-state on">Live</span><div><strong>Website</strong><small>Page views from real browsers (bots and your own visits are skipped), inquiries (spam filtered out), listings and sales.</small></div></li>
     ${SOURCES.map((s) => { const l = logMap.get(s.id); const st = !s.configured(c.env) ? 'Not set up' : !l ? 'Waiting' : l.ok === 1 ? 'Live' : l.ok === 0 ? 'Error' : 'Not set up';
       return html`<li><span class="x-state ${st === 'Live' ? 'on' : ''} ${st === 'Error' ? 'i-err' : ''}">${st}</span><div><strong>${s.label}</strong>
         <small>${l ? `${l.message || ''}${l.at ? ' · ' + l.at.slice(0, 16) + ' UTC' : ''}` : s.configured(c.env) ? 'Syncs automatically every 6 hours.' : s.setup}</small></div>

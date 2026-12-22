@@ -63,6 +63,12 @@ app.use('*', async (c, next) => {
   }
   try { await importPlantsOnce(c.env.DB); } catch (e) { plantsChecked = false; console.error('plant import failed', e); }
   await next();
+  // ?notrack=1 marks this browser as yours (no analytics, ads pixels or view counts); ?notrack=0 undoes it.
+  const nt = c.req.query('notrack');
+  if (c.req.method === 'GET' && (nt === '1' || nt === '0')) {
+    c.res = new Response(c.res.body, c.res);
+    c.res.headers.append('Set-Cookie', nt === '1' ? 'ocp_nt=1; Path=/; Max-Age=31536000; SameSite=Lax; Secure' : 'ocp_nt=; Path=/; Max-Age=0; SameSite=Lax; Secure');
+  }
   const isAdmin = c.req.path.startsWith('/admin');
   const ct = c.res.headers.get('Content-Type') || '';
   if (c.req.method === 'GET' && !isAdmin && ct.includes('text/html')) {
@@ -74,7 +80,6 @@ app.use('*', async (c, next) => {
     c.res.headers.set('Vary', 'Accept');
     c.res.headers.set('Link', LINK_HEADER);
   }
-  if (c.req.method === 'GET' && !isAdmin && !wantsMarkdown(c.req.header('accept'))) countView(c);
   if (c.req.method === 'GET' && !isAdmin) {
     c.res.headers.set('Content-Signal', CONTENT_SIGNAL);
     if (!c.res.headers.get('Cache-Control')) c.res.headers.set('Cache-Control', 'public, max-age=60');
@@ -83,6 +88,7 @@ app.use('*', async (c, next) => {
   c.res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 });
 
+app.post('/t/v', countView); // page-view beacon from /js/track.js
 app.route('/admin', admin);
 registerAgentRoutes(app);
 

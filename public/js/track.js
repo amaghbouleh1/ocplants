@@ -3,6 +3,15 @@
 (function () {
   var O = window.OCP || {}, P = window.OCP_PAGE || {};
   var ads = !O.gpc;
+
+  // Count this page view (real browsers only; skipped for your own visits and automated browsers).
+  try {
+    if (!O.own && !navigator.webdriver) {
+      var body = JSON.stringify({ p: location.pathname });
+      if (navigator.sendBeacon) navigator.sendBeacon('/t/v', new Blob([body], { type: 'text/plain' }));
+      else fetch('/t/v', { method: 'POST', body: body, keepalive: true });
+    }
+  } catch (e) {}
   var g = function () { if (window.gtag && (O.ga || (O.aw && ads))) window.gtag.apply(null, arguments); };
   var f = function () { if (window.fbq && O.px && ads) window.fbq.apply(null, arguments); };
 
