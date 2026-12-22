@@ -118,4 +118,28 @@
   // Close the mobile menu when a link in it is tapped.
   var menu = d.querySelector('.nav-mobile');
   if (menu) menu.addEventListener('click', function (e) { if (e.target.tagName === 'A') menu.removeAttribute('open'); });
+
+  // Homepage hero clip. The photo is what loads with the page; the clip is requested only after the page has finished loading,
+  // and never on Save-Data, 2G or reduced-motion. If the browser will not autoplay it (Low Power Mode), the photo simply stays.
+  var hm = d.querySelector('.hero-media[data-video]');
+  if (hm && 'play' in d.createElement('video')) {
+    var conn = navigator.connection || {};
+    var skip = conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '') || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var startClip = function () {
+      var v = d.createElement('video');
+      v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.tabIndex = -1;
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.setAttribute('disablepictureinpicture', '');
+      v.addEventListener('playing', function () { hm.classList.add('playing'); }, { once: true });
+      v.src = hm.getAttribute('data-video');
+      (hm.querySelector('a') || hm).appendChild(v);
+      var p = v.play(); if (p && p.catch) p.catch(function () { v.remove(); });
+      if ('IntersectionObserver' in window) new IntersectionObserver(function (es) {
+        if (es[0].isIntersecting) { var q = v.play(); if (q && q.catch) q.catch(function () {}); } else v.pause();
+      }).observe(hm);
+    };
+    if (!skip) {
+      if (d.readyState === 'complete') setTimeout(startClip, 400);
+      else window.addEventListener('load', function () { setTimeout(startClip, 400); });
+    }
+  }
 })();
