@@ -31,7 +31,7 @@
     "META_PIXEL_ID": "2243392406386374", // Meta Pixel (dataset) ID
     "META_API_VERSION": "v26.0",
     "META_AD_ACCOUNT_ID": "2187469112159521", // Meta ad account for /admin/insights (needs ads_read on the token)
-    "GA4_PROPERTY_ID": "",            // numeric GA4 property ID for /admin/insights (Admin → Property details); needs the GOOGLE_SA_KEY secret
+    "GA4_PROPERTY_ID": "570284246",         // numeric GA4 property ID for /admin/insights (Admin → Property details); needs the GOOGLE_SA_KEY secret
     "GSC_SITE": "sc-domain:ocplants.com", // Search Console property for /admin/insights
     "META_PAGE_ID": "1604944356027608", // OC Plants Facebook Page (linked Instagram: @oc_plants)
     "META_LOCATION_NORTH_TUSTIN": "1009377107",  // Facebook place Page ID used as the location tag for North Tustin posts

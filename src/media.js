@@ -17,7 +17,8 @@ export async function serveImg(c) {
   if (!obj) return c.notFound();
   const h = new Headers({
     'Content-Type': obj.httpMetadata?.contentType || typeOf(key),
-    'Cache-Control': obj.httpMetadata?.cacheControl || 'public, max-age=31536000, immutable',
+    // Social queue media (ig/) can be replaced under the same name, so it is cached for a day unless the upload set its own value.
+    'Cache-Control': obj.httpMetadata?.cacheControl || (key.startsWith('ig/') ? 'public, max-age=86400' : 'public, max-age=31536000, immutable'),
     ETag: obj.httpEtag, 'Accept-Ranges': 'bytes',
   });
   if (c.req.method === 'HEAD') { h.set('Content-Length', String(obj.size)); return new Response(null, { headers: h }); }

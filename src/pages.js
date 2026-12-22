@@ -14,6 +14,7 @@ const reviewsBlock = () => html`
     <p class="rating" aria-label="${SITE.reviewSummary.rating} out of 5">${SITE.reviewSummary.rating.toFixed(1)}</p>
     <p class="stars" aria-hidden="true">★★★★★</p>
     <p class="lede">Rated five stars by ${SITE.reviewSummary.count} buyers on ${SITE.reviewSummary.source}.</p>
+    ${SITE.googleReview ? html`<p class="review-cta"><a href="${SITE.googleReview}" target="_blank" rel="noopener">Bought from us? Leave a Google review</a></p>` : ''}
     ${REVIEWS.length ? html`<div class="quotes">${REVIEWS.slice(0, 3).map((r) => html`<figure><blockquote>“${r.quote}”</blockquote><figcaption>${r.name}${r.place ? ', ' + r.place : ''}</figcaption></figure>`)}</div>` : ''}
   </div>
 </section>`;
@@ -79,7 +80,7 @@ export async function home(c) {
     <h1>Statement plants, chosen like art.</h1>
     <p class="lede">Sculptural plants and indoor trees, each potted in a vessel picked to match. One of a kind, ready to pick up or hand deliver.</p>
     <div class="btns"><a class="btn" href="/shop">Shop the collection</a><a class="btn ghost" href="/contact?kind=custom">Commission a piece</a></div>
-    <p class="hero-proof"><span><b>★★★★★</b> ${SITE.reviewSummary.rating.toFixed(1)} from ${SITE.reviewSummary.count} buyers</span><span>Pickup in North Tustin or hand delivery</span></p>
+    <p class="hero-proof"><span><b>★★★★★</b> ${SITE.reviewSummary.rating.toFixed(1)} from ${SITE.reviewSummary.count} buyers on ${SITE.reviewSummary.source}</span><span>Pickup in North Tustin or hand delivery</span></p>
   </div>
 </section>
 
@@ -99,7 +100,7 @@ ${strip.length > 3 ? html`<section class="marquee" aria-label="The collection">
   <div class="wrap split-inner" data-reveal>
     <div><h2 class="h2">Every piece is a single piece.</h2></div>
     <div class="prose">
-      <p>OC Plants is a small studio in North Tustin offering statement plants for homes, offices and listings across Southern California. We look for plants with real character — a bottle tree's swollen trunk, a ZZ plant's dense, glossy upright stems, a rubber plant's marbled leaves — and pair each one with a handmade or imported vessel.</p>
+      <p>OC Plants is a small studio in North Tustin offering statement plants for homes, offices and listings across Southern California. We look for plants with real character — a bottle tree's swollen trunk, a ZZ plant's dense, glossy upright stems, a rubber plant's marbled leaves — and pair each one with a vessel chosen for it, from handmade ceramic to stone-look and designer planters.</p>
       <p>Because each plant is one of a kind, what you see is exactly what you get. When it's gone, it moves to our <a href="/collected">Collected</a> archive.</p>
     </div>
   </div>
@@ -243,7 +244,7 @@ export async function plant(c) {
                <a class="btn" href="${smsHref(c.env, smsText)}">Text to reserve</a>
                <a class="btn ghost" href="#inquire">Send a message</a>
              </div>
-             <p class="fine">Pickup in North Tustin. Hand delivery available. Zelle or cash.</p>`}
+             <p class="fine">Pickup in North Tustin. Hand delivery available. Zelle or cash. Please look the plant over before paying: sales are final once it goes home (<a href="/returns">returns</a>).</p>`}
     <dl class="specs">${specs.map(([a, b]) => html`<div><dt>${a}</dt><dd>${b}</dd></div>`)}</dl>
     <div class="prose">${raw(md(p.description))}</div>
     ${tags.length ? html`<p class="tag-links">${tagLinks(p)}</p>` : ''}
@@ -329,7 +330,7 @@ export async function post(c) {
   <nav class="crumbs"><a href="/journal">Journal</a></nav>
   <h1 class="h1">${p.title}</h1>
   <p class="byline">By OC Plants, North Tustin, Orange County. ${fmtDate(p.publish_at)}</p>
-  ${p.cover ? html`<img class="article-cover" src="${img(p.cover)}" alt="${p.title}" fetchpriority="high">` : ''}
+  ${p.cover ? html`<img class="article-cover" src="${img(p.cover)}" alt="${p.title}" width="1200" height="800" fetchpriority="high" decoding="async">` : ''}
   <div class="prose">${raw(unlinkFuture(md(p.body), live).replace(/<table>/g, '<div class="table-scroll"><table>').replace(/<\/table>/g, '</table></div>'))}</div>
 </article></div>
 ${ctaBand(c.env, { title: 'Want a plant picked for your space?', text: 'We help new homeowners and designers choose statement plants by room, light and style — then deliver them potted and ready.' })}
@@ -373,7 +374,7 @@ export const custom = (c) => svcPage(c, {
   path: '/custom', kind: 'custom', eyebrow: 'Custom pieces',
   pairings: true,
   title: 'Custom Statement Plants & Planters — Orange County',
-  description: 'Custom-sourced olive trees, fiddle leaf figs, Ficus Audrey, bird of paradise, kentia palms, bottle trees, ponytail palms and bonsai-style ficus, matched to the right pot and delivered in Orange County.',
+  description: 'Custom-sourced olive trees, fiddle leaf figs, Ficus Audrey, kentia palms and bottle trees, matched to the right pot and hand-delivered across Orange County.',
   h1: 'A plant chosen for your room',
   lede: 'Tell us the space, the light and the look you are after. We source a plant with the right scale and character, pair it with a vessel and deliver it ready to place.',
   sections: `## What to send us\n\n- **A photo of the spot** — even a quick phone picture helps us judge scale and light.\n- **Rough dimensions** — ceiling height and the floor or table space you have.\n- **The feeling you want** — sculptural and spare, lush and soft, or somewhere in between.\n- **A budget range** — so we can suggest the right size and vessel.\n\n## What we look for\n\nWe choose plants for silhouette first: a strong trunk, a clean upright form, an interesting branch structure. Then we match a vessel — handmade ceramic, limestone-style stone, terracotta or a modern planter — to your interior.`,
@@ -446,7 +447,7 @@ export function about(c) {
 <section class="page-head wrap"><p class="eyebrow">About</p><h1 class="h1">A small studio for statement plants</h1>
 <p class="lede">OC Plants began with a simple idea: the right plant, in the right vessel, can change how a room feels.</p></section>
 <section class="section"><div class="wrap narrow prose">
-<p>We are based in North Tustin and work across Southern California. Rather than stocking rows of identical plants, we look for individual specimens with presence — strong silhouettes, interesting trunks, unusual foliage — and pot each one in a handmade or imported vessel.</p>
+<p>We are based in North Tustin and work across Southern California. Rather than stocking rows of identical plants, we look for individual specimens with presence — strong silhouettes, interesting trunks, unusual foliage — and pot each one in a vessel chosen for it, from handmade ceramic to stone-look and designer planters.</p>
 <p>Every listing is photographed as-is, so what you see is the exact plant you will take home. Past pieces live on in our <a href="/collected">Collected</a> archive, and we are always happy to find something similar.</p>
 <p>Beyond individual pieces, we design plant installations for homes and offices, stage listings for agents and sellers, and offer ongoing maintenance.</p>
 </div></section>
@@ -472,6 +473,7 @@ export async function contactPage(c) {
 <div class="btns">
   ${k.tel ? html`<a class="btn" href="${smsHref(c.env, 'Hi! I found you on ocplants.com.')}">Text ${k.telDisplay}</a><a class="btn ghost" href="tel:${k.tel}">Call</a>` : ''}
   ${k.email ? html`<a class="btn ghost" href="mailto:${k.email}">Email</a>` : ''}
+  ${SITE.instagram ? html`<a class="btn ghost" href="${SITE.instagram}" target="_blank" rel="noopener">Instagram ${SITE.instagramHandle}</a>` : ''}
 </div></section>
 <section class="section"><div class="wrap narrow">
 ${sent ? html`<div class="notice" role="status">Thank you — your message was sent. We'll be in touch shortly.</div>` : inquiryForm({ kind: c.req.query('kind') || 'purchase', plant: p })}
@@ -496,9 +498,12 @@ ${inquiryForm({ kind: v('kind', 30) || 'purchase', values: { name: v('name'), ph
   }
   const row = { name: v('name', 120), email: v('email', 200), phone: v('phone', 40), city: v('city', 80), kind: v('kind', 30), plant_id: Number(f.plant_id) || null, message: v('message', 4000), source: v('src', 300) };
   await ensureSourceColumn(c.env.DB);
-  const ins = await c.env.DB.prepare('INSERT INTO inquiries (name,email,phone,city,kind,plant_id,message,source) VALUES (?,?,?,?,?,?,?,?)')
-    .bind(row.name, row.email, row.phone, row.city, row.kind, row.plant_id, row.message, row.source || null).run();
+  const spam = spamReason(c, row);
+  const ins = await c.env.DB.prepare('INSERT INTO inquiries (name,email,phone,city,kind,plant_id,message,source,spam,handled) VALUES (?,?,?,?,?,?,?,?,?,?)')
+    .bind(row.name, row.email, row.phone, row.city, row.kind, row.plant_id, row.message, row.source || null, spam, spam ? 1 : 0).run();
   const id = ins.meta.last_row_id;
+  // Filtered messages stay in the Inbox (under Filtered) but send no alert and no Lead event to Google or Meta.
+  if (spam) return c.redirect('/contact?sent=1', 303);
   c.executionCtx.waitUntil(Promise.all([notify(c.env, row), sendMetaLead(c.env, c.req, row, id)]).then(([a, b]) =>
     c.env.DB.prepare('UPDATE inquiries SET notify_status=? WHERE id=?').bind([a, b].filter(Boolean).join(' | ').slice(0, 500), id).run().catch(() => {})));
   return c.redirect('/contact?sent=1&lid=' + id, 303);
@@ -508,7 +513,20 @@ let sourceReady = false;
 async function ensureSourceColumn(db) {
   if (sourceReady) return;
   try { await db.prepare('ALTER TABLE inquiries ADD COLUMN source TEXT').run(); } catch (e) { /* already there */ }
+  try { await db.prepare('ALTER TABLE inquiries ADD COLUMN spam TEXT').run(); } catch (e) { /* already there */ }
   sourceReady = true;
+}
+
+// Why a contact-form message looks like spam or a test (null = a real inquiry).
+const SPAM_WORDS = /search index|\bseo\b|search engine|backlink|guest post|first page|rank(?:ing)? (?:on|higher|#?1)|chatgpt|gemini|visibility|web ?design|website (?:design|traffic|audit)|marketing (?:services|agency)|lead generation|digital marketing|crypto|bitcoin|unsubscribe/i;
+export function spamReason(c, row) {
+  if (/(?:^|;\s*)(?:ocp_admin=|ocp_nt=1)/.test(c.req.header('cookie') || '')) return 'test (sent from your own browser)';
+  const domain = (row.email.split('@')[1] || '').toLowerCase();
+  if (/ocplants/.test(domain) && domain !== 'ocplants.com') return 'look-alike email domain';
+  if (SPAM_WORDS.test(row.message) || SPAM_WORDS.test(row.name)) return 'sales or SEO pitch';
+  if (/https?:\/\/|www\./i.test(row.name)) return 'link in name';
+  if (!row.source) return 'sent without a browser (no page script ran)';
+  return null;
 }
 
 // Returns a short status string (saved on the inquiry) so delivery problems are visible in the admin Inbox.
@@ -540,14 +558,14 @@ export async function notify(env, r) {
 }
 
 // ---------------- Privacy ----------------
-const POLICY_DATE = 'December 17, 2026';
+const POLICY_DATE = 'December 21, 2026';
 
 export function privacy(c) {
   const k = contact(c.env);
   const reach = html`email ${k.email ? html`<a href="mailto:${k.email}">${k.email}</a>` : 'us'}${k.telDisplay ? html` or call or text ${k.tel ? html`<a href="tel:${k.tel}">${k.telDisplay}</a>` : k.telDisplay}` : ''}`;
   return layout(c, {
     title: 'Privacy Policy',
-    description: 'What OC Plants collects on ocplants.com and at purchase, who it is shared with, how Global Privacy Control and Do Not Track are honored, and how to see or delete your information.',
+    description: 'What OC Plants collects on ocplants.com and at purchase, who it is shared with, how privacy signals are honored, and how to see or delete your information.',
     body: html`
 <section class="page-head wrap"><h1 class="h1">Privacy policy</h1><p class="lede">Effective ${POLICY_DATE}.</p></section>
 <section class="section light"><div class="wrap narrow prose">
@@ -572,7 +590,24 @@ export function privacy(c) {
 </ul>
 <p>Google and Meta may collect information about your activity on this site and on other sites over time, and use it to show you ads. Their own privacy policies apply to that information. We do not sell your personal information for money, and we do not share it with anyone other than the services listed here, except where the law requires it.</p>
 
-<h2>Your choices</h2>
+<h2 id="cookies">Cookies and similar technologies</h2>
+<p>A cookie is a small file a site stores in your browser. We use these:</p>
+<ul>
+<li><strong>Needed for the site to work:</strong> <code>ocp_v</code> (remembers that you have visited, so the home page can show a different photo), <code>ocp_cc</code> (remembers that you dismissed the cookie notice), <code>ocp_ads</code> (remembers that you opted out of ad cookies) and, for us only, a sign-in cookie for our admin pages. We also keep the page that first brought you here in your browser's local storage, and send it with any message you write so we know how you found us.</li>
+<li><strong>Analytics:</strong> Google Analytics (<code>_ga</code> cookies) measures visits and which pages are used.</li>
+<li><strong>Advertising:</strong> the Meta Pixel (<code>_fbp</code>, <code>_fbc</code>) and the Google Ads tag (<code>_gcl</code> cookies) measure whether our ads lead to visits and messages, and let Google and Meta show our ads to people who visited.</li>
+</ul>
+<p>You can turn off the advertising cookies at any time under <a href="#choices">Your privacy choices</a>, or block or delete cookies in your browser. The site still works without them.</p>
+
+<h2 id="california">Your California privacy rights</h2>
+<p>We do not sell personal information for money. Under California law, letting Google and Meta use visit data for ads across other sites can count as "sharing" for cross-context behavioral advertising. You have the right to opt out of that sharing, to know what personal information we hold about you, to correct it, to have it deleted, and to limit the use of sensitive personal information (we do not collect any). We will not treat you differently for using these rights. To use them, use the button below or contact us as described under "See, correct or delete your information." An authorized agent can also make a request for you; we may need to confirm your identity first. We do not knowingly sell or share the information of anyone under 16.</p>
+
+<h2 id="choices">Your privacy choices</h2>
+<div class="pc-box" data-privacy-choices>
+  <p class="pc-status" aria-live="polite" data-pc-status>Ad cookies are on in this browser.</p>
+  <p><button type="button" class="btn" data-cc="optout">Opt out of ad cookies and sharing</button> <button type="button" class="btn ghost" data-cc="optin" hidden>Turn ad cookies back on</button></p>
+  <p class="fine">This choice is saved in this browser. If you use another browser or device, or clear your cookies, set it again there. Analytics keeps running with its advertising features off.</p>
+</div>
 <ul>
 <li><strong>Global Privacy Control and Do Not Track.</strong> If your browser sends a <a href="https://globalprivacycontrol.org/">Global Privacy Control</a> or Do Not Track signal, we turn off the Google Ads tag and the Meta Pixel, we do not send your message details to Meta, and Google Analytics runs with its advertising features off.</li>
 <li>You can manage ad personalization in your <a href="https://myadcenter.google.com/">Google ad settings</a> and <a href="https://www.facebook.com/adpreferences">Meta ad preferences</a>, and opt out of Google Analytics with Google's <a href="https://tools.google.com/dlpage/gaoptout">browser add-on</a>.</li>
@@ -596,7 +631,7 @@ export function privacy(c) {
 
 <h2>Contact</h2>
 <p>OC Plants, North Tustin, California. ${reach}.</p>
-<p>See also our <a href="/accessibility">accessibility statement</a>.</p>
+<p>See also our <a href="/terms">terms of use</a>, <a href="/returns">returns and refunds</a> and <a href="/accessibility">accessibility statement</a>.</p>
 </div></section>`,
   });
 }
@@ -626,6 +661,91 @@ export function accessibility(c) {
 <p>Listings we post on Facebook Marketplace, OfferUp and Nextdoor follow those sites' own accessibility. Analytics and ad tools on this site come from Google and Meta.</p>
 <h2>Need help or found a problem?</h2>
 <p>If anything on this site is hard to use, ${reach}. Tell us the page and what happened. We will reply within two business days and can share plant details, photos described in words, or a quote by phone, text or email instead.</p>
+</div></section>`,
+  });
+}
+
+
+// ---------------- Terms of use ----------------
+export function terms(c) {
+  const k = contact(c.env);
+  const reach = html`email ${k.email ? html`<a href="mailto:${k.email}">${k.email}</a>` : 'us'}${k.telDisplay ? html` or call or text ${k.tel ? html`<a href="tel:${k.tel}">${k.telDisplay}</a>` : k.telDisplay}` : ''}`;
+  return layout(c, {
+    title: 'Terms of Use',
+    description: 'The terms for using ocplants.com and buying plants from OC Plants: listings, holds, payment, pickup and delivery, plant care and pet safety, and liability.',
+    body: html`
+<section class="page-head wrap"><h1 class="h1">Terms of use</h1><p class="lede">Effective ${POLICY_DATE}.</p></section>
+<section class="section light"><div class="wrap narrow prose">
+<p>These terms cover your use of ocplants.com and any purchase from OC Plants, a small plant studio in North Tustin, California. By using the site or buying from us, you agree to them. If you don't agree, please don't use the site.</p>
+
+<h2>Listings</h2>
+<ul>
+<li>Each listing is one specific plant, photographed as it is. Heights and pot sizes are measured by hand and are approximate. Colors can look different on different screens.</li>
+<li>Plants are living things and keep changing: a leaf may drop or a new one may open between the photo and your visit.</li>
+<li>We also list plants on other marketplaces, so a plant can sell before the site updates. A listing is not a promise that the plant is still available until we confirm it with you.</li>
+<li>Prices can change before you buy. The price we confirm with you by text or email is the price you pay. Delivery, installation and custom sourcing are optional and quoted separately before you agree to them.</li>
+</ul>
+
+<h2>Holds, payment and handover</h2>
+<ul>
+<li>A plant is held for you only when we confirm the hold in writing (text or email), for the time we agree.</li>
+<li>Payment is by Zelle or cash at pickup or delivery, unless we agree otherwise in writing. We never ask for card or bank details on this site.</li>
+<li>At pickup, you are responsible for having a vehicle that fits the plant safely. We are happy to help you load it, but once it leaves our hands it is in your care.</li>
+<li>Please look the plant over before you pay. See <a href="/returns">returns and refunds</a> for what happens if something is wrong.</li>
+</ul>
+
+<h2>Plant care and safety</h2>
+<ul>
+<li>Our care notes are general guidance from experience, not a guarantee. How a plant does after it goes home depends on its light, watering and environment.</li>
+<li>Some plants we sell, including ZZ plants, dracaenas and ficus (rubber plants), are toxic to cats and dogs if eaten, and some have sap that can irritate skin. Where we know it, each listing says whether a plant is generally considered pet-safe, based on the ASPCA's plant lists. Keep plants away from pets and children who might chew them, and ask your vet or doctor if one is eaten.</li>
+<li>Large plants and stone or ceramic vessels are heavy. Lift with help and place them where they can't tip over.</li>
+</ul>
+
+<h2>Custom pieces, installations, staging and maintenance</h2>
+<p>For these services we send a written quote or proposal. Its scope, price, schedule and any deposit terms apply alongside these terms, and the quote wins if the two differ.</p>
+
+<h2>Content on this site</h2>
+<p>The photos, text and design of ocplants.com belong to OC Plants. Please don't copy or reuse them without permission, except to share a link to a page. Links to other sites, such as Google, Facebook or Instagram, are for convenience; we are not responsible for those sites.</p>
+
+<h2>Our responsibility</h2>
+<p>We work hard to describe every plant accurately. To the extent the law allows, OC Plants is not liable for indirect or consequential losses, and our total responsibility for any purchase is limited to the amount you paid for it. Nothing in these terms limits rights you have under California consumer law that cannot be waived.</p>
+
+<h2>Law and disputes</h2>
+<p>These terms are governed by California law. If there is a problem, please contact us first so we can try to fix it. Any dispute that we can't resolve together will be handled in the courts of Orange County, California.</p>
+
+<h2>Changes</h2>
+<p>We may update these terms and will post the new version here with a new effective date. The terms in place when you bought a plant apply to that purchase.</p>
+
+<h2>Contact</h2>
+<p>OC Plants, North Tustin, California. ${reach}. See also our <a href="/privacy">privacy policy</a>.</p>
+</div></section>`,
+  });
+}
+
+// ---------------- Returns & refunds ----------------
+export function returns(c) {
+  const k = contact(c.env);
+  const reach = html`${k.tel ? html`text or call <a href="tel:${k.tel}">${k.telDisplay}</a>` : ''}${k.tel && k.email ? ' or ' : ''}${k.email ? html`email <a href="mailto:${k.email}">${k.email}</a>` : ''}`;
+  return layout(c, {
+    title: 'Returns & Refunds',
+    description: 'OC Plants returns and refunds: check your plant at pickup or delivery. Sales are final once it goes home, with refunds if we can\'t deliver what we promised.',
+    body: html`
+<section class="page-head wrap"><h1 class="h1">Returns &amp; refunds</h1><p class="lede">Effective ${POLICY_DATE}.</p></section>
+<section class="section light"><div class="wrap narrow prose">
+<p>Every plant we sell is one of a kind and photographed as it is, and you see it in person before you pay. That shapes how returns work.</p>
+<h2>Check the plant before you pay</h2>
+<p>At pickup or delivery, take a moment to look the plant and its vessel over. If anything doesn't match the listing, such as damage, pests or a cracked pot, tell us before you pay and we will fix it, offer a similar plant, or you can simply walk away and owe nothing.</p>
+<h2>After the plant goes home</h2>
+<p>Sales are final once you have paid and taken the plant home. Living plants respond to their new light, watering and environment, which we can't control, so we can't accept returns for changes after that. We are always glad to help with care questions: send us a photo any time.</p>
+<h2>Refunds</h2>
+<ul>
+<li>If you paid in advance, for example for a hold, a delivery or a custom piece, and we can't deliver what we agreed, we refund what you paid in full.</li>
+<li>Refunds go back the way you paid (Zelle or cash), usually within 5 business days.</li>
+<li>Delivery fees are refunded if we cancel a delivery. Once a delivery has been made, the fee is not refundable.</li>
+<li>Custom pieces, installations and maintenance follow the terms in your written quote.</li>
+</ul>
+<h2>Questions</h2>
+<p>${reach}. See also our <a href="/terms">terms of use</a>.</p>
 </div></section>`,
   });
 }

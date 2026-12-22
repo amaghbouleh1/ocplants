@@ -3,7 +3,7 @@ import { html } from 'hono/html';
 import admin from './admin.js';
 import * as P from './pages.js';
 import { layout, contact } from './layout.js';
-import { TAGS } from './config.js';
+import { TAGS, SITE } from './config.js';
 import { livePosts } from './lib.js';
 import { registerAgentRoutes, wantsMarkdown, htmlToMarkdown, LINK_HEADER, CONTENT_SIGNAL } from './agents.js';
 import * as G from './guides.js';
@@ -64,6 +64,12 @@ app.use('*', async (c, next) => {
   }
   try { await importPlantsOnce(c.env.DB); } catch (e) { plantsChecked = false; console.error('plant import failed', e); }
   await next();
+  // ?notrack=1 marks this browser as yours (no analytics, ads pixels or view counts); ?notrack=0 undoes it.
+  const nt = c.req.query('notrack');
+  if (c.req.method === 'GET' && (nt === '1' || nt === '0')) {
+    c.res = new Response(c.res.body, c.res);
+    c.res.headers.append('Set-Cookie', nt === '1' ? 'ocp_nt=1; Path=/; Max-Age=31536000; SameSite=Lax; Secure' : 'ocp_nt=; Path=/; Max-Age=0; SameSite=Lax; Secure');
+  }
   const isAdmin = c.req.path.startsWith('/admin');
   const ct = c.res.headers.get('Content-Type') || '';
   if (c.req.method === 'GET' && !isAdmin && ct.includes('text/html')) {
@@ -75,7 +81,6 @@ app.use('*', async (c, next) => {
     c.res.headers.set('Vary', 'Accept');
     c.res.headers.set('Link', LINK_HEADER);
   }
-  if (c.req.method === 'GET' && !isAdmin && !wantsMarkdown(c.req.header('accept'))) countView(c);
   if (c.req.method === 'GET' && !isAdmin) {
     c.res.headers.set('Content-Signal', CONTENT_SIGNAL);
     if (!c.res.headers.get('Cache-Control')) c.res.headers.set('Cache-Control', 'public, max-age=60');
@@ -84,6 +89,7 @@ app.use('*', async (c, next) => {
   c.res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 });
 
+app.post('/t/v', countView); // page-view beacon from /js/track.js
 app.route('/admin', admin);
 registerAgentRoutes(app);
 
@@ -104,6 +110,8 @@ app.get('/about', P.about);
 app.get('/contact', P.contactPage);
 app.get('/privacy', P.privacy);
 app.get('/accessibility', P.accessibility);
+app.get('/terms', P.terms);
+app.get('/returns', P.returns);
 
 // Product feed for Meta (and Google Merchant Center): lets ads show the exact plant someone viewed.
 // Item ids match the ids the Pixel sends ("OCP-<id>").
@@ -160,6 +168,8 @@ app.get('/llms.txt', async (c) => {
 - Payment: Zelle or cash at pickup or delivery
 - Contact: ${k.telDisplay} (call or text)${k.email ? ', ' + k.email : ''}, ${k.url}/contact
 - Rating: 5.0 from 21 Facebook Marketplace reviews
+- Instagram: ${SITE.instagram} (${SITE.instagramHandle})
+- Google Business Profile: ${SITE.googleMaps} (reviews: ${SITE.googleReview})
 
 ## Services
 - [Shop statement plants](${k.url}/shop): one-of-a-kind sculptural plants with prices
@@ -188,7 +198,7 @@ app.get('/sitemap.xml', async (c) => {
   const base = contact(c.env).url;
   const { results: plants } = await c.env.DB.prepare(`SELECT slug, name, botanical, photos, updated_at FROM plants WHERE status!='hidden'`).all();
   const posts = await livePosts(c.env.DB, 1000);
-  const statics = ['/', '/shop', '/collected', '/custom', '/installations', '/staging', '/maintenance', '/delivery', '/about', '/contact', '/privacy', '/accessibility', '/journal', ...TAGS.map((t) => '/shop/' + t.slug), ...G.GUIDE_PATHS];
+  const statics = ['/', '/shop', '/collected', '/custom', '/installations', '/staging', '/maintenance', '/delivery', '/about', '/contact', '/privacy', '/terms', '/returns', '/accessibility', '/journal', ...TAGS.map((t) => '/shop/' + t.slug), ...G.GUIDE_PATHS];
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const imgUrl = (k) => base + (k.startsWith('photos/') ? '/' + k : '/img/' + k);
   const images = (p) => { let ph = []; try { ph = JSON.parse(p.photos || '[]'); } catch (e) {}

@@ -5,6 +5,7 @@ import { contact } from './layout.js';
 import { careFor } from './care.js';
 import { img, photosOf, today, botanicalHtml, plantCost } from './lib.js';
 import { pingIndexNow } from './indexnow.js';
+import { SITE } from './config.js';
 
 const PAYMENT_METHODS = ['Zelle', 'Cash', 'Venmo', 'Apple Pay', 'Card', 'Check', 'Other'];
 const DEFAULT_THANKS = 'Thank you for giving one of our plants a home.';
@@ -30,7 +31,7 @@ export async function getSettings(db) {
   await ensureTables(db);
   const { results } = await db.prepare(`SELECT key, value FROM settings WHERE key LIKE 'receipt_%'`).all();
   const s = Object.fromEntries(results.map((r) => [r.key.replace('receipt_', ''), r.value]));
-  return { review_url: s.review_url || '', tax_rate: s.tax_rate || '0', thanks: s.thanks || DEFAULT_THANKS, signature: s.signature || 'Arash, OC Plants' };
+  return { review_url: s.review_url || SITE.googleReview || '', tax_rate: s.tax_rate || '0', thanks: s.thanks || DEFAULT_THANKS, signature: s.signature || 'Arash, OC Plants' };
 }
 
 const n = (v) => (v === '' || v == null || isNaN(+v) ? 0 : +v);
@@ -118,7 +119,7 @@ export async function publicReceipt(c) {
   return c.html(html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>${label} ${receiptNo(r)} · OC Plants</title>
-<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/css/receipt.css?v=2">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/css/receipt.css?v=3">
 </head><body>
 <main class="rc">
   <header class="rc-top">
@@ -166,7 +167,7 @@ export async function publicReceipt(c) {
 
   <footer class="rc-foot">
     <p>Questions about your plant? Text a photo anytime.</p>
-    <p>${k.telDisplay ? html`<a href="sms:${k.tel}">${k.telDisplay}</a> · ` : ''}${k.email ? html`<a href="mailto:${k.email}">${k.email}</a> · ` : ''}<a href="/">ocplants.com</a></p>
+    <p>${k.telDisplay ? html`<a href="sms:${k.tel}">${k.telDisplay}</a> · ` : ''}${k.email ? html`<a href="mailto:${k.email}">${k.email}</a> · ` : ''}<a href="/">ocplants.com</a>${SITE.instagram ? html` · <a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram ${SITE.instagramHandle}</a>` : ''}</p>
     <button class="rc-print" onclick="window.print()">Print or save as PDF</button>
   </footer>
 </main>

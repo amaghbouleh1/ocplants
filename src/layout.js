@@ -1,4 +1,5 @@
 import { trackingHead } from './tracking.js';
+import { ownVisit } from './insights.js';
 import { html, raw } from 'hono/html';
 import { SITE, SERVICE_AREAS } from './config.js';
 
@@ -25,10 +26,9 @@ export function businessSchema(env) {
     priceRange: '$$',
     address: { '@type': 'PostalAddress', addressLocality: SITE.locality, addressRegion: SITE.region, addressCountry: 'US' },
     areaServed: Object.values(SERVICE_AREAS).flat().map((c) => ({ '@type': 'City', name: c + ', CA' })),
-    aggregateRating: SITE.reviewSummary.count
-      ? { '@type': 'AggregateRating', ratingValue: SITE.reviewSummary.rating, reviewCount: SITE.reviewSummary.count }
-      : undefined,
-    sameAs: [SITE.instagram, SITE.facebook].filter(Boolean),
+    sameAs: [SITE.instagram, SITE.facebook, SITE.googleMaps, SITE.nextdoor].filter(Boolean),
+    // Same hours as the Google, Bing, Yelp and Nextdoor listings (inquiries any time; pickup by appointment).
+    openingHoursSpecification: [{ '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59' }],
     logo: k.url + '/logo.png',
     slogan: SITE.tagline,
     paymentAccepted: 'Cash, Zelle',
@@ -53,7 +53,7 @@ const wordmark = (cls = '') => html`<a class="wordmark ${cls}" href="/"><span cl
 const fronds = raw('<div class="fronds" aria-hidden="true"><i></i><i></i></div>');
 export { fronds };
 
-const ASSET_V = 15;
+const ASSET_V = 19;
 // Footer links to the "where to buy" plant pages and city pages (kept here to avoid a circular import).
 const SPECIES_NAV = [['/orange-county/queensland-bottle-tree', 'Queensland bottle trees'], ['/orange-county/zz-plant', 'ZZ plants'], ['/orange-county/dracaena-marginata', 'Dracaena'], ['/orange-county/ponytail-palm', 'Ponytail palms'], ['/orange-county/money-tree', 'Money trees'], ['/orange-county/rubber-plant', 'Rubber plants'], ['/orange-county/agave', 'Agaves']];
 const CITY_NAV = [['/areas/newport-beach', 'Newport Beach'], ['/areas/laguna-beach', 'Laguna Beach'], ['/areas/irvine', 'Irvine'], ['/areas/tustin', 'Tustin'], ['/areas/orange', 'Orange'], ['/areas/costa-mesa', 'Costa Mesa'], ['/areas/huntington-beach', 'Huntington Beach'], ['/areas/yorba-linda', 'Yorba Linda'], ['/areas/dana-point', 'Dana Point'], ['/areas/san-clemente', 'San Clemente'], ['/areas/mission-viejo', 'Mission Viejo']];
@@ -62,6 +62,7 @@ const CITY_NAMES = CITY_NAV.map((x) => x[1]);
 export function layout(c, { title, description, path = c.req.path, image, schema = [], body, noindex = false, track = null }) {
   const env = c.env;
   const k = contact(env);
+  const own = ownVisit(c), cookies = c.req.header('cookie') || '';
   const canonical = k.url + path;
   const ogImage = image ? (image.startsWith('http') ? image : k.url + image) : k.url + '/og.jpg';
   // Add the brand only when it fits: Google shows about 60 characters of a title.
@@ -96,7 +97,7 @@ ${noindex ? raw('<meta name="robots" content="noindex">') : ''}
 <link rel="preload" href="/fonts/manrope-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v=${ASSET_V}">
 <script>document.documentElement.classList.add('js')</script>
-${trackingHead(env, track)}
+${trackingHead(env, track, own)}
 <script type="application/ld+json">${raw(JSON.stringify(ld.length === 1 ? ld[0] : ld).replace(/</g, '\\u003c'))}</script>
 </head>
 <body>
@@ -123,7 +124,7 @@ ${trackingHead(env, track)}
     <div class="footer-brand">
       ${wordmark('big')}
       <p class="footer-note">Statement plants, indoor trees and custom installations. Pickup in ${SITE.locality}; hand delivery across Southern California.</p>
-      <p class="footer-contact">${k.tel ? html`<a href="tel:${k.tel}">${k.telDisplay}</a>` : ''}${k.email ? html`<a href="mailto:${k.email}">${k.email}</a>` : ''}</p>
+      <p class="footer-contact">${k.tel ? html`<a href="tel:${k.tel}">${k.telDisplay}</a>` : ''}${k.email ? html`<a href="mailto:${k.email}">${k.email}</a>` : ''}${SITE.instagram ? html`<a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram ${SITE.instagramHandle}<span class="sr-only"> (opens in a new tab)</span></a>` : ''}${SITE.googleReview ? html`<a href="${SITE.googleReview}" target="_blank" rel="noopener">Review us on Google<span class="sr-only"> (opens in a new tab)</span></a>` : ''}</p>
     </div>
     <div class="footer-grid">
       <div>
@@ -145,10 +146,15 @@ ${trackingHead(env, track)}
     </div>
     <div class="footer-areas">
       <p><strong>Serving</strong> ${raw(CITY_NAV.map(([h, l]) => `<a href="${h}">${l}</a>`).join(', '))}, and ${Object.values(SERVICE_AREAS).flat().filter((x) => !CITY_NAMES.includes(x)).join(', ')}</p>
-      <p>© ${new Date().getFullYear()} ${SITE.name}, ocplants.com. <a href="/privacy">Privacy</a> · <a href="/accessibility">Accessibility</a></p>
+      <p>${SITE.name} · ${SITE.locality}, ${SITE.region} 92705 · Pickup by appointment${k.tel ? html` · <a href="tel:${k.tel}">${k.telDisplay}</a>` : ''}</p>
+      <p>© ${new Date().getFullYear()} ${SITE.name}. Photos and text © ${SITE.name}. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/returns">Returns</a> · <a href="/accessibility">Accessibility</a> · <a href="/privacy#choices">Your privacy choices</a></p>
     </div>
   </div>
 </footer>
+${!own && !/(?:^|;\s*)ocp_cc=1/.test(cookies) ? html`<section class="cc" aria-label="Cookie notice" data-cc-banner>
+  <p>We use cookies for analytics and to measure our ads. <a href="/privacy#cookies">Learn more</a></p>
+  <div><button type="button" class="btn sm" data-cc="ok">OK</button><button type="button" class="btn ghost sm" data-cc="optout">Opt out of ad cookies</button></div>
+</section>` : ''}
 <script src="/js/site.js?v=${ASSET_V}" defer></script>
 <script src="/js/track.js?v=${ASSET_V}" defer></script>
 </body>
