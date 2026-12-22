@@ -140,12 +140,25 @@ app.get('/areas', G.cityHub);
 app.get('/areas/:city', G.cityPage);
 app.post('/contact', P.submitContact);
 
-// Photos from R2
+// Photos and videos from R2. Byte ranges and Content-Length are sent so Instagram, Facebook and Safari can fetch Reels videos.
 app.get('/img/:folder/:file', async (c) => {
   const key = `${c.req.param('folder')}/${c.req.param('file')}`;
-  const obj = await c.env.PHOTOS.get(key);
+  const range = c.req.header('range');
+  const obj = await c.env.PHOTOS.get(key, range ? { range: c.req.raw.headers } : undefined);
   if (!obj) return c.notFound();
-  return new Response(obj.body, { headers: { 'Content-Type': obj.httpMetadata?.contentType || 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', ETag: obj.httpEtag } });
+  const h = new Headers({
+    'Content-Type': obj.httpMetadata?.contentType || 'image/jpeg',
+    // Social queue media (ig/) can be replaced under the same name, so it is cached for a day; plant photos never change.
+    'Cache-Control': key.startsWith('ig/') ? 'public, max-age=86400' : 'public, max-age=31536000, immutable',
+    ETag: obj.httpEtag, 'Accept-Ranges': 'bytes',
+  });
+  if (range && obj.range) {
+    const off = obj.range.offset ?? obj.size - obj.range.suffix, len = obj.range.length ?? obj.size - off;
+    h.set('Content-Range', `bytes ${off}-${off + len - 1}/${obj.size}`); h.set('Content-Length', String(len));
+    return new Response(obj.body, { status: 206, headers: h });
+  }
+  h.set('Content-Length', String(obj.size));
+  return new Response(obj.body, { headers: h });
 });
 
 app.get(`/${INDEXNOW_KEY}.txt`, (c) => c.text(INDEXNOW_KEY));
