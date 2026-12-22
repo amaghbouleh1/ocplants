@@ -78,8 +78,9 @@ export const inquiryForm = ({ kind = 'purchase', plant = null, heading = 'Send a
   </div>
   <p class="form-err" role="alert" hidden></p>
   <label>Message <span class="req" aria-hidden="true">*</span><textarea name="message" rows="4" required aria-required="true">${values.message ? values.message : plant ? `I'm interested in the ${plant.name}${plant.status === 'sold' ? ' (or something similar)' : ''}.` : ''}</textarea></label>
-  <button class="btn" type="submit">Send</button>
-  <p class="fine">We reply by text or email, usually the same day. See our <a href="/privacy">privacy policy</a>.</p>
+  <p class="fine" id="form-consent">By sending this form, you agree that OC Plants may reply by phone, text or email about your request. Message and data rates may apply. We don't add you to a mailing list. See our <a href="/privacy">privacy policy</a>.</p>
+  <button class="btn" type="submit" aria-describedby="form-consent">Send message</button>
+  <p class="fine">We usually reply the same day.</p>
 </form>`;
 
 export const breadcrumbs = (k, items) => ({

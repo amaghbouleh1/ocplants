@@ -25,6 +25,37 @@
     items.forEach(function (el) { el.classList.add('in'); });
   }
 
+
+  // Cookie notice and "Your privacy choices": OK hides the notice; opting out turns off the Google Ads
+  // tag and Meta Pixel on this browser (same as a Global Privacy Control signal) and tells them now.
+  var setC = function (n, v, age) { d.cookie = n + '=' + v + '; Path=/; Max-Age=' + age + '; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); };
+  var optedOut = function () { return /(?:^|;\s*)ocp_ads=0/.test(d.cookie); };
+  var showStatus = function () {
+    var st = d.querySelector('[data-pc-status]'); if (!st) return;
+    var out = optedOut();
+    st.textContent = out ? 'You have opted out of ad cookies and sharing in this browser.' : (navigator.globalPrivacyControl === true ? 'Your browser sends Global Privacy Control, so ad cookies are already off.' : 'Ad cookies are on in this browser.');
+    d.querySelectorAll('[data-cc="optout"]').forEach(function (b) { if (b.closest('[data-privacy-choices]')) b.hidden = out; });
+    d.querySelectorAll('[data-cc="optin"]').forEach(function (b) { b.hidden = !out; });
+  };
+  d.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-cc]'); if (!b) return;
+    var act = b.getAttribute('data-cc'), year = 31536000;
+    if (act === 'optout') {
+      setC('ocp_ads', '0', year); setC('ocp_cc', '1', year);
+      try { if (window.gtag) window.gtag('consent', 'update', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }); } catch (x) {}
+      try { if (window.fbq) window.fbq('consent', 'revoke'); } catch (x) {}
+      ['_fbp', '_fbc', '_gcl_au', '_gcl_aw'].forEach(function (n) { setC(n, '', 0); d.cookie = n + '=; Path=/; Max-Age=0; Domain=.' + location.hostname.replace(/^www\./, ''); });
+    } else if (act === 'optin') {
+      setC('ocp_ads', '', 0); setC('ocp_cc', '1', year);
+    } else {
+      setC('ocp_cc', '1', year);
+    }
+    var bn = d.querySelector('[data-cc-banner]'); if (bn) bn.remove();
+    showStatus();
+    if (act === 'optin') location.reload();
+  });
+  showStatus();
+
   // Gallery speed: keep a steady pace whatever the number of photos.
 
   // Tap a photo on the plant page to view it full screen (desktop). Esc, the close button or a click closes it.

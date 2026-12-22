@@ -109,6 +109,8 @@ app.get('/about', P.about);
 app.get('/contact', P.contactPage);
 app.get('/privacy', P.privacy);
 app.get('/accessibility', P.accessibility);
+app.get('/terms', P.terms);
+app.get('/returns', P.returns);
 
 // Product feed for Meta (and Google Merchant Center): lets ads show the exact plant someone viewed.
 // Item ids match the ids the Pixel sends ("OCP-<id>").
@@ -199,7 +201,7 @@ app.get('/sitemap.xml', async (c) => {
   const base = contact(c.env).url;
   const { results: plants } = await c.env.DB.prepare(`SELECT slug, name, botanical, photos, updated_at FROM plants WHERE status!='hidden'`).all();
   const posts = await livePosts(c.env.DB, 1000);
-  const statics = ['/', '/shop', '/collected', '/custom', '/installations', '/staging', '/maintenance', '/delivery', '/about', '/contact', '/privacy', '/accessibility', '/journal', ...TAGS.map((t) => '/shop/' + t.slug), ...G.GUIDE_PATHS];
+  const statics = ['/', '/shop', '/collected', '/custom', '/installations', '/staging', '/maintenance', '/delivery', '/about', '/contact', '/privacy', '/terms', '/returns', '/accessibility', '/journal', ...TAGS.map((t) => '/shop/' + t.slug), ...G.GUIDE_PATHS];
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const imgUrl = (k) => base + (k.startsWith('photos/') ? '/' + k : '/img/' + k);
   const images = (p) => { let ph = []; try { ph = JSON.parse(p.photos || '[]'); } catch (e) {}
