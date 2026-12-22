@@ -54,11 +54,9 @@ export async function home(c) {
   const liveSet = new Set(live.map((r) => r.slug));
   const heroPool = (SITE.heroImages || []).filter((h) => liveSet.has((h.href || '').replace('/plants/', '')));
   const heroList = heroPool.length ? heroPool : SITE.heroImages || [];
-  // First visit (no ocp_v cookie): the image marked first: true. Returning visits: random.
-  const firstVisit = !/(?:^|;\s*)ocp_v=/.test(c.req.header('cookie') || '');
+  // The image marked first: true opens every visit while its plant is available; otherwise one at random.
   const firstHero = heroList.find((h) => h.first);
-  const heroPick = firstVisit && firstHero ? firstHero : heroList.length ? heroList[Math.floor(Math.random() * heroList.length)] : null;
-  if (firstVisit) c.header('Set-Cookie', 'ocp_v=1; Path=/; Max-Age=31536000; SameSite=Lax; Secure');
+  const heroPick = firstHero || (heroList.length ? heroList[Math.floor(Math.random() * heroList.length)] : null);
   const k = contact(c.env);
   // Gallery strip: alternate available and collected pieces so the strip always feels full.
   const strip = [];
@@ -73,7 +71,7 @@ export async function home(c) {
 <section class="hero">
   ${fronds}
   <div class="hero-media">${heroPick
-    ? html`<a href="${heroPick.href || '/shop'}"><img src="${heroBase(heroPick)}.jpg" srcset="${heroBase(heroPick)}-sm.jpg ${heroPick.r2 ? 600 : 900}w, ${heroBase(heroPick)}.jpg ${heroPick.r2 ? 1200 : 1600}w" sizes="(min-width: 960px) 46vw, 100vw" alt="${heroPick.alt}" fetchpriority="high" width="1600" height="1937"></a>`
+    ? html`<a href="${heroPick.href || '/shop'}"><picture>${heroPick.tall ? html`<source media="(max-width: 959px)" srcset="/img/interiors/${heroPick.tall}-sm.jpg 600w, /img/interiors/${heroPick.tall}.jpg 1200w" sizes="100vw">` : ''}<img ${heroPick.tall ? html`class="top" ` : ''}src="${heroBase(heroPick)}.jpg" srcset="${heroBase(heroPick)}-sm.jpg ${heroPick.r2 ? 600 : 900}w, ${heroBase(heroPick)}.jpg ${heroPick.r2 ? 1200 : 1600}w" sizes="(min-width: 960px) 46vw, 100vw" alt="${heroPick.alt}" fetchpriority="high" width="1600" height="1937"></picture></a>`
     : hero ? html`<img src="${img(photosOf(hero)[0])}" alt="${hero.name}" fetchpriority="high">` : ''}</div>
   <div class="hero-copy wrap">
     <p class="eyebrow">Orange County, California</p>
@@ -593,7 +591,7 @@ export function privacy(c) {
 <h2 id="cookies">Cookies and similar technologies</h2>
 <p>A cookie is a small file a site stores in your browser. We use these:</p>
 <ul>
-<li><strong>Needed for the site to work:</strong> <code>ocp_v</code> (remembers that you have visited, so the home page can show a different photo), <code>ocp_cc</code> (remembers that you dismissed the cookie notice), <code>ocp_ads</code> (remembers that you opted out of ad cookies) and, for us only, a sign-in cookie for our admin pages. We also keep the page that first brought you here in your browser's local storage, and send it with any message you write so we know how you found us.</li>
+<li><strong>Needed for the site to work:</strong> <code>ocp_cc</code> (remembers that you dismissed the cookie notice), <code>ocp_ads</code> (remembers that you opted out of ad cookies) and, for us only, a sign-in cookie for our admin pages. We also keep the page that first brought you here in your browser's local storage, and send it with any message you write so we know how you found us.</li>
 <li><strong>Analytics:</strong> Google Analytics (<code>_ga</code> cookies) measures visits and which pages are used.</li>
 <li><strong>Advertising:</strong> the Meta Pixel (<code>_fbp</code>, <code>_fbc</code>) and the Google Ads tag (<code>_gcl</code> cookies) measure whether our ads lead to visits and messages, and let Google and Meta show our ads to people who visited.</li>
 </ul>
