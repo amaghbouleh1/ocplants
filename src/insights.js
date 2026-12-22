@@ -36,6 +36,8 @@ export async function ensureInsights(db) {
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_metrics_src ON metrics(source, metric, day)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS entities (source TEXT NOT NULL, id TEXT NOT NULL, name TEXT, plant_slug TEXT, url TEXT, extra TEXT, updated_at TEXT DEFAULT (datetime('now')), PRIMARY KEY (source, id))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS page_views (day TEXT NOT NULL, path TEXT NOT NULL, views INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, path))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS market_listings (platform TEXT NOT NULL, title TEXT NOT NULL, plant_id INTEGER, price REAL, status TEXT, listed_on TEXT, clicks INTEGER, captured TEXT, PRIMARY KEY (platform, title))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS market_chats (platform TEXT NOT NULL, title TEXT NOT NULL, plant_id INTEGER, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (platform, title, day))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS sync_log (source TEXT PRIMARY KEY, ok INTEGER, message TEXT, rows INTEGER, at TEXT)`),
   ]);
   try { await db.prepare('ALTER TABLE social_posts ADD COLUMN plant_id INTEGER').run(); } catch (e) { /* already there */ }
@@ -353,7 +355,7 @@ function bars(title, days, values, fmt = n0) {
 
 async function sums(db, from, to) {
   const q = (sql, ...b) => db.prepare(sql).bind(...b);
-  const [pv, inq, ads, ig, igF, gsc, ga, fb] = await db.batch([
+  const [pv, inq, ads, ig, igF, gsc, ga, fb, mk] = await db.batch([
     q(`SELECT COALESCE(SUM(views),0) v FROM page_views WHERE day>=? AND day<=?`, from, to),
     q(`SELECT COUNT(*) v FROM inquiries WHERE spam IS NULL AND date(created_at,'-8 hours')>=? AND date(created_at,'-8 hours')<=?`, from, to),
     q(`SELECT metric, SUM(value) v FROM metrics WHERE source='meta_ads' AND day>=? AND day<=? GROUP BY metric`, from, to),
@@ -362,14 +364,15 @@ async function sums(db, from, to) {
     q(`SELECT metric, SUM(value) v FROM metrics WHERE source='gsc' AND entity='site' AND day>=? AND day<=? GROUP BY metric`, from, to),
     q(`SELECT metric, SUM(value) v FROM metrics WHERE source='ga4' AND entity='site' AND day>=? AND day<=? GROUP BY metric`, from, to),
     q(`SELECT metric, SUM(value) v FROM metrics WHERE source='facebook' AND day>=? AND day<=? GROUP BY metric`, from, to),
+    q(`SELECT platform metric, SUM(n) v FROM market_chats WHERE day>=? AND day<=? GROUP BY platform`, from, to),
   ]);
   const m = (r) => Object.fromEntries((r.results || []).map((x) => [x.metric, x.v || 0]));
-  return { views: pv.results[0].v, inquiries: inq.results[0].v, ads: m(ads), ig: m(ig), followers: igF.results[0] ? igF.results[0].v : null, gsc: m(gsc), ga: m(ga), fb: m(fb) };
+  return { views: pv.results[0].v, inquiries: inq.results[0].v, ads: m(ads), ig: m(ig), followers: igF.results[0] ? igF.results[0].v : null, gsc: m(gsc), ga: m(ga), fb: m(fb), mk: m(mk) };
 }
 
 async function plantBoard(db, from, to, period) {
   const q = (sql, ...b) => db.prepare(sql).bind(...b);
-  const [pl, pv, inq, ads, ig, gsc, ga, xp] = await db.batch([
+  const [pl, pv, inq, ads, ig, gsc, ga, xp, mkc, mkl] = await db.batch([
     q(`SELECT id, slug, name, price, status, photos, created_at, sold_at FROM plants WHERE status='available' OR (status='sold' AND sold_at>=?)`, addDays(to, -period)),
     q(`SELECT path, SUM(views) v FROM page_views WHERE path LIKE '/plants/%' AND day>=? AND day<=? GROUP BY path`, from, to),
     q(`SELECT plant_id, COUNT(*) v FROM inquiries WHERE spam IS NULL AND plant_id IS NOT NULL AND date(created_at,'-8 hours')>=? AND date(created_at,'-8 hours')<=? GROUP BY plant_id`, from, to),
@@ -380,10 +383,13 @@ async function plantBoard(db, from, to, period) {
     q(`SELECT entity, metric, SUM(value) v FROM metrics WHERE source='gsc' AND entity LIKE 'page:/plants/%' AND day>=? AND day<=? GROUP BY entity, metric`, from, to),
     q(`SELECT entity, SUM(value) v FROM metrics WHERE source='ga4' AND metric='views' AND entity LIKE 'page:/plants/%' AND day>=? AND day<=? GROUP BY entity`, from, to),
     q(`SELECT plant_id, COUNT(*) v FROM crossposts WHERE status='posted' GROUP BY plant_id`),
+    q(`SELECT plant_id, SUM(n) v FROM market_chats WHERE plant_id IS NOT NULL AND day>=? AND day<=? GROUP BY plant_id`, from, to),
+    q(`SELECT plant_id, SUM(clicks) v FROM market_listings WHERE plant_id IS NOT NULL GROUP BY plant_id`),
   ]);
   const by = (rows, key) => { const o = {}; for (const r of rows.results || []) { const k = key(r); (o[k] = o[k] || {})[r.metric || 'v'] = r.v; } return o; };
   const PV = by(pv, (r) => r.path.slice(8)), INQ = by(inq, (r) => r.plant_id), ADS = by(ads, (r) => r.slug), IG = by(ig, (r) => r.slug);
   const GSC = by(gsc, (r) => r.entity.slice(13)), GA = by(ga, (r) => r.entity.slice(13)), XP = by(xp, (r) => r.plant_id);
+  const MKC = by(mkc, (r) => r.plant_id), MKL = by(mkl, (r) => r.plant_id);
   const now = Date.parse(to + 'T23:59:59Z');
   const list = (pl.results || []).map((p) => {
     const a = ADS[p.slug] || {}, g = IG[p.slug] || {}, s = GSC[p.slug] || {};
@@ -392,16 +398,18 @@ async function plantBoard(db, from, to, period) {
       adSpend: a.spend || 0, adClicks: a.link_clicks || 0, adImpr: a.impressions || 0, adLeads: a.leads || 0,
       igReach: g.reach || 0, igSaves: g.saved || 0, igShares: g.shares || 0, igInter: g.total_interactions || ((g.likes || 0) + (g.comments || 0)),
       scClicks: s.clicks || 0, scImpr: s.impressions || 0, markets: (XP[p.id] || {}).v || 0,
+      mkChats: (MKC[p.id] || {}).v || 0, mkClicks: (MKL[p.id] || {}).v || 0,
       daysListed: Math.max(0, Math.round(((p.status === 'sold' && p.sold_at ? Date.parse(p.sold_at) : now) - Date.parse((p.created_at || '').replace(' ', 'T') + 'Z')) / DAY)),
     };
     // Interest: on-site attention first, weighted by how strong each signal is.
-    r.score = Math.round(r.views + 3 * r.scClicks + 2 * (r.igSaves + r.igShares) + 0.1 * r.igReach + 0.5 * r.adClicks + 15 * r.inquiries);
+    r.score = Math.round(r.views + 3 * r.scClicks + 2 * (r.igSaves + r.igShares) + 0.1 * r.igReach + 0.5 * r.adClicks + 15 * r.inquiries + 15 * r.mkChats + 0.2 * r.mkClicks);
     return r;
   });
   return list;
 }
 
-const SORTS = [['score', 'Interest'], ['views', 'Site views'], ['inquiries', 'Inquiries'], ['adClicks', 'Ad clicks'], ['igReach', 'Instagram'], ['scClicks', 'Search'], ['daysListed', 'Days listed']];
+const mkTot = (s) => Object.values(s.mk || {}).reduce((a, b) => a + (b || 0), 0);
+const SORTS = [['score', 'Interest'], ['mkChats', 'Marketplace chats'], ['mkClicks', 'Marketplace clicks'], ['views', 'Site views'], ['inquiries', 'Inquiries'], ['adClicks', 'Ad clicks'], ['igReach', 'Instagram'], ['scClicks', 'Search'], ['daysListed', 'Days listed']];
 
 export function registerInsights(admin, shell) {
   admin.get('/insights', async (c) => {
@@ -413,7 +421,7 @@ export function registerInsights(admin, shell) {
     const [cur, prev, board, logs] = await Promise.all([sums(db, from, to), sums(db, pfrom, pto), plantBoard(db, from, to, period), db.prepare('SELECT * FROM sync_log').all()]);
     const days = []; for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
     const q = (sql, ...b) => db.prepare(sql).bind(...b);
-    const [dPv, dAd, dIg, dSc, adRows, igRows, qRows, pRows, chRows, topPages] = await db.batch([
+    const [dPv, dAd, dIg, dSc, adRows, igRows, qRows, pRows, chRows, topPages, dMk, mkRows, mkMeta] = await db.batch([
       q(`SELECT day, SUM(views) v FROM page_views WHERE day>=? AND day<=? GROUP BY day`, from, to),
       q(`SELECT day, SUM(value) v FROM metrics WHERE source='meta_ads' AND metric='link_clicks' AND day>=? AND day<=? GROUP BY day`, from, to),
       q(`SELECT day, value v FROM metrics WHERE source='instagram' AND entity='account' AND metric='reach' AND day>=? AND day<=?`, from, to),
@@ -432,6 +440,14 @@ export function registerInsights(admin, shell) {
       q(`SELECT substr(entity,9) channel, SUM(CASE WHEN metric='sessions' THEN value END) sessions, SUM(CASE WHEN metric='key_events' THEN value END) ke
          FROM metrics WHERE source='ga4' AND entity LIKE 'channel:%' AND day>=? AND day<=? GROUP BY entity ORDER BY sessions DESC`, from, to),
       q(`SELECT path, SUM(views) v FROM page_views WHERE day>=? AND day<=? GROUP BY path ORDER BY v DESC LIMIT 12`, from, to),
+      q(`SELECT day, SUM(n) v FROM market_chats WHERE day>=? AND day<=? GROUP BY day`, from, to),
+      q(`SELECT l.platform, l.title, l.plant_id, l.price, l.status, l.listed_on, l.clicks, COALESCE(c.n, 0) chats
+         FROM (SELECT platform, title, plant_id, price, status, listed_on, clicks FROM market_listings
+               UNION SELECT DISTINCT platform, title, plant_id, NULL, NULL, NULL, NULL FROM market_chats mc
+               WHERE NOT EXISTS (SELECT 1 FROM market_listings ml WHERE ml.platform=mc.platform AND ml.title=mc.title)) l
+         LEFT JOIN (SELECT platform, title, SUM(n) n FROM market_chats WHERE day>=? AND day<=? GROUP BY platform, title) c ON c.platform=l.platform AND c.title=l.title
+         ORDER BY chats DESC, l.clicks DESC LIMIT 60`, from, to),
+      q(`SELECT MAX(captured) captured FROM market_listings`),
     ]);
     const series = (r) => { const m = new Map((r.results || []).map((x) => [x.day, x.v || 0])); return days.map((d) => m.get(d) || 0); };
     const logMap = new Map((logs.results || []).map((l) => [l.source, l]));
@@ -455,9 +471,10 @@ export function registerInsights(admin, shell) {
 <section class="a-card"><h2>Overview</h2>
   <div class="p-stats i-stats">
     ${stat('Site views', n0(cur.views), delta(cur.views, prev.views))}
-    ${stat('Inquiries', n0(cur.inquiries), delta(cur.inquiries, prev.inquiries))}
+    ${stat('Website inquiries', n0(cur.inquiries), delta(cur.inquiries, prev.inquiries))}
+    ${stat('Marketplace chats', n0(mkTot(cur)), `${n0(cur.mk.facebook)} Facebook · ${n0(cur.mk.offerup)} OfferUp · ${delta(mkTot(cur), mkTot(prev)) || 'vs ' + n0(mkTot(prev)) + ' before'}`)}
     ${stat('Ad spend', usd(spend), anyAds ? `${n0(clicks)} link clicks · ${clicks ? usd(spend / clicks) + ' per click' : 'no clicks'}` : 'not connected')}
-    ${stat('Cost per inquiry', cur.inquiries && spend ? usd(spend / cur.inquiries) : '—', 'ad spend ÷ all inquiries')}
+    ${stat('Cost per inquiry', (cur.inquiries + mkTot(cur)) && spend ? usd(spend / (cur.inquiries + mkTot(cur))) : '—', 'ad spend ÷ (website inquiries + marketplace chats)')}
     ${stat('Instagram reach', logMap.get('instagram')?.ok === 1 ? n0(cur.ig.reach) : '—', cur.followers != null ? `${n0(cur.followers)} followers` : 'not connected')}
     ${stat('Search clicks', logMap.get('gsc')?.ok === 1 ? n0(cur.gsc.clicks) : '—', logMap.get('gsc')?.ok === 1 ? `${n0(cur.gsc.impressions)} impressions · ${pctTxt(cur.gsc.clicks, cur.gsc.impressions)} CTR` : 'not connected')}
     ${stat('Google Analytics sessions', logMap.get('ga4')?.ok === 1 ? n0(cur.ga.sessions) : '—', logMap.get('ga4')?.ok === 1 ? `${n0(cur.ga.key_events)} key events` : 'not connected')}
@@ -468,19 +485,27 @@ export function registerInsights(admin, shell) {
     ${bars('Ad link clicks per day', days, series(dAd))}
     ${bars('Instagram reach per day', days, series(dIg))}
     ${bars('Search clicks per day', days, series(dSc))}
+    ${bars('Marketplace chats per day', days, series(dMk))}
   </div>
 </section>
 
 <section class="a-card"><h2>Plants</h2>
-  <p class="a-muted">Interest = site views + 3 × search clicks + 2 × Instagram saves and shares + reach ÷ 10 + ad clicks ÷ 2 + 15 × inquiries. 🔥 marks the top three; "needs a push" marks plants listed 3+ weeks in the bottom quarter.</p>
+  <p class="a-muted">Interest = site views + 3 × search clicks + 2 × Instagram saves and shares + reach ÷ 10 + ad clicks ÷ 2 + 15 × inquiries + 15 × Marketplace/OfferUp chats + Marketplace listing clicks ÷ 5. 🔥 marks the top three; "needs a push" marks plants listed 3+ weeks in the bottom quarter.</p>
   <nav class="a-tabs i-sort" aria-label="Sort plants">${SORTS.map(([k, l]) => html`<a href="?d=${period}&sort=${k}" class="${sort === k ? 'on' : ''}">${l}</a>`)}</nav>
   <ul class="i-plants">${board.map((r, i) => html`<li class="${needsPush(r) ? 'i-weak' : ''}">
     <a href="/admin/plants/${r.p.id}">${thumb(r.p)}</a>
     <div><a href="/admin/plants/${r.p.id}"><strong>${hot.has(r.p.id) ? '🔥 ' : ''}${r.p.name}</strong></a>
       <small>${r.p.price ? '$' + r.p.price : ''}${r.p.status === 'sold' ? ' · sold' : ''} · ${r.daysListed} days listed${r.markets ? ` · on ${r.markets} marketplace${r.markets > 1 ? 's' : ''}` : ''}${needsPush(r) ? ' · needs a push' : ''}</small>
-      <span class="x-chips i-chips">${chip('Views', n0(r.views))}${chip('Inquiries', r.inquiries)}${chip('GA views', r.ga ? n0(r.ga) : '')}${chip('Ad clicks', r.adClicks ? `${n0(r.adClicks)} (${usd(r.adSpend)})` : '')}${chip('IG reach', r.igReach ? n0(r.igReach) : '')}${chip('Saves+shares', r.igSaves + r.igShares || '')}${chip('Search', r.scImpr ? `${n0(r.scClicks)} / ${n0(r.scImpr)}` : '')}</span>
+      <span class="x-chips i-chips">${chip('Views', n0(r.views))}${chip('Inquiries', r.inquiries)}${chip('Chats', r.mkChats)}${chip('Mkt clicks', r.mkClicks ? n0(r.mkClicks) : '')}${chip('GA views', r.ga ? n0(r.ga) : '')}${chip('Ad clicks', r.adClicks ? `${n0(r.adClicks)} (${usd(r.adSpend)})` : '')}${chip('IG reach', r.igReach ? n0(r.igReach) : '')}${chip('Saves+shares', r.igSaves + r.igShares || '')}${chip('Search', r.scImpr ? `${n0(r.scClicks)} / ${n0(r.scImpr)}` : '')}</span>
     </div>
     <b class="i-score" title="Interest score">${r.score}</b></li>`)}</ul>
+</section>
+
+<section class="a-card"><h2>Facebook Marketplace &amp; OfferUp</h2>
+  <p class="a-muted">Chats are counted from the Marketplace and OfferUp inboxes, dated by their latest message; clicks are Facebook's lifetime "clicks on listing". Counts only: no buyer names or messages are stored. Last read ${(mkMeta.results[0] || {}).captured || 'never'}; ask Claude to "top up the marketplace numbers" to refresh. "Lead:" rows are the general inventory listings that point people to the whole collection.</p>
+  ${mkRows.results.length ? html`<div class="i-table"><table><thead><tr><th>Listing</th><th>Where</th><th>Price</th><th>Status</th><th>Clicks</th><th>Chats</th><th>Chats per 100 clicks</th></tr></thead><tbody>
+    ${mkRows.results.map((r) => html`<tr><td>${r.plant_id ? html`<a href="/admin/plants/${r.plant_id}">${r.title}</a>` : r.title}${r.listed_on ? html`<small>listed ${r.listed_on}</small>` : ''}</td><td>${r.platform === 'facebook' ? 'Facebook' : 'OfferUp'}</td><td>${r.price ? usd(r.price) : '—'}</td><td>${r.status || '—'}</td><td>${r.clicks != null ? n0(r.clicks) : '—'}</td><td>${n0(r.chats)}</td><td>${r.clicks ? (100 * r.chats / r.clicks).toFixed(1) : '—'}</td></tr>`)}
+  </tbody></table></div>` : html`<p class="a-muted">No marketplace data yet.</p>`}
 </section>
 
 <section class="a-card"><h2>Ads</h2>
