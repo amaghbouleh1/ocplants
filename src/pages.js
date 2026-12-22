@@ -244,7 +244,7 @@ export async function plant(c) {
                <a class="btn" href="${smsHref(c.env, smsText)}">Text to reserve</a>
                <a class="btn ghost" href="#inquire">Send a message</a>
              </div>
-             <p class="fine">Pickup in North Tustin. Hand delivery available. Zelle or cash. Please look the plant over before paying: sales are final once it goes home (<a href="/returns">returns</a>).</p>`}
+             <p class="fine">${/pickup only/i.test(p.description || '') ? 'Pickup only, in North Tustin.' : 'Pickup in North Tustin. Hand delivery available.'} Zelle or cash. Please look the plant over before paying: sales are final once it goes home (<a href="/returns">returns</a>).</p>`}
     <dl class="specs">${specs.map(([a, b]) => html`<div><dt>${a}</dt><dd>${b}</dd></div>`)}</dl>
     <div class="prose">${raw(md(p.description))}</div>
     ${tags.length ? html`<p class="tag-links">${tagLinks(p)}</p>` : ''}
