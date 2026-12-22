@@ -1,3 +1,15 @@
+# Versioned files (css, js) are cached for a year: bump the ?v= number in the page whenever one changes.
 /ads-media/*
   Access-Control-Allow-Origin: *
   X-Robots-Tag: noindex
+
+/css/*
+  Cache-Control: public, max-age=31536000, immutable
+/js/*
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/photos/*
+  Cache-Control: public, max-age=2592000
+/ig/*
+  Cache-Control: public, max-age=2592000

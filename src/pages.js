@@ -327,7 +327,7 @@ export async function post(c) {
   <nav class="crumbs"><a href="/journal">Journal</a></nav>
   <h1 class="h1">${p.title}</h1>
   <p class="byline">By OC Plants, North Tustin, Orange County. ${fmtDate(p.publish_at)}</p>
-  ${p.cover ? html`<img class="article-cover" src="${img(p.cover)}" alt="${p.title}" fetchpriority="high">` : ''}
+  ${p.cover ? html`<img class="article-cover" src="${img(p.cover)}" alt="${p.title}" width="1200" height="800" fetchpriority="high" decoding="async">` : ''}
   <div class="prose">${raw(unlinkFuture(md(p.body), live).replace(/<table>/g, '<div class="table-scroll"><table>').replace(/<\/table>/g, '</table></div>'))}</div>
 </article></div>
 ${ctaBand(c.env, { title: 'Want a plant picked for your space?', text: 'We help new homeowners and designers choose statement plants by room, light and style — then deliver them potted and ready.' })}
@@ -371,7 +371,7 @@ export const custom = (c) => svcPage(c, {
   path: '/custom', kind: 'custom', eyebrow: 'Custom pieces',
   pairings: true,
   title: 'Custom Statement Plants & Planters — Orange County',
-  description: 'Custom-sourced olive trees, fiddle leaf figs, Ficus Audrey, bird of paradise, kentia palms, bottle trees, ponytail palms and bonsai-style ficus, matched to the right pot and delivered in Orange County.',
+  description: 'Custom-sourced olive trees, fiddle leaf figs, Ficus Audrey, kentia palms and bottle trees, matched to the right pot and hand-delivered across Orange County.',
   h1: 'A plant chosen for your room',
   lede: 'Tell us the space, the light and the look you are after. We source a plant with the right scale and character, pair it with a vessel and deliver it ready to place.',
   sections: `## What to send us\n\n- **A photo of the spot** — even a quick phone picture helps us judge scale and light.\n- **Rough dimensions** — ceiling height and the floor or table space you have.\n- **The feeling you want** — sculptural and spare, lush and soft, or somewhere in between.\n- **A budget range** — so we can suggest the right size and vessel.\n\n## What we look for\n\nWe choose plants for silhouette first: a strong trunk, a clean upright form, an interesting branch structure. Then we match a vessel — handmade ceramic, limestone-style stone, terracotta or a modern planter — to your interior.`,
@@ -562,7 +562,7 @@ export function privacy(c) {
   const reach = html`email ${k.email ? html`<a href="mailto:${k.email}">${k.email}</a>` : 'us'}${k.telDisplay ? html` or call or text ${k.tel ? html`<a href="tel:${k.tel}">${k.telDisplay}</a>` : k.telDisplay}` : ''}`;
   return layout(c, {
     title: 'Privacy Policy',
-    description: 'What OC Plants collects on ocplants.com and at purchase, who it is shared with, how Global Privacy Control and Do Not Track are honored, and how to see or delete your information.',
+    description: 'What OC Plants collects on ocplants.com and at purchase, who it is shared with, how privacy signals are honored, and how to see or delete your information.',
     body: html`
 <section class="page-head wrap"><h1 class="h1">Privacy policy</h1><p class="lede">Effective ${POLICY_DATE}.</p></section>
 <section class="section light"><div class="wrap narrow prose">
@@ -725,7 +725,7 @@ export function returns(c) {
   const reach = html`${k.tel ? html`text or call <a href="tel:${k.tel}">${k.telDisplay}</a>` : ''}${k.tel && k.email ? ' or ' : ''}${k.email ? html`email <a href="mailto:${k.email}">${k.email}</a>` : ''}`;
   return layout(c, {
     title: 'Returns & Refunds',
-    description: 'OC Plants returns and refunds: check your one-of-a-kind plant at pickup or delivery; sales are final once it goes home, with refunds if we can\'t deliver what we promised.',
+    description: 'OC Plants returns and refunds: check your plant at pickup or delivery. Sales are final once it goes home, with refunds if we can\'t deliver what we promised.',
     body: html`
 <section class="page-head wrap"><h1 class="h1">Returns &amp; refunds</h1><p class="lede">Effective ${POLICY_DATE}.</p></section>
 <section class="section light"><div class="wrap narrow prose">
