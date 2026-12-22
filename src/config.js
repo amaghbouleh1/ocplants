@@ -11,6 +11,7 @@ export const SITE = {
   googleReview: 'https://g.page/r/CcWqYe7lnEUyEBM/review',
   googleMaps: 'https://maps.google.com/?cid=3622473986650254021',
   facebook: '',
+  nextdoor: 'https://nextdoor.com/page/oc-plants-santa-ana-ca/',
   // Homepage hero photo (leave empty to use the first featured plant's cover)
   // Homepage hero photos: one is shown per visit, each linking to its plant.
   // The entry marked first: true is the hero on a visitor's first visit; later visits rotate through the rest.

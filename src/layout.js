@@ -26,7 +26,9 @@ export function businessSchema(env) {
     priceRange: '$$',
     address: { '@type': 'PostalAddress', addressLocality: SITE.locality, addressRegion: SITE.region, addressCountry: 'US' },
     areaServed: Object.values(SERVICE_AREAS).flat().map((c) => ({ '@type': 'City', name: c + ', CA' })),
-    sameAs: [SITE.instagram, SITE.facebook, SITE.googleMaps].filter(Boolean),
+    sameAs: [SITE.instagram, SITE.facebook, SITE.googleMaps, SITE.nextdoor].filter(Boolean),
+    // Same hours as the Google, Bing, Yelp and Nextdoor listings (inquiries any time; pickup by appointment).
+    openingHoursSpecification: [{ '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59' }],
     logo: k.url + '/logo.png',
     slogan: SITE.tagline,
     paymentAccepted: 'Cash, Zelle',
@@ -51,7 +53,7 @@ const wordmark = (cls = '') => html`<a class="wordmark ${cls}" href="/"><span cl
 const fronds = raw('<div class="fronds" aria-hidden="true"><i></i><i></i></div>');
 export { fronds };
 
-const ASSET_V = 18;
+const ASSET_V = 19;
 // Footer links to the "where to buy" plant pages and city pages (kept here to avoid a circular import).
 const SPECIES_NAV = [['/orange-county/queensland-bottle-tree', 'Queensland bottle trees'], ['/orange-county/zz-plant', 'ZZ plants'], ['/orange-county/dracaena-marginata', 'Dracaena'], ['/orange-county/ponytail-palm', 'Ponytail palms'], ['/orange-county/money-tree', 'Money trees'], ['/orange-county/rubber-plant', 'Rubber plants'], ['/orange-county/agave', 'Agaves']];
 const CITY_NAV = [['/areas/newport-beach', 'Newport Beach'], ['/areas/laguna-beach', 'Laguna Beach'], ['/areas/irvine', 'Irvine'], ['/areas/tustin', 'Tustin'], ['/areas/orange', 'Orange'], ['/areas/costa-mesa', 'Costa Mesa'], ['/areas/huntington-beach', 'Huntington Beach'], ['/areas/yorba-linda', 'Yorba Linda'], ['/areas/dana-point', 'Dana Point'], ['/areas/san-clemente', 'San Clemente'], ['/areas/mission-viejo', 'Mission Viejo']];

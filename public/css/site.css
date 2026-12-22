@@ -167,13 +167,13 @@ body:has(.nav-mobile[open]){overflow:hidden}
 .card-bot i,.botanical i,.mq-cap em i{font-style:italic}.cv{font-style:normal}
 .card-meta{font-size:.8rem;color:var(--muted);margin:0 0 7px;line-height:1.4}
 .price{font:500 .92rem/1 var(--sans);margin:0;letter-spacing:.06em;color:var(--accent)}
-.ph{display:flex;align-items:flex-end;padding:16px;background:linear-gradient(165deg,var(--green-2),var(--green))}
+.ph{display:flex;align-items:flex-end;padding:16px;background:linear-gradient(165deg,var(--green-2),var(--green));background:linear-gradient(165deg in oklch,var(--green-2),var(--green))}
 .ph span{font:italic 400 1.05rem/1.2 var(--serif);color:var(--muted)}
 .ph.small{aspect-ratio:3/2}
 .empty{color:var(--muted)}
 
 /* Chips */
-.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 calc(var(--pad) * -1);padding-inline:var(--pad)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 calc(var(--pad) * -1);padding-inline:var(--pad);-webkit-mask:linear-gradient(90deg,transparent,#000 var(--pad),#000 calc(100% - var(--pad)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--pad),#000 calc(100% - var(--pad)),transparent)}
 .chips::-webkit-scrollbar{display:none}
 .chips a{flex:none;font:500 13px/1 var(--sans);padding:13px 18px;border:1px solid var(--line);text-decoration:none;color:var(--ink-2);transition:border-color .3s,color .3s,background .3s}
 .chips a:hover{border-color:var(--accent);color:var(--ink)}
@@ -234,7 +234,7 @@ body:has(.nav-mobile[open]){overflow:hidden}
 
 /* Product page */
 .pdp{display:grid;gap:28px;padding-top:20px;padding-bottom:48px}
-@media(min-width:900px){.pdp{grid-template-columns:1.1fr 1fr;gap:72px;padding-top:56px;align-items:start}.pdp-info{position:sticky;top:104px;max-height:calc(100vh - 124px);overflow-y:auto;overscroll-behavior:contain;padding-right:14px;scrollbar-width:thin;scrollbar-color:var(--fern) transparent}}
+@media(min-width:900px){.pdp{grid-template-columns:1.1fr 1fr;gap:72px;padding-top:56px;align-items:start}.pdp-info{position:sticky;top:104px;max-height:calc(100vh - 124px);max-height:calc(100dvh - 124px);overflow-y:auto;overscroll-behavior:contain;padding-right:14px;scrollbar-width:thin;scrollbar-color:var(--fern) transparent}}
 .pdp-gallery{margin:0 calc(var(--pad) * -1)}
 @media(min-width:900px){.pdp-gallery{margin:0}}
 .gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:2px;scrollbar-width:none}
