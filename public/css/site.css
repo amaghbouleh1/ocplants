@@ -100,9 +100,12 @@ body:has(.nav-mobile[open]){overflow:hidden}
 .site-footer .fronds i:nth-child(1),.band .fronds i:nth-child(1){left:auto;right:-10%;bottom:-30%;transform-origin:100% 100%}
 .band .fronds i:nth-child(2),.site-footer .fronds i:nth-child(2){display:none}
 .hero-media{position:relative;height:min(68svh,600px);overflow:hidden}
-.hero-media a{display:block;width:100%;height:100%}
+.hero-media a,.hero-media picture{display:block;width:100%;height:100%}
 .hero-media img{width:100%;height:100%;object-fit:cover;object-position:center 60%;animation:drift 26s ease-in-out infinite alternate}
 @keyframes drift{from{transform:scale(1.09)}to{transform:scale(1)}}
+/* Phones: a hero with a full-height crop is pinned to the top so the whole crown shows; the pot may run off the bottom. */
+@media(max-width:959px){.hero-media img.top{object-position:center top;transform-origin:50% 0;animation-name:drift-top}}
+@keyframes drift-top{from{transform:scale(1.03)}to{transform:scale(1)}}
 .hero-media::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,21,15,.25) 0,transparent 22%,transparent 72%,var(--night) 100%);pointer-events:none}
 .hero-copy{position:relative;margin-top:-34px;padding-bottom:64px}
 .hero-copy>*{animation:rise 1s var(--ease) both}

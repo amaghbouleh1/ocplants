@@ -14,10 +14,11 @@ export const SITE = {
   nextdoor: 'https://nextdoor.com/page/oc-plants-santa-ana-ca/',
   // Homepage hero photo (leave empty to use the first featured plant's cover)
   // Homepage hero photos: one is shown per visit, each linking to its plant.
-  // The entry marked first: true is the hero on a visitor's first visit; later visits rotate through the rest.
+  // The entry marked first: true is the hero on every visit while its plant is available; if it sells, visits rotate through the rest.
+  // tall: an optional full-height crop (R2, interiors/) used on phones so the whole crown shows; the pot may be cut off.
   // New hero photos: upload at /admin/media (folder "interiors", 1200 px is plenty) and add { key, r2: true, ... }.
   heroImages: [
-    { key: 'ficus-audrey-column', first: true, alt: 'Ficus Audrey tree in a cream pot beside a blue plaster column, its leaf shadows cast in golden-hour light, with a yucca and dining room behind', href: '/plants/ficus-audrey-cream-ceramic-pot' },
+    { key: 'ficus-audrey-column', tall: 'ficus-audrey-yucca-tall', first: true, alt: 'Ficus Audrey tree in a cream pot beside a blue plaster column, its leaf shadows cast in golden-hour light, with a yucca and dining room behind', href: '/plants/ficus-audrey-cream-ceramic-pot' },
     { key: 'yucca-wide', alt: 'Multi-trunk yucca elephantipes in a stone planter against a sunlit plaster wall', href: '/plants/yucca-elephantipes-multi-trunk-stone-planter' },
     { key: 'ficus-audrey', alt: 'Ficus Audrey tree in a cream ceramic pot beside a blue plaster column in golden-hour light', href: '/plants/ficus-audrey-cream-ceramic-pot' },
     { key: 'bottle-tree-corner', alt: 'Floor-standing Queensland bottle tree with a twisting trunk in a concrete planter in a lounge corner', href: '/plants/queensland-bottle-tree-concrete-planter' },
