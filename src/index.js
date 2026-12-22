@@ -3,7 +3,7 @@ import { html } from 'hono/html';
 import admin from './admin.js';
 import * as P from './pages.js';
 import { layout, contact } from './layout.js';
-import { TAGS } from './config.js';
+import { TAGS, SITE } from './config.js';
 import { livePosts } from './lib.js';
 import { registerAgentRoutes, wantsMarkdown, htmlToMarkdown, LINK_HEADER, CONTENT_SIGNAL } from './agents.js';
 import * as G from './guides.js';
@@ -163,6 +163,8 @@ app.get('/llms.txt', async (c) => {
 - Payment: Zelle or cash at pickup or delivery
 - Contact: ${k.telDisplay} (call or text)${k.email ? ', ' + k.email : ''}, ${k.url}/contact
 - Rating: 5.0 from 21 Facebook Marketplace reviews
+- Instagram: ${SITE.instagram} (${SITE.instagramHandle})
+- Google Business Profile: ${SITE.googleMaps} (reviews: ${SITE.googleReview})
 
 ## Services
 - [Shop statement plants](${k.url}/shop): one-of-a-kind sculptural plants with prices
