@@ -70,8 +70,10 @@ export async function home(c) {
     body: html`
 <section class="hero">
   ${fronds}
-  <div class="hero-media">${heroPick
-    ? html`<a href="${heroPick.href || '/shop'}"><picture>${heroPick.tall ? html`<source media="(max-width: 959px)" srcset="/img/interiors/${heroPick.tall}-sm.jpg 600w, /img/interiors/${heroPick.tall}.jpg 1200w" sizes="100vw">` : ''}<img ${heroPick.tall ? html`class="top" ` : ''}src="${heroBase(heroPick)}.jpg" srcset="${heroBase(heroPick)}-sm.jpg ${heroPick.r2 ? 600 : 900}w, ${heroBase(heroPick)}.jpg ${heroPick.r2 ? 1200 : 1600}w" sizes="(min-width: 960px) 46vw, 100vw" alt="${heroPick.alt}" fetchpriority="high" width="1600" height="1937"></picture></a>`
+  <div class="hero-media"${heroPick && heroPick.video ? html` data-video="/img/interiors/${heroPick.video}.mp4"` : ''}>${heroPick
+    ? heroPick.video
+      ? html`<a href="${heroPick.href || '/shop'}"><img class="still" src="/img/interiors/${heroPick.video}.jpg" srcset="/img/interiors/${heroPick.video}-sm.jpg 600w, /img/interiors/${heroPick.video}.jpg 1200w" sizes="(min-width: 960px) 46vw, 100vw" alt="${heroPick.alt}" fetchpriority="high" width="1200" height="1600"></a>`
+      : html`<a href="${heroPick.href || '/shop'}"><picture>${heroPick.tall ? html`<source media="(max-width: 959px)" srcset="/img/interiors/${heroPick.tall}-sm.jpg 600w, /img/interiors/${heroPick.tall}.jpg 1200w" sizes="100vw">` : ''}<img ${heroPick.tall ? html`class="top" ` : ''}src="${heroBase(heroPick)}.jpg" srcset="${heroBase(heroPick)}-sm.jpg ${heroPick.r2 ? 600 : 900}w, ${heroBase(heroPick)}.jpg ${heroPick.r2 ? 1200 : 1600}w" sizes="(min-width: 960px) 46vw, 100vw" alt="${heroPick.alt}" fetchpriority="high" width="1600" height="1937"></picture></a>`
     : hero ? html`<img src="${img(photosOf(hero)[0])}" alt="${hero.name}" fetchpriority="high">` : ''}</div>
   <div class="hero-copy wrap">
     <p class="eyebrow">Orange County, California</p>

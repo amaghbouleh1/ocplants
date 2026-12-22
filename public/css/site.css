@@ -106,6 +106,10 @@ body:has(.nav-mobile[open]){overflow:hidden}
 /* Phones: a hero with a full-height crop is pinned to the top so the whole crown shows; the pot may run off the bottom. */
 @media(max-width:959px){.hero-media img.top{object-position:center top;transform-origin:50% 0;animation-name:drift-top}}
 @keyframes drift-top{from{transform:scale(1.03)}to{transform:scale(1)}}
+/* Hero with a looping clip: the still is the clip's first frame, so it does not drift; the clip fades in over it once it is playing. */
+.hero-media img.still{object-position:center top;animation:none}
+.hero-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;opacity:0;transition:opacity .9s ease;pointer-events:none}
+.hero-media.playing video{opacity:1}
 .hero-media::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,21,15,.25) 0,transparent 22%,transparent 72%,var(--night) 100%);pointer-events:none}
 .hero-copy{position:relative;margin-top:-34px;padding-bottom:64px}
 .hero-copy>*{animation:rise 1s var(--ease) both}
