@@ -43,3 +43,11 @@ Links to posts that aren't published yet show as plain text until their date.
 - One-time: add a Secret named `META_TOKEN` (Cloudflare → Workers → ocplants → Settings → Variables and secrets) holding a long-lived token for the OC Plants Page with instagram_basic, instagram_content_publish, pages_show_list, pages_read_engagement and pages_manage_posts.
 - Optional: set `META_LOCATION_NORTH_TUSTIN` / `META_LOCATION_ORANGE_COUNTY` in `wrangler.jsonc` to Facebook place Page IDs to location-tag posts.
 - A post more than 6 hours past its time is paused rather than published late; resume it from `/admin/social`.
+
+## Photos and videos
+New photos and videos go to Cloudflare R2, never into the code: upload them at **Admin → Media** (`/admin/media`).
+- Instagram queue files: folder `ig` → `/img/ig/<name>`; use that path in `social_posts.media` / `poster`.
+- Interior and homepage photos: folder `interiors` → `/img/interiors/<name>.jpg` (+ `-sm.jpg`); add the entry to `INTERIORS` or `SITE.heroImages` in `src/config.js` with `r2: true`.
+- Plant photos already upload to R2 from the plant editor.
+
+Images already in `public/` (`photos/`, `ig/`, `ads-media/`) stay as they are, so posts scheduled with `/ig/...` paths keep publishing. A pull-request check (`.github/workflows/no-new-images.yml`) blocks new image or video files in the repo.

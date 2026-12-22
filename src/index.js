@@ -11,6 +11,7 @@ import { INDEXNOW_KEY, dailyIndexNow } from './indexnow.js';
 import { publicReceipt } from './receipts.js';
 import { socialTick } from './social.js';
 import { countView, insightsTick } from './insights.js';
+import { serveImg } from './media.js';
 import STARTER_POSTS from './starter-posts.js';
 import STARTER_PLANTS, { EXISTING_PHOTOS } from './starter-plants.js';
 
@@ -140,26 +141,9 @@ app.get('/areas', G.cityHub);
 app.get('/areas/:city', G.cityPage);
 app.post('/contact', P.submitContact);
 
-// Photos and videos from R2. Byte ranges and Content-Length are sent so Instagram, Facebook and Safari can fetch Reels videos.
-app.get('/img/:folder/:file', async (c) => {
-  const key = `${c.req.param('folder')}/${c.req.param('file')}`;
-  const range = c.req.header('range');
-  const obj = await c.env.PHOTOS.get(key, range ? { range: c.req.raw.headers } : undefined);
-  if (!obj) return c.notFound();
-  const h = new Headers({
-    'Content-Type': obj.httpMetadata?.contentType || 'image/jpeg',
-    // Social queue media (ig/) can be replaced under the same name, so it is cached for a day; plant photos never change.
-    'Cache-Control': key.startsWith('ig/') ? 'public, max-age=86400' : 'public, max-age=31536000, immutable',
-    ETag: obj.httpEtag, 'Accept-Ranges': 'bytes',
-  });
-  if (range && obj.range) {
-    const off = obj.range.offset ?? obj.size - obj.range.suffix, len = obj.range.length ?? obj.size - off;
-    h.set('Content-Range', `bytes ${off}-${off + len - 1}/${obj.size}`); h.set('Content-Length', String(len));
-    return new Response(obj.body, { status: 206, headers: h });
-  }
-  h.set('Content-Length', String(obj.size));
-  return new Response(obj.body, { headers: h });
-});
+// Photos in R2: plant photos (plants/, posts/) plus new Instagram and interior media (ig/, interiors/). See src/media.js.
+app.get('/img/:folder/:file', serveImg);
+app.on('HEAD', '/img/:folder/:file', serveImg);
 
 app.get(`/${INDEXNOW_KEY}.txt`, (c) => c.text(INDEXNOW_KEY));
 
