@@ -14,6 +14,7 @@ const reviewsBlock = () => html`
     <p class="rating" aria-label="${SITE.reviewSummary.rating} out of 5">${SITE.reviewSummary.rating.toFixed(1)}</p>
     <p class="stars" aria-hidden="true">★★★★★</p>
     <p class="lede">Rated five stars by ${SITE.reviewSummary.count} buyers on ${SITE.reviewSummary.source}.</p>
+    ${SITE.googleReview ? html`<p class="review-cta"><a href="${SITE.googleReview}" target="_blank" rel="noopener">Bought from us? Leave a Google review</a></p>` : ''}
     ${REVIEWS.length ? html`<div class="quotes">${REVIEWS.slice(0, 3).map((r) => html`<figure><blockquote>“${r.quote}”</blockquote><figcaption>${r.name}${r.place ? ', ' + r.place : ''}</figcaption></figure>`)}</div>` : ''}
   </div>
 </section>`;
@@ -469,6 +470,7 @@ export async function contactPage(c) {
 <div class="btns">
   ${k.tel ? html`<a class="btn" href="${smsHref(c.env, 'Hi! I found you on ocplants.com.')}">Text ${k.telDisplay}</a><a class="btn ghost" href="tel:${k.tel}">Call</a>` : ''}
   ${k.email ? html`<a class="btn ghost" href="mailto:${k.email}">Email</a>` : ''}
+  ${SITE.instagram ? html`<a class="btn ghost" href="${SITE.instagram}" target="_blank" rel="noopener">Instagram ${SITE.instagramHandle}</a>` : ''}
 </div></section>
 <section class="section"><div class="wrap narrow">
 ${sent ? html`<div class="notice" role="status">Thank you — your message was sent. We'll be in touch shortly.</div>` : inquiryForm({ kind: c.req.query('kind') || 'purchase', plant: p })}

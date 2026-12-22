@@ -5,6 +5,7 @@ import { contact } from './layout.js';
 import { careFor } from './care.js';
 import { img, photosOf, today, botanicalHtml, plantCost } from './lib.js';
 import { pingIndexNow } from './indexnow.js';
+import { SITE } from './config.js';
 
 const PAYMENT_METHODS = ['Zelle', 'Cash', 'Venmo', 'Apple Pay', 'Card', 'Check', 'Other'];
 const DEFAULT_THANKS = 'Thank you for giving one of our plants a home.';
@@ -30,7 +31,7 @@ export async function getSettings(db) {
   await ensureTables(db);
   const { results } = await db.prepare(`SELECT key, value FROM settings WHERE key LIKE 'receipt_%'`).all();
   const s = Object.fromEntries(results.map((r) => [r.key.replace('receipt_', ''), r.value]));
-  return { review_url: s.review_url || '', tax_rate: s.tax_rate || '0', thanks: s.thanks || DEFAULT_THANKS, signature: s.signature || 'Arash, OC Plants' };
+  return { review_url: s.review_url || SITE.googleReview || '', tax_rate: s.tax_rate || '0', thanks: s.thanks || DEFAULT_THANKS, signature: s.signature || 'Arash, OC Plants' };
 }
 
 const n = (v) => (v === '' || v == null || isNaN(+v) ? 0 : +v);
@@ -166,7 +167,7 @@ export async function publicReceipt(c) {
 
   <footer class="rc-foot">
     <p>Questions about your plant? Text a photo anytime.</p>
-    <p>${k.telDisplay ? html`<a href="sms:${k.tel}">${k.telDisplay}</a> · ` : ''}${k.email ? html`<a href="mailto:${k.email}">${k.email}</a> · ` : ''}<a href="/">ocplants.com</a></p>
+    <p>${k.telDisplay ? html`<a href="sms:${k.tel}">${k.telDisplay}</a> · ` : ''}${k.email ? html`<a href="mailto:${k.email}">${k.email}</a> · ` : ''}<a href="/">ocplants.com</a>${SITE.instagram ? html` · <a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram ${SITE.instagramHandle}</a>` : ''}</p>
     <button class="rc-print" onclick="window.print()">Print or save as PDF</button>
   </footer>
 </main>

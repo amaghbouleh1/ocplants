@@ -28,7 +28,7 @@ export function businessSchema(env) {
     aggregateRating: SITE.reviewSummary.count
       ? { '@type': 'AggregateRating', ratingValue: SITE.reviewSummary.rating, reviewCount: SITE.reviewSummary.count }
       : undefined,
-    sameAs: [SITE.instagram, SITE.facebook].filter(Boolean),
+    sameAs: [SITE.instagram, SITE.facebook, SITE.googleMaps].filter(Boolean),
     logo: k.url + '/logo.png',
     slogan: SITE.tagline,
     paymentAccepted: 'Cash, Zelle',
@@ -53,7 +53,7 @@ const wordmark = (cls = '') => html`<a class="wordmark ${cls}" href="/"><span cl
 const fronds = raw('<div class="fronds" aria-hidden="true"><i></i><i></i></div>');
 export { fronds };
 
-const ASSET_V = 15;
+const ASSET_V = 16;
 // Footer links to the "where to buy" plant pages and city pages (kept here to avoid a circular import).
 const SPECIES_NAV = [['/orange-county/queensland-bottle-tree', 'Queensland bottle trees'], ['/orange-county/zz-plant', 'ZZ plants'], ['/orange-county/dracaena-marginata', 'Dracaena'], ['/orange-county/ponytail-palm', 'Ponytail palms'], ['/orange-county/money-tree', 'Money trees'], ['/orange-county/rubber-plant', 'Rubber plants'], ['/orange-county/agave', 'Agaves']];
 const CITY_NAV = [['/areas/newport-beach', 'Newport Beach'], ['/areas/laguna-beach', 'Laguna Beach'], ['/areas/irvine', 'Irvine'], ['/areas/tustin', 'Tustin'], ['/areas/orange', 'Orange'], ['/areas/costa-mesa', 'Costa Mesa'], ['/areas/huntington-beach', 'Huntington Beach'], ['/areas/yorba-linda', 'Yorba Linda'], ['/areas/dana-point', 'Dana Point'], ['/areas/san-clemente', 'San Clemente'], ['/areas/mission-viejo', 'Mission Viejo']];
@@ -123,7 +123,7 @@ ${trackingHead(env, track)}
     <div class="footer-brand">
       ${wordmark('big')}
       <p class="footer-note">Statement plants, indoor trees and custom installations. Pickup in ${SITE.locality}; hand delivery across Southern California.</p>
-      <p class="footer-contact">${k.tel ? html`<a href="tel:${k.tel}">${k.telDisplay}</a>` : ''}${k.email ? html`<a href="mailto:${k.email}">${k.email}</a>` : ''}</p>
+      <p class="footer-contact">${k.tel ? html`<a href="tel:${k.tel}">${k.telDisplay}</a>` : ''}${k.email ? html`<a href="mailto:${k.email}">${k.email}</a>` : ''}${SITE.instagram ? html`<a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram ${SITE.instagramHandle}</a>` : ''}${SITE.googleReview ? html`<a href="${SITE.googleReview}" target="_blank" rel="noopener">Review us on Google</a>` : ''}</p>
     </div>
     <div class="footer-grid">
       <div>
