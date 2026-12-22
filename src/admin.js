@@ -397,25 +397,34 @@ admin.post('/posts/:id', async (c) => c.redirect(`/admin/posts/${await savePost(
 admin.post('/posts/:id/delete', async (c) => { await c.env.DB.prepare('DELETE FROM posts WHERE id=?').bind(c.req.param('id')).run(); return c.redirect('/admin/posts', 303); });
 
 // ---------- Inbox ----------
-admin.get('/inquiries', async (c) => {
-  const { results } = await c.env.DB.prepare(
-    `SELECT i.*, p.name plant_name, p.slug plant_slug FROM inquiries i LEFT JOIN plants p ON p.id=i.plant_id ORDER BY i.handled, i.created_at DESC LIMIT 200`
-  ).all();
-  return shell(c, 'Inbox', html`
-<div class="a-head"><h1>Inbox</h1></div>
-${results.length ? '' : html`<p class="a-muted">No messages yet.</p>`}
-${results.map((r) => html`<article class="a-card a-msg ${r.handled ? 'done' : ''}">
+const msgCard = (r) => html`<article class="a-card a-msg ${r.handled ? 'done' : ''}">
   <header><strong>${r.name}</strong><small>${r.created_at} UTC · ${r.kind}${r.city ? ' · ' + r.city : ''}</small></header>
   ${r.plant_name ? html`<p class="a-muted">Re: <a href="/plants/${r.plant_slug}" target="_blank">${r.plant_name}</a></p>` : ''}
   <p class="a-pre">${r.message}</p>
   ${r.source ? html`<p class="a-muted">Found us via: ${r.source}</p>` : ''}
   ${r.notify_status ? html`<p class="a-muted">Notification: ${r.notify_status}</p>` : ''}
+  ${r.spam ? html`<p class="a-muted">Filtered: ${r.spam}</p>` : ''}
   <div class="a-actions">
     ${r.phone ? html`<a class="a-btn sm" href="sms:${r.phone}">Text</a><a class="a-btn ghost sm" href="tel:${r.phone}">Call</a>` : ''}
     ${r.email ? html`<a class="a-btn ghost sm" href="mailto:${r.email}">Email</a>` : ''}
+    ${r.spam ? html`<form method="post" action="/admin/inquiries/${r.id}/not-spam"><button class="a-btn ghost sm">Not spam</button></form>` : ''}
     ${r.handled ? '' : html`<form method="post" action="/admin/inquiries/${r.id}/handled"><button class="a-btn ghost sm">Mark done</button></form>`}
   </div>
-</article>`)}`);
+</article>`;
+admin.get('/inquiries', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT i.*, p.name plant_name, p.slug plant_slug FROM inquiries i LEFT JOIN plants p ON p.id=i.plant_id ORDER BY i.handled, i.created_at DESC LIMIT 200`
+  ).all().catch(() => ({ results: [] }));
+  const real = results.filter((r) => !r.spam), filtered = results.filter((r) => r.spam);
+  return shell(c, 'Inbox', html`
+<div class="a-head"><h1>Inbox</h1></div>
+${real.length ? '' : html`<p class="a-muted">No messages yet.</p>`}
+${real.map(msgCard)}
+${filtered.length ? html`<details class="a-card"><summary>Filtered (${filtered.length}): spam, sales pitches and your own tests. No alerts or ad conversions were sent for these.</summary>${filtered.map(msgCard)}</details>` : ''}`);
+});
+admin.post('/inquiries/:id/not-spam', async (c) => {
+  await c.env.DB.prepare('UPDATE inquiries SET spam=NULL, handled=0 WHERE id=?').bind(c.req.param('id')).run();
+  return c.redirect('/admin/inquiries', 303);
 });
 admin.post('/inquiries/:id/handled', async (c) => {
   await c.env.DB.prepare('UPDATE inquiries SET handled=1 WHERE id=?').bind(c.req.param('id')).run();

@@ -495,9 +495,12 @@ ${inquiryForm({ kind: v('kind', 30) || 'purchase', values: { name: v('name'), ph
   }
   const row = { name: v('name', 120), email: v('email', 200), phone: v('phone', 40), city: v('city', 80), kind: v('kind', 30), plant_id: Number(f.plant_id) || null, message: v('message', 4000), source: v('src', 300) };
   await ensureSourceColumn(c.env.DB);
-  const ins = await c.env.DB.prepare('INSERT INTO inquiries (name,email,phone,city,kind,plant_id,message,source) VALUES (?,?,?,?,?,?,?,?)')
-    .bind(row.name, row.email, row.phone, row.city, row.kind, row.plant_id, row.message, row.source || null).run();
+  const spam = spamReason(c, row);
+  const ins = await c.env.DB.prepare('INSERT INTO inquiries (name,email,phone,city,kind,plant_id,message,source,spam,handled) VALUES (?,?,?,?,?,?,?,?,?,?)')
+    .bind(row.name, row.email, row.phone, row.city, row.kind, row.plant_id, row.message, row.source || null, spam, spam ? 1 : 0).run();
   const id = ins.meta.last_row_id;
+  // Filtered messages stay in the Inbox (under Filtered) but send no alert and no Lead event to Google or Meta.
+  if (spam) return c.redirect('/contact?sent=1', 303);
   c.executionCtx.waitUntil(Promise.all([notify(c.env, row), sendMetaLead(c.env, c.req, row, id)]).then(([a, b]) =>
     c.env.DB.prepare('UPDATE inquiries SET notify_status=? WHERE id=?').bind([a, b].filter(Boolean).join(' | ').slice(0, 500), id).run().catch(() => {})));
   return c.redirect('/contact?sent=1&lid=' + id, 303);
@@ -507,7 +510,20 @@ let sourceReady = false;
 async function ensureSourceColumn(db) {
   if (sourceReady) return;
   try { await db.prepare('ALTER TABLE inquiries ADD COLUMN source TEXT').run(); } catch (e) { /* already there */ }
+  try { await db.prepare('ALTER TABLE inquiries ADD COLUMN spam TEXT').run(); } catch (e) { /* already there */ }
   sourceReady = true;
+}
+
+// Why a contact-form message looks like spam or a test (null = a real inquiry).
+const SPAM_WORDS = /search index|\bseo\b|search engine|backlink|guest post|first page|rank(?:ing)? (?:on|higher|#?1)|chatgpt|gemini|visibility|web ?design|website (?:design|traffic|audit)|marketing (?:services|agency)|lead generation|digital marketing|crypto|bitcoin|unsubscribe/i;
+export function spamReason(c, row) {
+  if (/(?:^|;\s*)(?:ocp_admin=|ocp_nt=1)/.test(c.req.header('cookie') || '')) return 'test (sent from your own browser)';
+  const domain = (row.email.split('@')[1] || '').toLowerCase();
+  if (/ocplants/.test(domain) && domain !== 'ocplants.com') return 'look-alike email domain';
+  if (SPAM_WORDS.test(row.message) || SPAM_WORDS.test(row.name)) return 'sales or SEO pitch';
+  if (/https?:\/\/|www\./i.test(row.name)) return 'link in name';
+  if (!row.source) return 'sent without a browser (no page script ran)';
+  return null;
 }
 
 // Returns a short status string (saved on the inquiry) so delivery problems are visible in the admin Inbox.
