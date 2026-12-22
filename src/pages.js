@@ -240,7 +240,7 @@ export async function plant(c) {
     ${sold
       ? html`<p>This piece has found its home. We regularly source similar plants — tell us what you're looking for.</p>
              <div class="btns stack"><a class="btn" href="/contact?kind=custom&plant=${p.slug}">Request something similar</a></div>`
-      : html`<div class="btns stack">
+      : html`<div class="btns stack" data-bar-anchor>
                <a class="btn" href="${smsHref(c.env, smsText)}">Text to reserve</a>
                <a class="btn ghost" href="#inquire">Send a message</a>
              </div>
@@ -250,6 +250,7 @@ export async function plant(c) {
     ${tags.length ? html`<p class="tag-links">${tagLinks(p)}</p>` : ''}
   </div>
 </article>
+${sold ? '' : html`<div class="pdp-bar"><p><strong>${p.name}</strong><span>${money(p.price)}</span></p><a class="btn" href="${smsHref(c.env, smsText)}">Text to reserve</a></div>`}
 ${related.length ? html`<section class="section"><div class="wrap"><h2 class="h2">You may also like</h2>${grid(related)}</div></section>` : ''}
 <section class="section" id="inquire"><div class="wrap narrow">${inquiryForm({ kind: sold ? 'custom' : 'purchase', plant: p, heading: sold ? 'Request something similar' : 'Ask about this piece' })}</div></section>`,
   });

@@ -119,6 +119,12 @@
   var menu = d.querySelector('.nav-mobile');
   if (menu) menu.addEventListener('click', function (e) { if (e.target.tagName === 'A') menu.removeAttribute('open'); });
 
+  // Plant pages: hide the reserve bar while the main reserve button is on screen.
+  var bar = d.querySelector('.pdp-bar'), anchor = d.querySelector('[data-bar-anchor]');
+  if (bar && anchor && 'IntersectionObserver' in window) new IntersectionObserver(function (es) {
+    bar.classList.toggle('away', es[es.length - 1].isIntersecting);
+  }).observe(anchor);
+
   // Homepage hero clip. The photo is what loads with the page; the clip is requested only after the page has finished loading,
   // and never on Save-Data, 2G or reduced-motion. If the browser will not autoplay it (Low Power Mode), the photo simply stays.
   var hm = d.querySelector('.hero-media[data-video]');
