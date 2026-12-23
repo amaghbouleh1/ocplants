@@ -63,7 +63,8 @@ export async function home(c) {
   const k = contact(c.env);
   // Gallery strip: alternate available and collected pieces so the strip always feels full.
   const strip = [];
-  const a2 = avail.filter((p) => photosOf(p).length), s2 = sold.filter((p) => photosOf(p).length);
+  const inStrip = (p) => photosOf(p).length && !(SITE.stripHide || []).includes(p.slug);
+  const a2 = avail.filter(inStrip), s2 = sold.filter(inStrip);
   for (let i = 0; i < Math.max(a2.length, s2.length); i++) { if (a2[i]) strip.push(a2[i]); if (s2[i]) strip.push(s2[i]); }
   return layout(c, {
     title: 'OC Plants — Statement Plants & Indoor Trees in Orange County',

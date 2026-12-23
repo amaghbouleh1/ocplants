@@ -20,8 +20,10 @@ export const SITE = {
   //        the clip is fetched only after the page has finished loading, and not at all on Save-Data, 2G or reduced-motion.
   // New hero photos: upload at /admin/media (folder "interiors", 1200 px is plenty) and add { key, r2: true, ... }.
   // needs: every plant shown in the clip; the entry is used only while all of them are available.
+  // Plants left out of the scrolling "The collection" strip on the homepage (they keep their page and stay in Collected).
+  stripHide: ['chinese-money-plant-pilea-12-inch'],
   heroImages: [
-    { key: 'yucca-wide', video: 'hero-collection', first: true, needs: ['yucca-elephantipes-multi-trunk-stone-planter', 'money-tree-multi-trunk-lava-glaze-pot', 'queensland-bottle-tree-concrete-planter'], alt: 'Seven-foot multi-trunk yucca in a pale stone planter at golden hour, in a living room with a tufted banquette', href: '/shop' },
+    { key: 'yucca-wide', video: 'hero-collection', first: true, needs: ['yucca-elephantipes-multi-trunk-stone-planter', 'money-tree-multi-trunk-lava-glaze-pot'], alt: 'Seven-foot multi-trunk yucca in a pale stone planter at golden hour, in a living room with a tufted banquette', href: '/shop' },
     { key: 'ficus-audrey-column', video: 'hero-duo', first: true, alt: 'Ficus Audrey tree in a cream pot beside a blue plaster column, its leaf shadows cast in golden-hour light, with a yucca and dining room behind', href: '/plants/ficus-audrey-cream-ceramic-pot' },
     { key: 'yucca-wide', alt: 'Multi-trunk yucca elephantipes in a stone planter against a sunlit plaster wall', href: '/plants/yucca-elephantipes-multi-trunk-stone-planter' },
     { key: 'ficus-audrey', alt: 'Ficus Audrey tree in a cream ceramic pot beside a blue plaster column in golden-hour light', href: '/plants/ficus-audrey-cream-ceramic-pot' },
