@@ -309,6 +309,11 @@ export function registerSocial(admin, shell) {
         ${p.kind === 'reel' ? html`<video src="${media[0]}" controls playsinline muted style="width:100%;max-width:300px;border-radius:10px"></video>`
           : html`<div style="display:flex;gap:6px;overflow:auto">${media.map((m) => html`<img src="${m}" alt="" style="height:180px;border-radius:8px">`)}</div>`}
         <p style="white-space:pre-wrap">${p.caption}</p>
+        ${c.req.query('cap') === 'fb' ? html`<p class="a-note">Caption saved and updated on Facebook.</p>` : c.req.query('cap') === 'err' ? html`<p class="a-err">Saved here, but Facebook did not accept the change. Edit it on Facebook.</p>` : c.req.query('cap') ? html`<p class="a-note">Caption saved.</p>` : ''}
+        <details><summary>Edit caption</summary><form class="a-form" method="post" action="/admin/social/${p.id}/caption">
+          <textarea name="caption" rows="12" maxlength="2200" required aria-label="Caption">${p.caption}</textarea>
+          ${p.status === 'published' ? html`<p class="a-muted">Saving also updates the Facebook copy. Instagram only allows caption edits in its own app${p.ig_permalink ? html`: <a href="${p.ig_permalink}" target="_blank" rel="noopener">open the post ↗</a>, then ⋯ → Edit` : ''}.</p>` : ''}
+          <button class="a-btn sm">Save caption</button></form></details>
         <p class="a-muted">Status: ${p.status}${p.error ? ' — ' + p.error : ''}</p>
         <p>${p.status === 'paused' ? btn('resume', 'Resume') : p.status !== 'published' ? btn('pause', 'Pause') : ''}
            ${p.status !== 'published' ? btn('now', 'Publish now', '') : ''} ${p.status === 'failed' ? btn('retry', 'Retry') : ''}</p></div>
@@ -327,6 +332,24 @@ export function registerSocial(admin, shell) {
   admin.post('/social/:id/resume', upd(`UPDATE social_posts SET status='queued', updated_at=datetime('now') WHERE id=? AND status='paused'`));
   admin.post('/social/:id/retry', upd(`UPDATE social_posts SET status='queued', attempts=0, error=NULL, updated_at=datetime('now') WHERE id=? AND status='failed'`));
   admin.post('/social/:id/audio-clear', upd(`UPDATE social_posts SET audio_id=NULL, audio_title=NULL, updated_at=datetime('now') WHERE id=? AND ig_container IS NULL`));
+  admin.post('/social/:id/caption', async (c) => {
+    await ensureSocial(c.env.DB);
+    const id = c.req.param('id');
+    const caption = String((await c.req.parseBody()).caption || '').replace(/\r\n/g, '\n').trim().slice(0, 2200);
+    const p = await c.env.DB.prepare('SELECT * FROM social_posts WHERE id=?').bind(id).first();
+    if (!p) return c.notFound();
+    if (!caption) return c.text('The caption cannot be empty.', 400);
+    await save(c.env.DB, p.id, { caption });
+    let done = '1';
+    if (p.fb_post_id) {
+      try {
+        const auth = await getAuth(c.env);
+        await graph(c.env, 'POST', `/${p.fb_post_id}`, { [p.kind === 'reel' ? 'description' : 'message']: fbCaption(caption) }, auth.pageToken);
+        done = 'fb';
+      } catch (e) { console.error('facebook caption update failed', id, e.message); done = 'err'; }
+    }
+    return c.redirect(`/admin/social/${id}?cap=${done}`, 303);
+  });
   admin.post('/social/:id/now', async (c) => {
     await ensureSocial(c.env.DB);
     const id = c.req.param('id');
