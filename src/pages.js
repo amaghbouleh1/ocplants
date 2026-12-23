@@ -1,12 +1,15 @@
 import { sendMetaLead } from './tracking.js';
 import { html, raw } from 'hono/html';
-import { SITE, TAGS, SERVICE_AREAS, REVIEWS, FAQ, INTERIORS, PAIRINGS, ALSO_SOURCED, pickInteriors } from './config.js';
+import { SITE, TAGS, SERVICE_AREAS, REVIEWS, FAQ, INTERIORS, PAIRINGS, ALSO_SOURCED, PLANT_CLIPS, pickInteriors } from './config.js';
 import { layout, contact, fronds } from './layout.js';
 import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, breadcrumbs, tagLinks, roomsGallery } from './components.js';
 import { speciesLinks, cityLinks, arrow } from './guides.js';
 import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today, botanicalHtml, plantTitle } from './lib.js';
 
 const PLANT_COLS = 'id, slug, name, botanical, price, status, height_in, vessel, photos, tags, featured';
+
+// Wide silent film of the collection in a room (homepage and /installations).
+const film = () => html`<section class="film" data-video="/img/interiors/film-evening-light.mp4"><img src="/img/interiors/film-evening-light-sm.jpg" srcset="/img/interiors/film-evening-light-sm.jpg 600w, /img/interiors/film-evening-light.jpg 1280w" sizes="100vw" alt="Yucca against a sunlit plaster wall in a dining room, at the end of the day" loading="lazy" decoding="async" width="1280" height="720"></section>`;
 
 const reviewsBlock = () => html`
 <section class="section reviews">
@@ -52,7 +55,7 @@ export async function home(c) {
   // One hero photo per visit, only from plants that are still available.
   const { results: live } = await db.prepare(`SELECT slug FROM plants WHERE status='available'`).all();
   const liveSet = new Set(live.map((r) => r.slug));
-  const heroPool = (SITE.heroImages || []).filter((h) => liveSet.has((h.href || '').replace('/plants/', '')));
+  const heroPool = (SITE.heroImages || []).filter((h) => (h.needs || [(h.href || '').replace('/plants/', '')]).every((s) => liveSet.has(s)));
   const heroList = heroPool.length ? heroPool : SITE.heroImages || [];
   // The image marked first: true opens every visit while its plant is available; otherwise one at random.
   const firstHero = heroList.find((h) => h.first);
@@ -106,6 +109,7 @@ ${strip.length > 3 ? html`<section class="marquee" aria-label="The collection">
   </div>
 </section>
 
+${film()}
 ${roomsGallery({ heading: 'In real rooms', items: pickInteriors('yucca-dining', 'audrey-column', 'bottle-tree-corner'), more: ['/installations', 'Installations'] })}
 
 <section class="section services">
@@ -203,6 +207,7 @@ export async function plant(c) {
     p.placement && ['Placement', PLACEMENT[p.placement]],
     p.pet_safety && PET[p.pet_safety] && ['Pets', PET[p.pet_safety]],
   ].filter(Boolean);
+  const clipKey = PLANT_CLIPS[p.slug];
   const productLd = {
     '@context': 'https://schema.org', '@type': 'Product',
     name: p.name, ...(p.botanical ? { alternateName: p.botanical } : {}), sku: 'OCP-' + p.id, description: desc,
@@ -228,8 +233,8 @@ export async function plant(c) {
 <article class="pdp wrap">
   <div class="pdp-gallery">
     ${photos.length
-      ? html`<div class="gallery" tabindex="0" role="region" aria-label="Photos of ${p.name}">${photos.map((x, i) => html`<img src="${img(x)}" alt="${p.name}${p.botanical ? ' (' + p.botanical + ')' : ''}, photo ${i + 1} of ${photos.length}" ${i ? raw('loading="lazy"') : raw('fetchpriority="high"')} width="800" height="1200">`)}</div>
-         ${photos.length > 1 ? html`<p class="gallery-hint">${photos.length} photos, swipe to see more</p>` : ''}`
+      ? html`<div class="gallery" tabindex="0" role="region" aria-label="Photos of ${p.name}">${photos.map((x, i) => html`<img src="${img(x)}" alt="${p.name}${p.botanical ? ' (' + p.botanical + ')' : ''}, photo ${i + 1} of ${photos.length}" ${i ? raw('loading="lazy"') : raw('fetchpriority="high"')} width="800" height="1200">${clipKey && i === 0 ? html`<div class="g-clip" data-video="/img/interiors/${clipKey}.mp4"><img src="/img/interiors/${clipKey}-sm.jpg" srcset="/img/interiors/${clipKey}-sm.jpg 600w, /img/interiors/${clipKey}.jpg 720w" sizes="(min-width:900px) 26vw, 100vw" alt="Video: ${p.name} in a living room at golden hour" loading="lazy" width="720" height="1280"></div>` : ''}`)}</div>
+         ${photos.length > 1 || clipKey ? html`<p class="gallery-hint">${photos.length} photos${clipKey ? ' and a video' : ''}, swipe to see more</p>` : ''}`
       : picture(p, 'lg', { cls: 'pdp-ph' })}
   </div>
   <div class="pdp-info">
@@ -353,7 +358,7 @@ ${g.caution ? html`<p class="pair-caution"><strong>Good to know.</strong> ${g.ca
 <p class="pair-more"><strong>Also on request:</strong> ${ALSO_SOURCED.join(', ')}. If it grows well indoors in Southern California, ask us.</p>
 </div></section>`;
 
-const svcPage = (c, { path, title, description, eyebrow, h1, lede, sections, steps, kind, faq = [], gallery = null, pairings = false }) =>
+const svcPage = (c, { path, title, description, eyebrow, h1, lede, sections, steps, kind, faq = [], gallery = null, showFilm = false, pairings = false }) =>
   layout(c, {
     title, description, path,
     schema: [
@@ -364,6 +369,7 @@ const svcPage = (c, { path, title, description, eyebrow, h1, lede, sections, ste
 <section class="page-head wrap"><p class="eyebrow">${eyebrow}</p><h1 class="h1">${h1}</h1><p class="lede">${lede}</p>
 <div class="btns"><a class="btn" href="#inquire">Start a conversation</a></div></section>
 <section class="section light"><div class="wrap narrow prose">${raw(md(sections))}</div></section>
+${showFilm ? film() : ''}
 ${gallery ? roomsGallery(gallery) : ''}
 ${pairings ? pairingsBlock() : ''}
 ${steps ? html`<section class="section how"><div class="wrap"><h2 class="h2">The process</h2><ol class="steps">${steps.map(([h, t]) => html`<li><h3>${h}</h3><p>${t}</p></li>`)}</ol></div></section>` : ''}
@@ -388,7 +394,7 @@ export const custom = (c) => svcPage(c, {
 });
 
 export const installations = (c) => svcPage(c, {
-  path: '/installations', kind: 'installation', eyebrow: 'Installations',
+  path: '/installations', kind: 'installation', eyebrow: 'Installations', showFilm: true,
   gallery: { heading: 'Recent interiors', intro: 'Plants from our collection, styled and photographed in a client home.', items: pickInteriors('yucca-dining', 'audrey-column', 'bottle-tree-corner', 'money-tree-lounge', 'yucca-lounge', 'audrey-piano', 'bottle-tree-dining', 'yucca-sunlit-wall', 'bottle-tree-living', 'audrey-dining', 'bottle-tree-living-room', 'money-tree-sunset') },
   title: 'Plant Installation for Homes & Offices — Orange County',
   description: 'Plant design and installation for homes and offices in Orange County, LA and San Diego: statement plants, indoor trees and vessels, plus maintenance.',

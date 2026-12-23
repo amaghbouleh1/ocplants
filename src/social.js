@@ -236,9 +236,32 @@ export function registerSocial(admin, shell) {
         ${p.kind === 'reel' ? html` · ♪ ${p.audio_title || (p.audio_query ? 'auto: ' + p.audio_query : 'auto: trending')}` : ''}
         ${p.ig_permalink ? html` · <a href="${p.ig_permalink}" target="_blank">IG ↗</a>` : ''}</small>
         ${p.error ? html`<small class="a-err">${p.error}</small>` : ''}${p.note ? html`<small>${p.note}</small>` : ''}</span></a></li>`;
-    return shell(c, 'Social', html`<div class="a-head"><h1>Social</h1></div>
+    return shell(c, 'Social', html`<div class="a-head"><h1>Social</h1><a class="a-btn sm" href="/admin/social/music">Choose reel music</a></div>
       <div class="a-card"><h2>Instagram + Facebook</h2>${conn}<p class="a-muted">Posts publish automatically at their time (Pacific), checked every 10 minutes. Tap a post to pause it, publish it now or choose its audio.</p></div>
       <ul class="a-list">${results.map(row)}</ul>`);
+  });
+
+  // One page to hear and choose the track for every upcoming reel. Playing a track also plays the reel, so the pairing can be judged.
+  admin.get('/social/music', async (c) => {
+    await ensureSocial(c.env.DB);
+    const { results } = await c.env.DB.prepare(`SELECT * FROM social_posts WHERE kind='reel' AND status='queued' ORDER BY publish_at LIMIT 12`).all();
+    let auth = null, err = '';
+    try { auth = await getAuth(c.env); } catch (e) { err = e.message; }
+    const only = Number(c.req.query('id')) || 0, q1 = c.req.query('q');
+    const cache = new Map();
+    const find = async (q) => { if (!cache.has(q)) cache.set(q, searchAudio(c.env, auth, q).catch(() => [])); return cache.get(q); };
+    const lists = await Promise.all(results.map(async (p) => (auth ? (await find(p.id === only && q1 !== undefined ? q1 : p.audio_query || '')).filter((t) => t.download_url && (!t.duration_in_ms || t.duration_in_ms >= 12000)).slice(0, 8) : [])));
+    const name = (t) => [t.title, t.display_artist].filter(Boolean).join(' — ');
+    return shell(c, 'Reel music', html`<div class="a-head"><a class="a-back" href="/admin/social">← Social</a><h1>Reel music</h1></div>
+      ${err ? html`<p class="a-err">${err}</p>` : ''}<p class="a-muted">Press play on a track to hear it with the reel. Tap Use to choose it. If you change nothing, the current pick is posted.</p>
+      ${results.map((p, n) => html`<section class="a-card" id="r${p.id}" data-reel><h2>${pt(p.publish_at)}</h2><p>${p.caption.split('\n')[0]}</p>
+        <video src="${JSON.parse(p.media)[0]}" poster="${p.poster || ''}" muted playsinline loop controls preload="none" style="width:100%;max-width:240px;border-radius:10px"></video>
+        <p>Current pick: <b>${p.audio_title || 'automatic'}</b></p>
+        <ul class="a-list">${lists[n].map((t) => html`<li><span style="flex:1;min-width:0"><strong>${t.title}</strong><br><small>${t.display_artist || ''} · ${Math.round((t.duration_in_ms || 0) / 1000)}s</small>
+          <audio controls preload="none" src="${t.download_url}" style="display:block;width:100%;max-width:320px;height:36px;margin-top:6px"></audio></span>
+          ${t.audio_id === p.audio_id ? html`<b>✓ Picked</b>` : html`<form method="post" action="/admin/social/${p.id}/audio"><input type="hidden" name="back" value="music"><input type="hidden" name="audio_id" value="${t.audio_id}"><input type="hidden" name="audio_title" value="${name(t)}"><button class="a-btn sm">Use</button></form>`}</li>`)}</ul>
+        <form method="get" action="/admin/social/music#r${p.id}"><input type="hidden" name="id" value="${p.id}"><input name="q" value="${p.id === only ? q1 || '' : ''}" aria-label="Search other tracks" placeholder="Search other tracks, e.g. jazz, house, piano" style="width:100%;min-height:44px;padding:0 10px;border:1px solid #ccc;border-radius:8px"></form></section>`)}
+      <script>document.addEventListener('play',function(e){var a=e.target;if(a.tagName!=='AUDIO')return;document.querySelectorAll('audio,video').forEach(function(m){if(m!==a)m.pause()});var v=a.closest('[data-reel]').querySelector('video');v.currentTime=0;v.play()},true);document.addEventListener('pause',function(e){if(e.target.tagName==='AUDIO')e.target.closest('[data-reel]').querySelector('video').pause()},true)</script>`);
   });
 
   admin.get('/social/:id', async (c) => {
@@ -284,6 +307,6 @@ export function registerSocial(admin, shell) {
     await ensureSocial(c.env.DB);
     const b = await c.req.parseBody();
     await c.env.DB.prepare(`UPDATE social_posts SET audio_id=?, audio_title=?, updated_at=datetime('now') WHERE id=? AND ig_container IS NULL`).bind(String(b.audio_id || ''), String(b.audio_title || ''), c.req.param('id')).run();
-    return c.redirect('/admin/social/' + c.req.param('id'), 303);
+    return c.redirect(b.back === 'music' ? '/admin/social/music#r' + c.req.param('id') : '/admin/social/' + c.req.param('id'), 303);
   });
 }

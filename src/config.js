@@ -19,7 +19,9 @@ export const SITE = {
   // video: an optional looping clip (R2: interiors/<name>.mp4, with <name>.jpg and <name>-sm.jpg as its first frame). The photo paints first;
   //        the clip is fetched only after the page has finished loading, and not at all on Save-Data, 2G or reduced-motion.
   // New hero photos: upload at /admin/media (folder "interiors", 1200 px is plenty) and add { key, r2: true, ... }.
+  // needs: every plant shown in the clip; the entry is used only while all of them are available.
   heroImages: [
+    { key: 'yucca-wide', video: 'hero-collection', first: true, needs: ['yucca-elephantipes-multi-trunk-stone-planter', 'money-tree-multi-trunk-lava-glaze-pot', 'queensland-bottle-tree-concrete-planter'], alt: 'Seven-foot multi-trunk yucca in a pale stone planter at golden hour, in a living room with a tufted banquette', href: '/shop' },
     { key: 'ficus-audrey-column', video: 'hero-duo', first: true, alt: 'Ficus Audrey tree in a cream pot beside a blue plaster column, its leaf shadows cast in golden-hour light, with a yucca and dining room behind', href: '/plants/ficus-audrey-cream-ceramic-pot' },
     { key: 'yucca-wide', alt: 'Multi-trunk yucca elephantipes in a stone planter against a sunlit plaster wall', href: '/plants/yucca-elephantipes-multi-trunk-stone-planter' },
     { key: 'ficus-audrey', alt: 'Ficus Audrey tree in a cream ceramic pot beside a blue plaster column in golden-hour light', href: '/plants/ficus-audrey-cream-ceramic-pot' },
@@ -30,6 +32,13 @@ export const SITE = {
     { key: 'bottle-tree-caudex', alt: 'Young Queensland bottle tree with a gnarled golden base in a charcoal bowl', href: '/plants/queensland-bottle-tree-caudex-charcoal-bowl' },
   ],
   reviewSummary: { rating: 5.0, count: 21, source: 'Facebook Marketplace' },
+};
+
+// Short silent clips of the real plant, shown after the first photo on its page. R2: interiors/<key>.mp4, with <key>.jpg and <key>-sm.jpg as the first frame.
+export const PLANT_CLIPS = {
+  'yucca-elephantipes-multi-trunk-stone-planter': 'clip-yucca',
+  'money-tree-multi-trunk-lava-glaze-pot': 'clip-money-tree',
+  'queensland-bottle-tree-concrete-planter': 'clip-bottle-tree',
 };
 
 // Filterable tags. slug -> label + SEO copy for its own landing page (/shop/<slug>).
