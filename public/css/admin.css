@@ -148,3 +148,12 @@ details summary{cursor:pointer;font-weight:600;margin:6px 0 12px}
 .i-sources li>div{flex:1;min-width:0;display:flex;flex-direction:column}.i-sources small{color:var(--muted);font-size:12px;word-break:break-word}
 .i-sources .x-state{flex:none;min-width:78px;text-align:center}.x-state.i-err{border-color:var(--red);color:var(--red)}
 .i-sources .a-btn{min-height:36px;padding:0 12px;font-size:13px}
+
+.a-chips[role=radiogroup]{margin-bottom:12px}
+.p-src{border-top:1px solid var(--line)}
+.p-src summary{display:flex;align-items:center;gap:10px;padding:12px 0;cursor:pointer;list-style:none}
+.p-src summary::-webkit-details-marker{display:none}
+.p-src summary span{display:flex;flex-direction:column;min-width:0;flex:1}.p-src summary small{color:var(--muted);font-size:12px}
+.p-src summary .p-num{flex:none;text-align:right}
+.p-src .p-rows{padding-left:12px}
+.a-chips label{position:relative}
