@@ -23,18 +23,18 @@ async function report(db, period) {
   // Paid receipts in the period, with item totals and recorded costs.
   const { results: rs } = await db.prepare(
     `SELECT r.*, COALESCE(SUM(i.price*i.qty),0) items, SUM(CASE WHEN i.cost IS NULL THEN 0 ELSE i.cost*i.qty END) cost,
-            SUM(CASE WHEN i.cost IS NULL THEN 1 ELSE 0 END) missing, GROUP_CONCAT(i.name, ', ') names
+            SUM(CASE WHEN i.cost IS NULL THEN 1 ELSE 0 END) missing, SUM(CASE WHEN i.plant_id IS NOT NULL THEN i.qty ELSE 0 END) plants, GROUP_CONCAT(i.name, ', ') names
      FROM receipts r LEFT JOIN receipt_items i ON i.receipt_id=r.id
      WHERE r.kind='receipt' AND r.sale_date>=? AND r.sale_date<? GROUP BY r.id ORDER BY r.sale_date DESC`).bind(from, to).all();
   const sales = rs.map((r) => {
     const revenue = r2(r.items - Math.min(num(r.discount), r.items) + num(r.delivery_fee));
     return { kind: 'receipt', id: r.id, date: r.sale_date, label: `${receiptNo(r)} · ${r.customer_name || 'No name'}`, names: r.names, revenue, cost: r2((r.cost || 0) + num(r.delivery_cost)), missing: r.missing > 0, href: `/admin/receipts/${r.id}`,
-      delivery: r.fulfillment === 'delivery' || num(r.delivery_fee) > 0, fee: num(r.delivery_fee), dcost: r.delivery_cost, city: r.customer_city, customer: r.customer_name, no: receiptNo(r) };
+      delivery: r.fulfillment === 'delivery' || num(r.delivery_fee) > 0, fee: num(r.delivery_fee), dcost: r.delivery_cost, city: r.customer_city, customer: r.customer_name, no: receiptNo(r), source: r.lead_source, detail: r.lead_detail, plants: r.plants || 0 };
   });
   // Plants marked sold without a receipt: count them at list price.
   const { results: loose } = await db.prepare(
     `SELECT * FROM plants WHERE status='sold' AND COALESCE(not_a_sale,0)=0 AND sold_at>=? AND sold_at<? AND id NOT IN (SELECT plant_id FROM receipt_items WHERE plant_id IS NOT NULL)`).bind(from, to).all();
-  loose.forEach((p) => sales.push({ kind: 'plant', id: p.id, date: p.sold_at, label: p.name, names: 'No receipt, counted at list price', revenue: num(p.price), cost: plantCost(p) ?? 0, missing: plantCost(p) == null, href: `/admin/plants/${p.id}` }));
+  loose.forEach((p) => sales.push({ kind: 'plant', id: p.id, date: p.sold_at, label: p.name, names: 'No receipt, counted at list price', revenue: num(p.price), cost: plantCost(p) ?? 0, missing: plantCost(p) == null, plants: 1, href: `/admin/plants/${p.id}` }));
   sales.sort((a, b) => (a.date < b.date ? 1 : -1));
   const revenue = r2(sales.reduce((s, x) => s + x.revenue, 0)), cost = r2(sales.reduce((s, x) => s + x.cost, 0));
   // Current inventory.
@@ -58,17 +58,37 @@ function deliveryView(R, stat) {
 </section>`;
 }
 
+// Sales grouped by where the customer came from (set on each receipt).
+function sourceView(R, stat) {
+  const g = new Map();
+  for (const x of R.sales) {
+    const k = x.source || '';
+    const a = g.get(k) || { name: k || 'Not set', set: !!k, sales: 0, plants: 0, revenue: 0, cost: 0, missing: false, list: [] };
+    a.sales++; a.plants += x.plants; a.revenue = r2(a.revenue + x.revenue); a.cost = r2(a.cost + x.cost); a.missing = a.missing || x.missing; a.list.push(x);
+    g.set(k, a);
+  }
+  const rows = [...g.values()].sort((a, b) => b.set - a.set || b.revenue - a.revenue);
+  const top = rows.find((x) => x.set), unset = rows.find((x) => !x.set);
+  return html`<section class="a-card"><h2>Where sales came from</h2>
+  <div class="p-stats">${stat('Top source', top ? top.name : '—', top ? usd(top.revenue) + ' in sales' : 'set sources on receipts')}${stat('Sales with a source', `${R.sales.length - (unset ? unset.sales : 0)} of ${R.sales.length}`)}</div>
+  ${unset ? html`<p class="a-muted">⚠ ${unset.sales} sale${unset.sales > 1 ? 's have' : ' has'} no source yet. Open each one below to set it.</p>` : ''}
+  ${rows.map((x) => html`<details class="p-src" ${x.set ? '' : raw('open')}><summary><span><strong>${x.name}</strong><small>${x.sales} sale${x.sales > 1 ? 's' : ''} · ${x.plants} plant${x.plants === 1 ? '' : 's'} · ${pct(x.revenue, R.revenue)} of revenue</small></span><span class="p-num"><b>${usd(x.revenue)}</b><small>${x.missing ? 'profit incomplete' : usd(x.revenue - x.cost) + ' profit'}</small></span></summary>
+    <ul class="p-rows">${x.list.map((s) => html`<li><a href="${s.href}"><span><strong>${s.label}</strong><small>${s.date}${s.detail ? ' · ' + s.detail : ''} · ${s.names || ''}</small></span><span class="p-num"><b>${usd(s.revenue)}</b></span></a></li>`)}</ul></details>`)}
+  ${R.sales.length ? '' : html`<p class="a-muted">No sales in this period.</p>`}
+</section>`;
+}
+
 export function registerProfit(admin, shell) {
   admin.get('/profit', async (c) => {
     const period = PERIODS.some(([k]) => k === c.req.query('p')) ? c.req.query('p') : 'month';
-    const view = c.req.query('v') === 'delivery' ? 'delivery' : 'sales';
+    const view = ['delivery', 'source'].includes(c.req.query('v')) ? c.req.query('v') : 'sales';
     const R = await report(c.env.DB, period);
     const stat = (label, val, sub = '') => html`<div class="p-stat"><small>${label}</small><b>${val}</b>${sub ? html`<small>${sub}</small>` : ''}</div>`;
     return shell(c, 'Profit', html`
 <div class="a-head"><h1>Profit</h1><a class="a-link" href="/admin/profit.csv?p=${period}&v=${view}">Download CSV</a></div>
-<nav class="p-views" aria-label="Report">${[['sales', 'Sales & stock'], ['delivery', 'Delivery']].map(([k, l]) => html`<a href="?v=${k}&p=${period}" class="${view === k ? 'on' : ''}">${l}</a>`)}</nav>
+<nav class="p-views" aria-label="Report">${[['sales', 'Sales & stock'], ['source', 'By source'], ['delivery', 'Delivery']].map(([k, l]) => html`<a href="?v=${k}&p=${period}" class="${view === k ? 'on' : ''}">${l}</a>`)}</nav>
 <nav class="a-tabs" aria-label="Period">${PERIODS.map(([k, l]) => html`<a href="?v=${view}&p=${k}" class="${period === k ? 'on' : ''}">${l}</a>`)}</nav>
-${view === 'delivery' ? deliveryView(R, stat) : html`
+${view === 'delivery' ? deliveryView(R, stat) : view === 'source' ? sourceView(R, stat) : html`
 <section class="a-card"><h2>Sales</h2>
   <div class="p-stats">${stat('Revenue', usd(R.revenue), 'before tax, incl. delivery')}${stat('Costs', usd(R.cost), 'plants, pots & delivery')}${stat('Profit', usd(R.profit), 'margin ' + pct(R.profit, R.revenue))}${stat('Sales', R.sales.length)}</div>
   ${R.sales.some((s) => s.missing) ? html`<p class="a-muted">⚠ Some sales have no cost entered, so profit is overstated. Add costs on the plant (or the receipt line).</p>` : ''}
@@ -98,8 +118,8 @@ ${R.due.length ? html`<section class="a-card"><h2>Unpaid invoices</h2><ul class=
       c.header('Content-Disposition', `attachment; filename="ocplants-delivery-${period}.csv"`);
       return c.body(rows.join('\n'));
     }
-    const rows = [['Date', 'Sale', 'Items', 'Revenue (pre-tax)', 'Cost', 'Profit', 'Cost missing'].map(q).join(',')]
-      .concat(R.sales.map((s) => [s.date, s.label, s.names, s.revenue, s.cost, r2(s.revenue - s.cost), s.missing ? 'yes' : ''].map(q).join(',')));
+    const rows = [['Date', 'Sale', 'Items', 'Source', 'Source detail', 'Revenue (pre-tax)', 'Cost', 'Profit', 'Cost missing'].map(q).join(',')]
+      .concat(R.sales.map((s) => [s.date, s.label, s.names, s.source, s.detail, s.revenue, s.cost, r2(s.revenue - s.cost), s.missing ? 'yes' : ''].map(q).join(',')));
     c.header('Content-Type', 'text/csv; charset=utf-8');
     c.header('Content-Disposition', `attachment; filename="ocplants-profit-${period}.csv"`);
     return c.body(rows.join('\n'));
