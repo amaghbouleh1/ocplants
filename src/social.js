@@ -8,7 +8,7 @@
 //               user / system-user token that can manage it. Needs: instagram_basic, instagram_content_publish,
 //               pages_show_list, pages_read_engagement, pages_manage_posts.
 // Optional plain-text variables (wrangler.jsonc vars): META_PAGE_ID, META_LOCATION_NORTH_TUSTIN, META_LOCATION_ORANGE_COUNTY.
-import { html } from 'hono/html';
+import { html, raw } from 'hono/html';
 
 const LOCATIONS = { 'north-tustin': 'North Tustin, CA', 'orange-county': 'Orange County, CA' };
 const locId = (env, key) => (key === 'north-tustin' ? env.META_LOCATION_NORTH_TUSTIN : key === 'orange-county' ? env.META_LOCATION_ORANGE_COUNTY : '') || '';
@@ -236,9 +236,40 @@ export function registerSocial(admin, shell) {
         ${p.kind === 'reel' ? html` · ♪ ${p.audio_title || (p.audio_query ? 'auto: ' + p.audio_query : 'auto: trending')}` : ''}
         ${p.ig_permalink ? html` · <a href="${p.ig_permalink}" target="_blank">IG ↗</a>` : ''}</small>
         ${p.error ? html`<small class="a-err">${p.error}</small>` : ''}${p.note ? html`<small>${p.note}</small>` : ''}</span></a></li>`;
-    return shell(c, 'Social', html`<div class="a-head"><h1>Social</h1><a class="a-btn sm" href="/admin/social/music">Choose reel music</a></div>
+    return shell(c, 'Social', html`<div class="a-head"><h1>Social</h1><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><a class="a-btn sm" href="/admin/social/preview">Feed preview</a><a class="a-btn sm" href="/admin/social/music">Choose reel music</a></span></div>
       <div class="a-card"><h2>Instagram + Facebook</h2>${conn}<p class="a-muted">Posts publish automatically at their time (Pacific), checked every 10 minutes. Tap a post to pause it, publish it now or choose its audio.</p></div>
       <ul class="a-list">${results.map(row)}</ul>`);
+  });
+
+  // Instagram profile grid as it will look: queued posts (newest on top) above what is already on the account.
+  admin.get('/social/preview', async (c) => {
+    await ensureSocial(c.env.DB);
+    const { results } = await c.env.DB.prepare(`SELECT * FROM social_posts WHERE to_ig=1 AND status IN ('queued','processing') ORDER BY publish_at DESC`).all();
+    let live = [], user = 'oc_plants', err = '';
+    try {
+      const a = await getAuth(c.env); user = a.igUsername || user;
+      const r = await graph(c.env, 'GET', `/${a.igId}/media`, { fields: 'id,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp,caption', limit: 60 }, a.pageToken);
+      live = (r.data || []).map((m) => ({ img: m.thumbnail_url || m.media_url, kind: m.media_product_type === 'REELS' ? 'reel' : m.media_type === 'CAROUSEL_ALBUM' ? 'carousel' : 'image', href: m.permalink, title: (m.caption || '').split('\n')[0], when: 'Posted' }));
+    } catch (e) { err = 'Could not load the posts already on Instagram: ' + e.message; }
+    const next = results.map((p) => ({ img: p.kind === 'reel' ? p.poster : JSON.parse(p.media)[0], kind: p.kind, href: '/admin/social/' + p.id, title: p.caption.split('\n')[0], when: pt(p.publish_at), day: new Date(p.publish_at).toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric' }) }));
+    const icon = { reel: raw('<svg viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm5 5.5v7l6-3.5z"/></svg>'), carousel: raw('<svg viewBox="0 0 24 24"><path d="M8 3h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 8h1.500v11.500H16V21H5a2 2 0 0 1-2-2z"/></svg>'), image: '' };
+    const cell = (p) => html`<a class="${p.day ? 'nx' : ''}" href="${p.href}"${p.day ? '' : raw(' target="_blank" rel="noopener"')} title="${p.when}: ${p.title}">${p.img ? html`<img src="${p.img}" alt="${p.title}" loading="lazy">` : ''}${icon[p.kind]}${p.day ? html`<small>${p.day}</small>` : ''}</a>`;
+    const n = next.length;
+    return shell(c, 'Feed preview', html`<style>
+      .fp{max-width:470px;margin:0 auto;background:#0b0f14;color:#f5f5f5;border-radius:14px;overflow:hidden}.fp header{padding:16px}.fp header b{font-size:1.05rem}.fp header small{display:block;opacity:.75;margin-top:2px}
+      .fpg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}.fpg a{position:relative;display:block;aspect-ratio:3/4;background:#1d242b;overflow:hidden}.fpg a[hidden]{display:none}
+      .fpg img{width:100%;height:100%;object-fit:cover;display:block}.fpg svg{position:absolute;top:7px;right:7px;width:18px;height:18px;fill:#fff;fill-rule:evenodd;filter:drop-shadow(0 0 2px rgba(0,0,0,.6))}
+      .fpg small{position:absolute;left:5px;bottom:5px;background:rgba(8,21,15,.78);color:#fff;padding:1px 6px;border-radius:4px;font-size:.68rem}.fp.clean small{display:none}
+      .fpc{max-width:470px;margin:0 auto 14px}.fpc input[type=range]{width:100%;min-height:44px}.fpc label{display:flex;gap:8px;align-items:center;min-height:44px}</style>
+      <div class="a-head"><a class="a-back" href="/admin/social">← Social</a><h1>Feed preview</h1></div>
+      ${err ? html`<p class="a-err">${err}</p>` : ''}
+      <div class="fpc"><p id="fpt" aria-live="polite" style="margin:0"></p>
+        <input type="range" id="fpr" min="0" max="${n}" value="${n}" aria-label="Show the feed after this many scheduled posts">
+        <label><input type="checkbox" id="fpd" checked> Show dates on scheduled posts</label></div>
+      <div class="fp" id="fp"><header><b>${user}</b><small>Newest first. Tap a scheduled post to open it.</small></header><div class="fpg">${next.map(cell)}${live.map(cell)}</div></div>
+      <script>(function(){var nx=[].slice.call(document.querySelectorAll('.nx')),r=document.getElementById('fpr'),t=document.getElementById('fpt'),d=document.getElementById('fpd');
+        function go(){var k=+r.value,n=nx.length;nx.forEach(function(a,i){a.hidden=i<n-k});t.textContent=k===0?'Your feed right now':'Your feed after '+nx[n-k].title.split(': ')[0]+' ('+k+' of '+n+' scheduled)'}
+        r.addEventListener('input',go);d.addEventListener('change',function(){document.getElementById('fp').classList.toggle('clean',!d.checked)});go()})()</script>`);
   });
 
   // One page to hear and choose the track for every upcoming reel. Playing a track also plays the reel, so the pairing can be judged.
