@@ -40,9 +40,11 @@ export const SITE = {
 
 // Short silent clips of the real plant, shown after the first photo on its page. R2: interiors/<key>.mp4, with <key>.jpg and <key>-sm.jpg as the first frame.
 export const PLANT_CLIPS = {
-  'yucca-elephantipes-multi-trunk-stone-planter': 'clip-yucca',
-  'money-tree-multi-trunk-lava-glaze-pot': 'clip-money-tree',
-  'queensland-bottle-tree-concrete-planter': 'clip-bottle-tree',
+  'yucca-elephantipes-multi-trunk-stone-planter': 'clip-yucca-2',
+  'money-tree-multi-trunk-lava-glaze-pot': 'clip-money-tree-2',
+  'queensland-bottle-tree-concrete-planter': 'clip-bottle-tree-2',
+  'queensland-bottle-tree-with-exposed-roots-32-inch': 'clip-bottle-exposed-roots',
+  'queensland-bottle-tree-caudex-charcoal-bowl': 'clip-bottle-sculptural-base',
 };
 
 // Filterable tags. slug -> label + SEO copy for its own landing page (/shop/<slug>).
