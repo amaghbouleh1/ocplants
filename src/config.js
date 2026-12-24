@@ -33,6 +33,8 @@ export const SITE = {
     { key: 'bottle-tree-dining', alt: 'Slender Queensland bottle tree in a stone bowl with a dining room behind it', href: '/plants/queensland-bottle-tree-slender-stone-bowl' },
     { key: 'bottle-tree-caudex', alt: 'Young Queensland bottle tree with a gnarled golden base in a charcoal bowl', href: '/plants/queensland-bottle-tree-caudex-charcoal-bowl' },
   ],
+  // Shown on the shop page and on every available plant.
+  bundleOffer: 'Buy two pieces and take 10% off. Buy three and take 15% off.',
   reviewSummary: { rating: 5.0, count: 21, source: 'Facebook Marketplace' },
 };
 

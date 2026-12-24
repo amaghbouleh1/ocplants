@@ -53,7 +53,7 @@ const wordmark = (cls = '') => html`<a class="wordmark ${cls}" href="/"><span cl
 const fronds = raw('<div class="fronds" aria-hidden="true"><i></i><i></i></div>');
 export { fronds };
 
-const ASSET_V = 24;
+const ASSET_V = 25;
 // Footer links to the "where to buy" plant pages and city pages (kept here to avoid a circular import).
 const SPECIES_NAV = [['/orange-county/queensland-bottle-tree', 'Queensland bottle trees'], ['/orange-county/zz-plant', 'ZZ plants'], ['/orange-county/dracaena-marginata', 'Dracaena'], ['/orange-county/ponytail-palm', 'Ponytail palms'], ['/orange-county/money-tree', 'Money trees'], ['/orange-county/rubber-plant', 'Rubber plants'], ['/orange-county/agave', 'Agaves']];
 const CITY_NAV = [['/areas/newport-beach', 'Newport Beach'], ['/areas/laguna-beach', 'Laguna Beach'], ['/areas/irvine', 'Irvine'], ['/areas/tustin', 'Tustin'], ['/areas/orange', 'Orange'], ['/areas/costa-mesa', 'Costa Mesa'], ['/areas/huntington-beach', 'Huntington Beach'], ['/areas/yorba-linda', 'Yorba Linda'], ['/areas/dana-point', 'Dana Point'], ['/areas/san-clemente', 'San Clemente'], ['/areas/mission-viejo', 'Mission Viejo']];
@@ -63,6 +63,7 @@ export function layout(c, { title, description, path = c.req.path, image, schema
   const env = c.env;
   const k = contact(env);
   const own = ownVisit(c), cookies = c.req.header('cookie') || '';
+  const joined = c.req.query('joined'); // set after the footer email form is sent
   const canonical = k.url + path;
   const ogImage = image ? (image.startsWith('http') ? image : k.url + image) : k.url + '/og.jpg';
   // Add the brand only when it fits: Google shows about 60 characters of a title.
@@ -126,6 +127,15 @@ ${trackingHead(env, track, own)}
       <p class="footer-note">Statement plants, indoor trees and custom installations. Pickup in ${SITE.locality}; hand delivery across Southern California.</p>
       <p class="footer-contact">${k.tel ? html`<a href="tel:${k.tel}">${k.telDisplay}</a>` : ''}${k.email ? html`<a href="mailto:${k.email}">${k.email}</a>` : ''}${SITE.instagram ? html`<a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram ${SITE.instagramHandle}<span class="sr-only"> (opens in a new tab)</span></a>` : ''}${SITE.googleReview ? html`<a href="${SITE.googleReview}" target="_blank" rel="noopener">Review us on Google<span class="sr-only"> (opens in a new tab)</span></a>` : ''}</p>
     </div>
+    <form class="drops" id="drops" method="post" action="/subscribe">
+      <h2><label for="drops-email">New arrivals by email</label></h2>
+      ${joined === '1' ? html`<p class="drops-ok" role="status">You're on the list. We'll email when new pieces arrive.</p>` : html`
+      ${joined === '0' ? html`<p class="drops-err" role="alert">That email address doesn't look right. Check it and try again.</p>` : ''}
+      <p>A short email when new pieces are ready, before they're listed anywhere else.</p>
+      <div class="drops-row"><input id="drops-email" type="email" name="email" autocomplete="email" placeholder="you@example.com" required maxlength="200">
+      <input class="hp" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn sm">Join the list</button></div>
+      <p class="drops-fine">Unsubscribe any time. <a href="/privacy">Privacy</a></p>`}
+    </form>
     <div class="footer-grid">
       <div>
         <h2>Shop</h2>
