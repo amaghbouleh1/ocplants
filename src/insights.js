@@ -20,6 +20,7 @@
 import { html, raw } from 'hono/html';
 import { getAuth } from './social.js';
 import { photosOf, img } from './lib.js';
+import { pushAlert, pushText, placeOf } from './push.js';
 
 const DAY = 864e5;
 export const pacificDay = (t = Date.now()) => new Date(t - 8 * 3600e3).toISOString().slice(0, 10);
@@ -70,17 +71,30 @@ export async function countView(c) {
     if (!ua || BOT.test(ua) || ownVisit(c)) return c.body(null, 204);
     const site = c.req.header('sec-fetch-site');
     if (site && site !== 'same-origin') return c.body(null, 204);
-    let p = '';
-    try { p = String((JSON.parse(await c.req.text()) || {}).p || ''); } catch (e) { return c.body(null, 204); }
+    let b = {};
+    try { b = JSON.parse(await c.req.text()) || {}; } catch (e) { return c.body(null, 204); }
+    const p = String(b.p || '');
     if (!p.startsWith('/') || p.startsWith('/admin') || p.startsWith('/r/')) return c.body(null, 204);
     const path = (p.replace(/\/+$/, '') || '/').toLowerCase().replace(/[^a-z0-9/_.-]/g, '').slice(0, 200);
-    const db = c.env.DB;
+    const db = c.env.DB, place = placeOf(c);
     c.executionCtx.waitUntil((async () => {
       await ensureInsights(db);
       await db.prepare(`INSERT INTO page_views (day, path, views) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET views=views+1`).bind(pacificDay(), path).run();
+      // Phone alert when someone arrives: first visit ever, or back after at least 30 minutes away.
+      if ((b.v === 'new' || b.v === 'back') && c.env.NTFY_TOPIC && await underCap(db, 'visitor', 200)) {
+        const from = pushText(b.s, 40), who = place ? 'Someone in ' + place : 'Someone';
+        if (b.v === 'new') await pushAlert(c.env, 'OC Plants: new visitor', `${who} landed on ${path}${from ? ', from ' + from : ''}.`, { priority: 'default', tags: 'wave', path });
+        else await pushAlert(c.env, 'OC Plants: returning visitor', `${who} is back, on ${path}${/^[0-9a-z ]{1,24}$/.test(String(b.a || '')) ? '. Last visit ' + b.a + ' ago' : ''}${from ? ', from ' + from : ''}.`, { priority: 'default', tags: 'repeat', path });
+      }
     })().catch((e) => console.error('countView', e)));
   } catch (e) { /* never break a page over analytics */ }
   return c.body(null, 204);
+}
+
+// Daily ceiling on one kind of alert, so a burst of traffic cannot flood the phone. Counts in the metrics table.
+async function underCap(db, kind, max) {
+  const r = await db.prepare(`INSERT INTO metrics (day, source, entity, metric, value) VALUES (?, 'site', 'alerts', ?, 1) ON CONFLICT(day, source, entity, metric) DO UPDATE SET value=value+1 RETURNING value`).bind(pacificDay(), 'push_' + kind).first();
+  return !r || r.value <= max;
 }
 
 // Taps on Text, Call and Email links, counted per page (same rules as page views: real browsers, not your own visits).
@@ -95,10 +109,15 @@ export async function countTap(c) {
     const p = String(b.p || ''), m = String(b.m || '');
     if (!p.startsWith('/') || p.startsWith('/admin') || p.startsWith('/r/') || !['text', 'call', 'email'].includes(m)) return c.body(null, 204);
     const path = (p.replace(/\/+$/, '') || '/').toLowerCase().replace(/[^a-z0-9/_.-]/g, '').slice(0, 200);
-    const db = c.env.DB;
+    const db = c.env.DB, place = placeOf(c);
     c.executionCtx.waitUntil((async () => {
       await ensureInsights(db);
       await db.prepare(`INSERT INTO metrics (day, source, entity, metric, value) VALUES (?, 'site', ?, ?, 1) ON CONFLICT(day, source, entity, metric) DO UPDATE SET value=value+1`).bind(pacificDay(), 'page:' + path, 'tap_' + m).run();
+      // Phone alert: they opened a text, call or email to you. Whether they sent it shows up in your own messages.
+      if (c.env.NTFY_TOPIC && await underCap(db, 'tap', 100)) {
+        const what = { text: 'Text', call: 'Call', email: 'Email' }[m];
+        await pushAlert(c.env, `OC Plants: ${what} tapped`, `${place ? 'Someone in ' + place : 'Someone'} tapped ${what} on ${path}. Watch your ${m === 'email' ? 'inbox' : 'phone'}.`, { tags: m === 'call' ? 'telephone_receiver' : m === 'email' ? 'email' : 'speech_balloon', path });
+      }
     })().catch((e) => console.error('countTap', e)));
   } catch (e) { /* never break a page over analytics */ }
   return c.body(null, 204);
@@ -386,7 +405,7 @@ async function sums(db, from, to) {
     q(`SELECT metric, SUM(value) v FROM metrics WHERE source='ga4' AND entity='site' AND day>=? AND day<=? GROUP BY metric`, from, to),
     q(`SELECT metric, SUM(value) v FROM metrics WHERE source='facebook' AND day>=? AND day<=? GROUP BY metric`, from, to),
     q(`SELECT platform metric, SUM(n) v FROM market_chats WHERE day>=? AND day<=? GROUP BY platform`, from, to),
-    q(`SELECT metric, SUM(value) v FROM metrics WHERE source='site' AND day>=? AND day<=? GROUP BY metric`, from, to),
+    q(`SELECT metric, SUM(value) v FROM metrics WHERE source='site' AND entity LIKE 'page:%' AND day>=? AND day<=? GROUP BY metric`, from, to),
   ]);
   const m = (r) => Object.fromEntries((r.results || []).map((x) => [x.metric, x.v || 0]));
   return { views: pv.results[0].v, inquiries: inq.results[0].v, ads: m(ads), ig: m(ig), followers: igF.results[0] ? igF.results[0].v : null, gsc: m(gsc), ga: m(ga), fb: m(fb), mk: m(mk), taps: m(tp) };

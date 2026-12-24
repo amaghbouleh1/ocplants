@@ -12,7 +12,7 @@ import { registerMedia } from './media.js';
 import { registerArrange } from './arrange.js';
 import { registerSubscribers } from './subscribers.js';
 import { registerOutreach } from './outreach.js';
-import { pushAlert } from './pages.js';
+import { pushAlert } from './push.js';
 import { slugify, money, photosOf, img, parseTags, makeSession, checkSession, safeEqual, today, plantCost } from './lib.js';
 
 const admin = new Hono();
