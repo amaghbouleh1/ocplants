@@ -421,14 +421,26 @@ admin.get('/inquiries', async (c) => {
   ).all().catch(() => ({ results: [] }));
   const real = results.filter((r) => !r.spam), filtered = results.filter((r) => r.spam);
   return shell(c, 'Inbox', html`
-<div class="a-head"><h1>Inbox</h1><form method="post" action="/admin/inquiries/test-push"><button class="a-btn ghost">Send a test phone alert</button></form></div>
-${c.req.query('push') ? html`<p class="a-note" role="status">${c.req.query('push') === 'push:ok' ? 'Test alert sent. Your phone should show "OC Plants: test alert" within a few seconds.' : c.req.query('push') === 'push:not set up' ? 'Phone alerts are not set up: the NTFY_TOPIC secret is missing or empty.' : 'The test alert did not send (' + c.req.query('push') + ').'}</p>` : ''}
+<div class="a-head"><h1>Inbox</h1><div style="display:flex;gap:8px;flex-wrap:wrap"><form method="post" action="/admin/inquiries/test-push"><button class="a-btn ghost">Send a test phone alert</button></form><form method="post" action="/admin/inquiries/test-email"><button class="a-btn ghost">Send a test email alert</button></form></div></div>
+${c.req.query('push') ? html`<p class="a-note" role="status">${c.req.query('push') === 'push:ok' ? 'Test alert sent. Your phone should show "OC Plants: test alert" within a few seconds.' : c.req.query('push') === 'email:sent' ? 'Test email sent to your alert address. It should arrive within a minute.' : c.req.query('push') === 'email:not configured' ? 'Email alerts are not set up on this site.' : c.req.query('push') === 'push:not set up' ? 'Phone alerts are not set up: the NTFY_TOPIC secret is missing or empty.' : 'The test alert did not send (' + c.req.query('push') + ').'}</p>` : ''}
 ${real.length ? '' : html`<p class="a-muted">No messages yet.</p>`}
 ${real.map(msgCard)}
 ${filtered.length ? html`<details class="a-card"><summary>Filtered (${filtered.length}): spam, sales pitches and your own tests. No alerts or ad conversions were sent for these.</summary>${filtered.map(msgCard)}</details>` : ''}`);
 });
 admin.post('/inquiries/test-push', async (c) => {
   const r = await pushAlert(c.env, 'OC Plants: test alert', 'Phone alerts are working. Tap to open your Inbox.');
+  return c.redirect('/admin/inquiries?push=' + encodeURIComponent(r), 303);
+});
+// Sends the same kind of email a new inquiry sends, so a mail-provider change can be checked without a fake inquiry.
+admin.post('/inquiries/test-email', async (c) => {
+  let r = 'email:not configured';
+  if (c.env.MAILER && c.env.CONTACT_EMAIL) {
+    try {
+      await c.env.MAILER.send({ from: { email: c.env.MAIL_FROM || 'website@ocplants.com', name: 'OC Plants Website' }, to: c.env.CONTACT_EMAIL,
+        subject: 'OC Plants: test email alert', text: 'Email alerts for new inquiries are working. This is a test sent from the admin Inbox.' });
+      r = 'email:sent';
+    } catch (e) { r = 'email:' + (e.code || '') + ' ' + String(e.message || e).slice(0, 160); }
+  }
   return c.redirect('/admin/inquiries?push=' + encodeURIComponent(r), 303);
 });
 admin.post('/inquiries/:id/not-spam', async (c) => {
