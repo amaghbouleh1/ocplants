@@ -81,7 +81,7 @@ ${avail.length ? '' : html`<p class="a-muted">No available plants.</p>`}`);
     return shell(c, `Crosspost: ${p.name}`, html`
 <div class="a-head"><a class="a-back" href="/admin/crosspost">← Crosspost</a><a class="a-link" href="/plants/${p.slug}" target="_blank">View on site ↗</a></div>
 <h1 class="x-title">${p.name}</h1>
-${p.status !== 'sold' ? html`<div class="a-card">${field('x-msg-link', 'Link to send in messages (your phone alert will say "from a link you sent")', `https://ocplants.com/plants/${p.slug}?via=msg`)}</div>` : ''}
+${p.status !== 'sold' ? html`<div class="a-card">${field('x-msg-link', 'Link to send in messages (your phone alert will say "from a link you sent")', `https://ocplants.com/m/${p.slug}`)}</div>` : ''}
 ${p.status === 'sold' ? html`<p class="a-err"><strong>This plant is sold.</strong> Remove it from any marketplace still marked as posted, then mark it removed below.</p>` : ''}
 <div class="a-card"><h2>Photos (${photos.length})</h2>
   <p class="a-muted">The first photo is the cover. Tap a photo to open it full size, or use Download.</p>
