@@ -543,8 +543,14 @@ export async function notify(env, r) {
   const text = `New ${r.kind} inquiry from ${r.name}${r.city ? ' (' + r.city + ')' : ''}\nPhone: ${r.phone || '-'}\nEmail: ${r.email || '-'}\n\n${r.message}\n\n${r.source ? 'Found us via: ' + r.source + '\n\n' : ''}Reply from the admin Inbox: ${(env.SITE_URL || 'https://ocplants.com').replace(/\/$/, '')}/admin/inquiries`;
   const out = [];
   if (env.NTFY_TOPIC) {
-    try { await fetch(`https://ntfy.sh/${env.NTFY_TOPIC}`, { method: 'POST', body: text, headers: { Title: 'OC Plants inquiry', Tags: 'potted_plant' } }); out.push('push:ok'); }
-    catch (e) { out.push('push:' + e.message); }
+    // Phone alert through ntfy. It carries no name, phone number or message: tapping it opens the admin Inbox, where the inquiry is.
+    const inbox = (env.SITE_URL || 'https://ocplants.com').replace(/\/$/, '') + '/admin/inquiries';
+    const ascii = (x) => h(x).replace(/[^\x20-\x7E]/g, '').slice(0, 60);
+    try {
+      const res = await fetch(`https://ntfy.sh/${env.NTFY_TOPIC}`, { method: 'POST', body: `New ${ascii(r.kind) || 'website'} inquiry${r.city ? ' from ' + ascii(r.city) : ''}. Tap to open your Inbox.`,
+        headers: { Title: 'OC Plants: new inquiry', Tags: 'potted_plant', Priority: 'high', Click: inbox } });
+      out.push(res.ok ? 'push:ok' : 'push:failed ' + res.status);
+    } catch (e) { out.push('push:' + e.message); }
   }
   if (env.MAILER && env.CONTACT_EMAIL) {
     try {
