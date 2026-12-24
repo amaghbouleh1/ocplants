@@ -21,7 +21,7 @@ const sessionKey = (env) => env.SESSION_SECRET || (env.ADMIN_PASSWORD ? 'ocp-ses
 const shell = (c, title, body, { nav = true } = {}) => c.html(html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>${title} · OC Plants Admin</title>
-<link rel="stylesheet" href="/css/admin.css?v=8"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/css/admin.css?v=9"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1F2A1E"></head>
 <body>
 ${nav ? html`<header class="a-top"><a class="a-brand" href="/admin">OC Plants</a>
@@ -76,7 +76,7 @@ admin.get('/', async (c) => {
   ).bind(...(f === 'all' ? [] : [f])).all();
   const counts = Object.fromEntries((await c.env.DB.prepare('SELECT status, COUNT(*) n FROM plants GROUP BY status').all()).results.map((r) => [r.status, r.n]));
   return shell(c, 'Plants', html`
-<div class="a-head"><h1>Plants</h1><span class="a-head-btns"><a class="a-btn ghost" href="/admin/arrange">Reorder</a><a class="a-btn" href="/admin/plants/new">+ New listing</a></span></div>
+<div class="a-head"><h1>Plants</h1><span class="a-head-btns"><a class="a-btn ghost" href="/admin/arrange${f === 'sold' ? '?s=sold' : ''}">Reorder</a><a class="a-btn" href="/admin/plants/new">+ New listing</a></span></div>
 ${c.req.query('pinged') ? html`<p class="a-note">Sent to Bing and other IndexNow search engines: ${c.req.query('pinged')}</p>` : ''}
 <nav class="a-tabs" aria-label="Filter plants">${[['available', 'Available'], ['sold', 'Sold'], ['hidden', 'Drafts'], ['all', 'All']].map(([k, l]) => html`<a href="?s=${k}" class="${f === k ? 'on' : ''}">${l}${counts[k] != null ? ` (${counts[k]})` : ''}</a>`)}</nav>
 <form method="post" action="/admin/indexnow" class="a-inline"><button class="a-btn sm ghost">Notify search engines of all pages</button></form>
@@ -120,7 +120,7 @@ function plantForm(c, p = {}) {
       <label>Status${sel('status', p.status || 'available', [['available', 'Available'], ['sold', 'Sold'], ['hidden', 'Draft (hidden)']])}</label>
     </div>
     ${p.featured ? html`<input type="hidden" name="featured" value="${p.featured}">` : ''}
-    <p class="a-muted">To move this plant up or down on the shop and home pages, use <a href="/admin/arrange">Reorder</a>. New listings show first until you place them.</p>
+    <p class="a-muted">To move this plant up or down on the shop and home pages, use <a href="/admin/arrange">Reorder</a>. New listings show first until you place them. Sold plants have their own order for the Collected page.</p>
   </section>
 
   <section class="a-card a-costs">
@@ -135,7 +135,6 @@ function plantForm(c, p = {}) {
       <label>Date bought<input type="date" name="acquired_at" value="${p.acquired_at || ''}"></label>
     </div>
     <label>Where from / notes<input name="cost_notes" value="${p.cost_notes || ''}" placeholder="e.g. Marketplace seller in Fullerton; pot from HomeGoods"></label>
-    <label>Order on the Collected page<input name="collected_rank" inputmode="numeric" value="${p.collected_rank ?? ''}" placeholder="1 = shown first; leave blank to sort by sale date"></label>
     <label class="a-check"><input type="checkbox" name="not_a_sale" value="1" ${p.not_a_sale ? 'checked' : ''}> Not a sale (gift or sold at cost): show it in Collected but leave it out of the profit report</label>
     <p class="a-cost-sum" id="cost-sum" aria-live="polite"></p>
   </section>
@@ -224,10 +223,9 @@ async function readPlant(c) {
     plant_cost: num(one('plant_cost')), pot_cost: num(one('pot_cost')), extra_cost: num(one('extra_cost')),
     acquired_at: /^\d{4}-\d{2}-\d{2}$/.test(one('acquired_at')) ? one('acquired_at') : null, cost_notes: one('cost_notes').slice(0, 300) || null,
     not_a_sale: one('not_a_sale') ? 1 : 0,
-    collected_rank: /^\d{1,3}$/.test(one('collected_rank')) ? +one('collected_rank') : null,
   };
 }
-const FIELDS = ['name', 'botanical', 'price', 'status', 'height_in', 'width_in', 'pot_diameter_in', 'pot_height_in', 'vessel', 'light', 'care', 'pet_safety', 'placement', 'tags', 'notes', 'description', 'seo_title', 'meta_description', 'photos', 'featured', 'plant_cost', 'pot_cost', 'extra_cost', 'acquired_at', 'cost_notes', 'not_a_sale', 'collected_rank'];
+const FIELDS = ['name', 'botanical', 'price', 'status', 'height_in', 'width_in', 'pot_diameter_in', 'pot_height_in', 'vessel', 'light', 'care', 'pet_safety', 'placement', 'tags', 'notes', 'description', 'seo_title', 'meta_description', 'photos', 'featured', 'plant_cost', 'pot_cost', 'extra_cost', 'acquired_at', 'cost_notes', 'not_a_sale'];
 
 async function uniqueSlug(db, base, id = 0) {
   let slug = base || 'plant', i = 2;
@@ -281,7 +279,7 @@ admin.post('/plants/:id/duplicate', async (c) => {
   const p = await c.env.DB.prepare('SELECT * FROM plants WHERE id=?').bind(c.req.param('id')).first();
   if (!p) return c.notFound();
   const slug = await uniqueSlug(c.env.DB, p.slug + '-copy');
-  const copy = { ...p, status: 'hidden', photos: '[]', featured: 0, description: '', seo_title: null, meta_description: null, notes: null, plant_cost: null, pot_cost: null, extra_cost: null, acquired_at: null, cost_notes: null, not_a_sale: 0, collected_rank: null };
+  const copy = { ...p, status: 'hidden', photos: '[]', featured: 0, description: '', seo_title: null, meta_description: null, notes: null, plant_cost: null, pot_cost: null, extra_cost: null, acquired_at: null, cost_notes: null, not_a_sale: 0 };
   const r = await c.env.DB.prepare(`INSERT INTO plants (slug, ${FIELDS.join(',')}) VALUES (?, ${FIELDS.map(() => '?').join(',')})`)
     .bind(slug, ...FIELDS.map((k) => copy[k])).run();
   return c.redirect(`/admin/plants/${r.meta.last_row_id}`, 303);

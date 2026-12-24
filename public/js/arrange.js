@@ -9,7 +9,7 @@
     const r = rows();
     r.forEach((li, i) => {
       li.querySelector('.o-num').textContent = i + 1;
-      li.classList.toggle('o-last-home', i === home - 1 && r.length > home);
+      li.classList.toggle('o-last-home', home > 0 && i === home - 1 && r.length > home);
       li.querySelector('[data-move=top]').disabled = li.querySelector('[data-move=up]').disabled = i === 0;
       li.querySelector('[data-move=down]').disabled = i === r.length - 1;
     });
@@ -69,7 +69,7 @@
   save.addEventListener('click', async () => {
     const now = ids(); save.disabled = true; save.textContent = 'Saving…';
     try {
-      const r = await fetch('/admin/arrange', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: now }) });
+      const r = await fetch('/admin/arrange', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: list.dataset.status, ids: now }) });
       if (!r.ok || r.redirected || !(await r.json()).ok) throw new Error();
       saved = now.join(); refresh();
       if (!dirty()) save.textContent = 'Saved. The site updates within a minute.';
