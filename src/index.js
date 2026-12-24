@@ -12,6 +12,7 @@ import { publicReceipt } from './receipts.js';
 import { socialTick } from './social.js';
 import { countView, insightsTick } from './insights.js';
 import { serveImg } from './media.js';
+import { subscribe, unsubscribe } from './subscribers.js';
 import STARTER_POSTS from './starter-posts.js';
 import STARTER_PLANTS, { EXISTING_PHOTOS } from './starter-plants.js';
 
@@ -140,6 +141,8 @@ app.get('/orange-county/:species', G.speciesPage);
 app.get('/areas', G.cityHub);
 app.get('/areas/:city', G.cityPage);
 app.post('/contact', P.submitContact);
+app.post('/subscribe', subscribe);
+app.get('/unsubscribe', unsubscribe);
 
 // Photos in R2: plant photos (plants/, posts/) plus new Instagram and interior media (ig/, interiors/). See src/media.js.
 app.get('/img/:folder/:file', serveImg);

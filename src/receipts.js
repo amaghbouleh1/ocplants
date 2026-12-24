@@ -6,6 +6,7 @@ import { careFor } from './care.js';
 import { img, photosOf, today, botanicalHtml, plantCost } from './lib.js';
 import { pingIndexNow } from './indexnow.js';
 import { SITE } from './config.js';
+import { addToList } from './subscribers.js';
 
 const PAYMENT_METHODS = ['Zelle', 'Cash', 'Venmo', 'Apple Pay', 'Card', 'Check', 'Other'];
 // Where a sale came from. Private: used on the receipt form and the Profit page, never on the customer's receipt.
@@ -351,6 +352,7 @@ ${results.length ? '' : html`<p class="a-muted">No receipts yet. Create one afte
       const res = await db.prepare(`INSERT INTO receipts (token, ${cols}) VALUES (?, ${vals.map(() => '?').join(',')})`).bind(newToken(), ...vals).run();
       id = res.meta.last_row_id;
     }
+    if (kind === 'receipt') await addToList(db, one('customer_email'), 'customer'); // buyers join the new-arrivals list
     const stmts = [db.prepare('DELETE FROM receipt_items WHERE receipt_id=?').bind(id)];
     all.forEach((i, pos) => stmts.push(db.prepare('INSERT INTO receipt_items (receipt_id, plant_id, name, botanical, detail, photo, price, qty, care, position, cost) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
       .bind(id, i.plant_id || null, i.name, i.botanical || null, i.detail || null, i.photo || null, i.price, i.qty || 1, i.care || null, pos, i.cost ?? null)));

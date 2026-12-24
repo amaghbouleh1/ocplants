@@ -1,6 +1,7 @@
 import { sendMetaLead } from './tracking.js';
 import { html, raw } from 'hono/html';
 import { SITE, TAGS, SERVICE_AREAS, REVIEWS, FAQ, INTERIORS, PAIRINGS, ALSO_SOURCED, PLANT_CLIPS, pickInteriors } from './config.js';
+import { addToList } from './subscribers.js';
 import { layout, contact, fronds } from './layout.js';
 import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, breadcrumbs, tagLinks, roomsGallery } from './components.js';
 import { speciesLinks, cityLinks, arrow } from './guides.js';
@@ -181,7 +182,7 @@ export async function shop(c) {
   <h1 class="h1">${h1}</h1>
   <p class="lede">${tag ? tag.intro : 'Each plant below is a single piece, photographed as-is. Reserve by text or message, then pick up in North Tustin or choose hand delivery.'}</p>
 </section>
-<section class="wrap">${tagChips(TAGS, tag?.slug)}</section>
+<section class="wrap">${tagChips(TAGS, tag?.slug)}${SITE.bundleOffer && results.length > 1 ? html`<p class="bundle">${SITE.bundleOffer}</p>` : ''}</section>
 <section class="section tight" aria-labelledby="results-h"><div class="wrap"><h2 class="sr-only" id="results-h">Plants</h2>${grid(results)}</div></section>
 ${!tag || tag.slug === 'statement' || tag.slug === 'tall' ? roomsGallery({ heading: 'Statement plants in real rooms', intro: 'One sculptural plant gives a whole room a focal point. Pieces from our collection, photographed at golden hour.', items: pickInteriors('yucca-sunlit-wall', 'bottle-tree-corner', 'audrey-piano'), more: ['/installations', 'More interiors'] }) : ''}
 ${ctaBand(c.env)}`,
@@ -250,7 +251,8 @@ export async function plant(c) {
                <a class="btn" href="${smsHref(c.env, smsText)}">Text to reserve</a>
                <a class="btn ghost" href="#inquire">Send a message</a>
              </div>
-             <p class="fine">${/pickup only/i.test(p.description || '') ? 'Pickup only, in North Tustin.' : 'Pickup in North Tustin. Hand delivery available.'} Zelle or cash. Please look the plant over before paying: sales are final once it goes home (<a href="/returns">returns</a>).</p>`}
+             <p class="fine">${/pickup only/i.test(p.description || '') ? 'Pickup only, in North Tustin.' : 'Pickup in North Tustin. Hand delivery available.'} Zelle or cash. Please look the plant over before paying: sales are final once it goes home (<a href="/returns">returns</a>).</p>
+             ${SITE.bundleOffer ? html`<p class="fine bundle-note">${SITE.bundleOffer} <a href="/shop">See what else is available</a>.</p>` : ''}`}
     <dl class="specs">${specs.map(([a, b]) => html`<div><dt>${a}</dt><dd>${b}</dd></div>`)}</dl>
     <div class="prose">${raw(md(p.description))}</div>
     ${tags.length ? html`<p class="tag-links">${tagLinks(p)}</p>` : ''}
@@ -512,6 +514,7 @@ ${inquiryForm({ kind: v('kind', 30) || 'purchase', values: { name: v('name'), ph
   const id = ins.meta.last_row_id;
   // Filtered messages stay in the Inbox (under Filtered) but send no alert and no Lead event to Google or Meta.
   if (spam) return c.redirect('/contact?sent=1', 303);
+  c.executionCtx.waitUntil(addToList(c.env.DB, row.email, 'inquiry'));
   c.executionCtx.waitUntil(Promise.all([notify(c.env, row), sendMetaLead(c.env, c.req, row, id)]).then(([a, b]) =>
     c.env.DB.prepare('UPDATE inquiries SET notify_status=? WHERE id=?').bind([a, b].filter(Boolean).join(' | ').slice(0, 500), id).run().catch(() => {})));
   return c.redirect('/contact?sent=1&lid=' + id, 303);
@@ -589,11 +592,12 @@ export function privacy(c) {
 <ul>
 <li><strong>Messages you send us.</strong> Your name, phone number, email, city and message, the plant you asked about, and how you found the site (for example a search engine or an ad).</li>
 <li><strong>Purchases.</strong> When you buy a plant we keep a receipt: your name, the phone number or email you want it sent to, your city, what you bought, the price, the payment method (such as cash or Zelle) and whether it was picked up or delivered. We never take card or bank details on this site.</li>
+<li><strong>Email updates.</strong> Your email address, if you join our list for new arrivals at the bottom of any page.</li>
 <li><strong>Use of the site.</strong> Pages you view, links you click, your browser and device type, approximate location from your IP address, and the page that sent you here. This comes from the analytics and advertising tools described below and from our hosting provider's security logs.</li>
 </ul>
 
 <h2>How we use it</h2>
-<p>To reply to you, arrange pickup or delivery, send your receipt and care notes, ask for a review, keep business and tax records, keep the site secure, and understand which pages and ads work so we can improve them.</p>
+<p>To reply to you, arrange pickup or delivery, send your receipt and care notes, ask for a review, keep business and tax records, keep the site secure, and understand which pages and ads work so we can improve them. If you joined our email list, bought from us or wrote to us with your email address, we may also send an occasional email about new arrivals. Every one of those emails has an unsubscribe link.
 
 <h2>Who receives it</h2>
 <ul>
