@@ -97,6 +97,10 @@ app.route('/admin', admin);
 registerAgentRoutes(app);
 
 app.get('/', P.home);
+// Short links to send in chats: /m opens the shop and /m/<plant> opens that plant, both tagged so the phone alert says "from a link you sent".
+app.get('/m', (c) => c.redirect('/shop?via=msg', 302));
+app.get('/m/:slug', (c) => c.redirect('/plants/' + String(c.req.param('slug')).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 120) + '?via=msg', 302));
+
 app.get('/shop', P.shop);
 app.get('/shop/:tag', P.shop);
 app.get('/plants/:slug', P.plant);
