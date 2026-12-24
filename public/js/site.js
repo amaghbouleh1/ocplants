@@ -26,54 +26,6 @@
   }
 
 
-  // Cookie notice entrance: a brass seed glows in the corner and the card pours out of it, narrow neck first, the way a
-  // window leaves a dock. Played once per visit; later pages fade in. Skipped entirely when motion is reduced.
-  var ccEl = d.querySelector('[data-cc-banner]'), ccCard = ccEl && ccEl.querySelector('.cc-card'), ccSeed = ccEl && ccEl.querySelector('.cc-seed');
-  var ccMotion = !!(ccCard && ccCard.animate && window.matchMedia && !matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var ccFrames = function () {
-    var N = 30, K = 10, ox = 28 / Math.max(ccCard.offsetWidth, 1) * 100, neck = 2.4, out = [];
-    var eo = function (x) { return 1 - Math.pow(1 - x, 3); }, eio = function (x) { return 0.5 - Math.cos(Math.PI * x) / 2; };
-    for (var i = 0; i <= N; i++) {
-      var t = i / N, L = [], R = [];
-      for (var k = 0; k <= K; k++) {
-        var r = k / K, e = eio(Math.max(0, Math.min(1, (t - 0.4 * r) / 0.6)));   // the top opens first, the neck by the seed last
-        L.push(((ox - neck) * (1 - e)).toFixed(2) + '% ' + (r * 100).toFixed(1) + '%');
-        R.unshift(((ox + neck) + (100 - ox - neck) * e).toFixed(2) + '% ' + (r * 100).toFixed(1) + '%');
-      }
-      out.push({ clipPath: 'polygon(' + L.concat(R).join(',') + ')', transform: 'scaleY(' + (0.04 + 0.96 * eo(Math.min(1, t / 0.55))).toFixed(3) + ')', opacity: Math.min(1, t / 0.12).toFixed(2) });
-    }
-    return out;
-  };
-  var ccClose = function (bn) {
-    if (!ccMotion || bn !== ccEl || !ccEl.classList.contains('cc-on')) { bn.remove(); return; }
-    ccEl.classList.remove('cc-on');
-    if (ccSeed) ccSeed.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)', offset: 0.7 }, { opacity: 0, transform: 'scale(.2)' }], { duration: 520, easing: 'ease-out' });
-    var a = ccCard.animate(ccFrames().reverse(), { duration: 380, easing: 'ease-in', fill: 'forwards' });
-    a.onfinish = function () { setTimeout(function () { bn.remove(); }, 140); };
-  };
-  if (ccMotion) {
-    var ccSeen = false; try { ccSeen = sessionStorage.getItem('ocp_ccg') === '1'; } catch (x) {}
-    if (!ccSeen) {
-      ccEl.classList.add('cc-js');
-      var ccOpen = function () {
-        try { sessionStorage.setItem('ocp_ccg', '1'); } catch (x) {}
-        if (ccSeed) ccSeed.animate([{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'scale(1)', offset: 0.22 }, { opacity: 1, transform: 'scale(1)', offset: 0.62 }, { opacity: 0, transform: 'scale(.4)' }], { duration: 1250, easing: 'ease-out' });
-        setTimeout(function () {
-          var kids = ccCard.children, i;
-          for (i = 0; i < kids.length; i++) kids[i].animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], { duration: 820, easing: 'ease-out' });
-          var a = ccCard.animate(ccFrames(), { duration: 820, easing: 'linear' });
-          ccEl.classList.add('cc-on');
-          a.onfinish = function () {   // one quiet pass of light along the top edge, then stillness
-            try { ccCard.animate([{ opacity: 0, transform: 'translateX(-100%)' }, { opacity: 0.9, offset: 0.3 }, { opacity: 0, transform: 'translateX(230%)' }], { duration: 900, easing: 'ease-in-out', pseudoElement: '::before' }); } catch (x) {}
-          };
-        }, 260);
-      };
-      var ccStart = function () { setTimeout(ccOpen, 1300); };
-      if (d.hidden) d.addEventListener('visibilitychange', function once() { if (!d.hidden) { d.removeEventListener('visibilitychange', once); ccStart(); } });
-      else ccStart();
-    }
-  }
-
   // Cookie notice and "Your privacy choices": OK hides the notice; opting out turns off the Google Ads
   // tag and Meta Pixel on this browser (same as a Global Privacy Control signal) and tells them now.
   var setC = function (n, v, age) { d.cookie = n + '=' + v + '; Path=/; Max-Age=' + age + '; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); };
@@ -98,7 +50,7 @@
     } else {
       setC('ocp_cc', '1', year);
     }
-    var bn = d.querySelector('[data-cc-banner]'); if (bn) ccClose(bn);
+    var bn = d.querySelector('[data-cc-banner]'); if (bn) bn.remove();
     showStatus();
     if (act === 'optin') location.reload();
   });
