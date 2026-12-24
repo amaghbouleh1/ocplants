@@ -5,6 +5,7 @@ import { addToList } from './subscribers.js';
 import { layout, contact, fronds } from './layout.js';
 import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, breadcrumbs, tagLinks, roomsGallery } from './components.js';
 import { speciesLinks, cityLinks, arrow } from './guides.js';
+import { estimate, zipForm, DELIVERY, feeFor } from './delivery.js';
 import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today, botanicalHtml, plantTitle, SHOP_ORDER, HOME_COUNT } from './lib.js';
 
 const PLANT_COLS = 'id, slug, name, botanical, price, status, height_in, vessel, photos, tags, featured';
@@ -246,12 +247,22 @@ export async function plant(c) {
     <p class="pdp-price">${sold ? html`<span class="sold">Collected</span>` : money(p.price)}</p>
     ${sold
       ? html`<p>This piece has found its home. We regularly source similar plants — tell us what you're looking for.</p>
-             <div class="btns stack"><a class="btn" href="/contact?kind=custom&plant=${p.slug}">Request something similar</a></div>`
+             <form class="similar" id="similar" method="post" action="/subscribe">
+               <label class="similar-h" for="similar-email">Email me when a similar piece arrives</label>
+               ${c.req.query('similar') === '1' ? html`<p class="similar-ok" role="status">Done. We'll email you when a similar piece arrives.</p>` : html`
+               ${c.req.query('similar') === '0' ? html`<p class="similar-err" role="alert">That email address doesn't look right. Check it and try again.</p>` : ''}
+               <input type="hidden" name="plant" value="${p.slug}">
+               <label class="hp" aria-hidden="true">Company <input type="text" name="company" tabindex="-1" autocomplete="off"></label>
+               <div class="drops-row"><input id="similar-email" type="email" name="email" autocomplete="email" placeholder="you@example.com" required maxlength="200"><button class="btn">Notify me</button></div>
+               <p class="fine">You'll also get our new-arrival emails. Unsubscribe any time. <a href="/privacy">Privacy</a></p>`}
+             </form>
+             <div class="btns stack"><a class="btn ghost" href="/contact?kind=custom&plant=${p.slug}">Request something similar</a></div>`
       : html`<div class="btns stack" data-bar-anchor>
                <a class="btn" href="${smsHref(c.env, smsText)}">Text to reserve</a>
                <a class="btn ghost" href="#inquire">Send a message</a>
              </div>
              <p class="fine">${/pickup only/i.test(p.description || '') ? 'Pickup only, in North Tustin.' : 'Pickup in North Tustin. Hand delivery available.'} Zelle or cash. Please look the plant over before paying: sales are final once it goes home (<a href="/returns">returns</a>).</p>
+             ${/pickup only/i.test(p.description || '') ? '' : zipForm('zip-pdp')}
              ${SITE.bundleOffer ? html`<p class="fine bundle-note">${SITE.bundleOffer} <a href="/shop">See what else is available</a>.</p>` : ''}`}
     <dl class="specs">${specs.map(([a, b]) => html`<div><dt>${a}</dt><dd>${b}</dd></div>`)}</dl>
     <div class="prose">${raw(md(p.description))}</div>
@@ -429,7 +440,9 @@ export const maintenance = (c) => svcPage(c, {
   steps: [['Walkthrough', 'We review each plant and set a care schedule.'], ['Visits', 'Scheduled quarterly or yearly visits.'], ['Support', 'Text a photo anytime something looks off.']],
 });
 
-export function delivery(c) {
+export async function delivery(c) {
+  let est = null;
+  if (c.req.method === 'POST') { try { est = estimate((await c.req.parseBody()).zip); } catch (e) { est = estimate(''); } }
   return layout(c, {
     title: 'Plant Pickup & Hand Delivery — Orange County',
     description: 'Pick up your plant in North Tustin or choose hand delivery across Orange County, Los Angeles, the Inland Empire and San Diego County. Zelle or cash.',
@@ -438,7 +451,8 @@ export function delivery(c) {
 <p class="lede">We do not ship. Every plant is picked up in North Tustin or hand delivered — so it arrives safely and is placed where it looks best.</p></section>
 <section class="section"><div class="wrap narrow prose">
 <h2>Pickup</h2><p>Pick up in North Tustin by appointment. We share the exact address when your pickup is confirmed. Larger pieces fit best in an SUV or truck — ask if you are unsure.</p>
-<h2>Hand delivery</h2><p>Delivery is available for a fee based on drive time from North Tustin. Share your city when you reserve and we will confirm the delivery fee.</p>
+<h2 id="estimate">Hand delivery</h2><p>Delivery starts at $${DELIVERY.base} within ${DELIVERY.ring} miles of North Tustin and adds $${DELIVERY.step} for each further ${DELIVERY.ring} miles: about $${feeFor(2)} at 10 miles, $${feeFor(4)} at 20 miles and $${feeFor(8)} at 40 miles. Enter your ZIP code for an estimate. We confirm the fee when you reserve.</p>
+${zipForm('zip-delivery', est)}
 <h2>Payment</h2><p>Zelle or cash at pickup or delivery.</p>
 <h2>Areas we deliver to</h2>
 ${Object.entries(SERVICE_AREAS).map(([r, cities]) => html`<h3>${r}</h3><p>${cities.join(', ')}</p>`)}
@@ -540,6 +554,18 @@ export function spamReason(c, row) {
   return null;
 }
 
+// Sends one phone alert through ntfy. NTFY_TOPIC is the topic name; a pasted ntfy.sh link works too.
+export async function pushAlert(env, title, body) {
+  const topic = String(env.NTFY_TOPIC || '').trim().replace(/^https?:\/\//i, '').replace(/^ntfy\.sh\//i, '').replace(/\/+$/, '');
+  if (!topic) return 'push:not set up';
+  if (!/^[-_A-Za-z0-9]{1,64}$/.test(topic)) return 'push:the topic name has characters ntfy does not allow';
+  const inbox = (env.SITE_URL || 'https://ocplants.com').replace(/\/$/, '') + '/admin/inquiries';
+  try {
+    const res = await fetch(`https://ntfy.sh/${topic}`, { method: 'POST', body, headers: { Title: title, Tags: 'potted_plant', Priority: 'high', Click: inbox } });
+    return res.ok ? 'push:ok' : 'push:failed ' + res.status;
+  } catch (e) { return 'push:' + e.message; }
+}
+
 // Returns a short status string (saved on the inquiry) so delivery problems are visible in the admin Inbox.
 export async function notify(env, r) {
   const h = (x) => String(x || '').replace(/[\r\n<>"]/g, ' ').trim();
@@ -547,13 +573,8 @@ export async function notify(env, r) {
   const out = [];
   if (env.NTFY_TOPIC) {
     // Phone alert through ntfy. It carries no name, phone number or message: tapping it opens the admin Inbox, where the inquiry is.
-    const inbox = (env.SITE_URL || 'https://ocplants.com').replace(/\/$/, '') + '/admin/inquiries';
     const ascii = (x) => h(x).replace(/[^\x20-\x7E]/g, '').slice(0, 60);
-    try {
-      const res = await fetch(`https://ntfy.sh/${env.NTFY_TOPIC}`, { method: 'POST', body: `New ${ascii(r.kind) || 'website'} inquiry${r.city ? ' from ' + ascii(r.city) : ''}. Tap to open your Inbox.`,
-        headers: { Title: 'OC Plants: new inquiry', Tags: 'potted_plant', Priority: 'high', Click: inbox } });
-      out.push(res.ok ? 'push:ok' : 'push:failed ' + res.status);
-    } catch (e) { out.push('push:' + e.message); }
+    out.push(await pushAlert(env, 'OC Plants: new inquiry', `New ${ascii(r.kind) || 'website'} inquiry${r.city ? ' from ' + ascii(r.city) : ''}. Tap to open your Inbox.`));
   }
   if (env.MAILER && env.CONTACT_EMAIL) {
     try {

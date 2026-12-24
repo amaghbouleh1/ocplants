@@ -1,0 +1,33 @@
+// Outreach list: businesses to email (designers, stagers, offices, storefronts). Admin only.
+// Rows are added by Claude from public business contact pages; nothing here sends email.
+import { html } from 'hono/html';
+
+const CSVQ = (x) => `"${String(x == null ? '' : x).replace(/"/g, '""')}"`;
+export function registerOutreach(admin, shell) {
+  admin.get('/outreach', async (c) => {
+    const db = c.env.DB, cat = String(c.req.query('cat') || '');
+    const [tot, cats, rows] = await db.batch([
+      db.prepare(`SELECT COUNT(*) n, SUM(email IS NOT NULL) e, SUM(status='sent') s FROM outreach`),
+      db.prepare(`SELECT category, COUNT(*) n FROM outreach GROUP BY category ORDER BY n DESC`),
+      cat ? db.prepare(`SELECT * FROM outreach WHERE category=? ORDER BY id DESC LIMIT 300`).bind(cat) : db.prepare(`SELECT * FROM outreach ORDER BY id DESC LIMIT 300`),
+    ]).catch(() => [{ results: [{ n: 0, e: 0, s: 0 }] }, { results: [] }, { results: [] }]);
+    const t = tot.results[0] || { n: 0, e: 0, s: 0 };
+    return shell(c, 'Outreach', html`
+<div class="a-head"><h1>Outreach list</h1>${t.n ? html`<a class="a-btn ghost" href="/admin/outreach.csv">Download CSV</a>` : ''}</div>
+<div class="a-card"><p><b>${t.n || 0}</b> businesses, ${t.e || 0} with an email address, ${t.s || 0} emailed so far.</p>
+<p class="a-muted">Businesses to introduce OC Plants to. Every email address here was published by the business itself on the page linked in each row. Nothing on this page sends email.</p>
+<nav class="a-tabs" aria-label="Category"><a href="/admin/outreach" class="${cat ? '' : 'on'}">All</a>${cats.results.map((r) => html`<a href="/admin/outreach?cat=${encodeURIComponent(r.category)}" class="${cat === r.category ? 'on' : ''}">${r.category} (${r.n})</a>`)}</nav></div>
+<ul class="a-list">${rows.results.map((r) => html`<li><span class="a-item"><span><strong>${r.name}</strong>
+  <small>${r.category}${r.city ? ' · ' + r.city : ''}${r.email ? ' · ' + r.email : ' · no email found'}${r.status !== 'new' ? ' · ' + r.status + (r.sent_on ? ' ' + r.sent_on : '') : ''}</small>
+  <small>${r.source_url ? html`<a href="${r.source_url}" target="_blank" rel="noopener noreferrer">${r.domain || 'source'} ↗</a>` : r.domain || ''}${r.note ? ' · ' + r.note : ''}</small></span></span>
+  <form method="post" action="/admin/outreach/${r.id}/remove"><button class="a-btn sm ghost">Remove</button></form></li>`)}</ul>
+${rows.results.length ? (t.n > rows.results.length && !cat ? html`<p class="a-muted">Showing the newest ${rows.results.length}. The CSV has all of them.</p>` : '') : html`<p class="a-muted">Nothing here yet.</p>`}`);
+  });
+  admin.get('/outreach.csv', async (c) => {
+    const { results } = await c.env.DB.prepare(`SELECT name, category, city, email, domain, instagram, source_url, status, added_on, sent_on, note FROM outreach ORDER BY id`).all();
+    const cols = ['name', 'category', 'city', 'email', 'domain', 'instagram', 'source_url', 'status', 'added_on', 'sent_on', 'note'];
+    return c.body([cols.join(','), ...results.map((r) => cols.map((k) => CSVQ(r[k])).join(','))].join('\n') + '\n', 200,
+      { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="oc-plants-outreach.csv"' });
+  });
+  admin.post('/outreach/:id/remove', async (c) => { await c.env.DB.prepare(`DELETE FROM outreach WHERE id=?`).bind(c.req.param('id')).run(); return c.redirect('/admin/outreach', 303); });
+}

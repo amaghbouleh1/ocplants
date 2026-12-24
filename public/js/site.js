@@ -153,4 +153,23 @@
     if (d.readyState === 'complete') setTimeout(watchClips, 400);
     else window.addEventListener('load', function () { setTimeout(watchClips, 400); });
   }
+
+  // Delivery estimate by ZIP code (plant pages and the delivery page). Remembers the ZIP for the next plant.
+  [].forEach.call(d.querySelectorAll('form[data-zip-est]'), function (f) {
+    var inp = f.querySelector('input[name="zip"]'), out = f.querySelector('[data-zip-out]');
+    var run = function (quiet) {
+      var z = (inp.value || '').trim();
+      if (!/^\d{5}$/.test(z)) { if (!quiet) out.textContent = 'Enter a 5-digit ZIP code.'; return; }
+      fetch('/delivery/estimate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ zip: z }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          out.textContent = j.text;
+          try { localStorage.setItem('ocp_zip', z); } catch (e) {}
+          if (!quiet && window.gtag) window.gtag('event', 'delivery_estimate', { in_area: !!j.ok, fee: j.fee || 0 });
+        })
+        .catch(function () { if (!quiet) f.submit(); });
+    };
+    f.addEventListener('submit', function (e) { e.preventDefault(); run(false); });
+    try { var saved = localStorage.getItem('ocp_zip'); if (saved && !inp.value) { inp.value = saved; run(true); } } catch (e) {}
+  });
 })();

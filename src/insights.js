@@ -83,6 +83,27 @@ export async function countView(c) {
   return c.body(null, 204);
 }
 
+// Taps on Text, Call and Email links, counted per page (same rules as page views: real browsers, not your own visits).
+export async function countTap(c) {
+  try {
+    const ua = c.req.header('user-agent') || '';
+    if (!ua || BOT.test(ua) || ownVisit(c)) return c.body(null, 204);
+    const site = c.req.header('sec-fetch-site');
+    if (site && site !== 'same-origin') return c.body(null, 204);
+    let b = {};
+    try { b = JSON.parse(await c.req.text()) || {}; } catch (e) { return c.body(null, 204); }
+    const p = String(b.p || ''), m = String(b.m || '');
+    if (!p.startsWith('/') || p.startsWith('/admin') || p.startsWith('/r/') || !['text', 'call', 'email'].includes(m)) return c.body(null, 204);
+    const path = (p.replace(/\/+$/, '') || '/').toLowerCase().replace(/[^a-z0-9/_.-]/g, '').slice(0, 200);
+    const db = c.env.DB;
+    c.executionCtx.waitUntil((async () => {
+      await ensureInsights(db);
+      await db.prepare(`INSERT INTO metrics (day, source, entity, metric, value) VALUES (?, 'site', ?, ?, 1) ON CONFLICT(day, source, entity, metric) DO UPDATE SET value=value+1`).bind(pacificDay(), 'page:' + path, 'tap_' + m).run();
+    })().catch((e) => console.error('countTap', e)));
+  } catch (e) { /* never break a page over analytics */ }
+  return c.body(null, 204);
+}
+
 // ---------- Meta Graph ----------
 async function gget(env, path, params, token) {
   const url = new URL(path.startsWith('https://') ? path : `https://graph.facebook.com/${ver(env)}${path}`);
@@ -355,7 +376,7 @@ function bars(title, days, values, fmt = n0) {
 
 async function sums(db, from, to) {
   const q = (sql, ...b) => db.prepare(sql).bind(...b);
-  const [pv, inq, ads, ig, igF, gsc, ga, fb, mk] = await db.batch([
+  const [pv, inq, ads, ig, igF, gsc, ga, fb, mk, tp] = await db.batch([
     q(`SELECT COALESCE(SUM(views),0) v FROM page_views WHERE day>=? AND day<=?`, from, to),
     q(`SELECT COUNT(*) v FROM inquiries WHERE spam IS NULL AND date(created_at,'-8 hours')>=? AND date(created_at,'-8 hours')<=?`, from, to),
     q(`SELECT metric, SUM(value) v FROM metrics WHERE source='meta_ads' AND day>=? AND day<=? GROUP BY metric`, from, to),
@@ -365,14 +386,15 @@ async function sums(db, from, to) {
     q(`SELECT metric, SUM(value) v FROM metrics WHERE source='ga4' AND entity='site' AND day>=? AND day<=? GROUP BY metric`, from, to),
     q(`SELECT metric, SUM(value) v FROM metrics WHERE source='facebook' AND day>=? AND day<=? GROUP BY metric`, from, to),
     q(`SELECT platform metric, SUM(n) v FROM market_chats WHERE day>=? AND day<=? GROUP BY platform`, from, to),
+    q(`SELECT metric, SUM(value) v FROM metrics WHERE source='site' AND day>=? AND day<=? GROUP BY metric`, from, to),
   ]);
   const m = (r) => Object.fromEntries((r.results || []).map((x) => [x.metric, x.v || 0]));
-  return { views: pv.results[0].v, inquiries: inq.results[0].v, ads: m(ads), ig: m(ig), followers: igF.results[0] ? igF.results[0].v : null, gsc: m(gsc), ga: m(ga), fb: m(fb), mk: m(mk) };
+  return { views: pv.results[0].v, inquiries: inq.results[0].v, ads: m(ads), ig: m(ig), followers: igF.results[0] ? igF.results[0].v : null, gsc: m(gsc), ga: m(ga), fb: m(fb), mk: m(mk), taps: m(tp) };
 }
 
 async function plantBoard(db, from, to, period) {
   const q = (sql, ...b) => db.prepare(sql).bind(...b);
-  const [pl, pv, inq, ads, ig, gsc, ga, xp, mkc, mkl] = await db.batch([
+  const [pl, pv, inq, ads, ig, gsc, ga, xp, mkc, mkl, tap] = await db.batch([
     q(`SELECT id, slug, name, price, status, photos, created_at, sold_at FROM plants WHERE status='available' OR (status='sold' AND sold_at>=?)`, addDays(to, -period)),
     q(`SELECT path, SUM(views) v FROM page_views WHERE path LIKE '/plants/%' AND day>=? AND day<=? GROUP BY path`, from, to),
     q(`SELECT plant_id, COUNT(*) v FROM inquiries WHERE spam IS NULL AND plant_id IS NOT NULL AND date(created_at,'-8 hours')>=? AND date(created_at,'-8 hours')<=? GROUP BY plant_id`, from, to),
@@ -385,16 +407,17 @@ async function plantBoard(db, from, to, period) {
     q(`SELECT plant_id, COUNT(*) v FROM crossposts WHERE status='posted' GROUP BY plant_id`),
     q(`SELECT plant_id, SUM(n) v FROM market_chats WHERE plant_id IS NOT NULL AND day>=? AND day<=? GROUP BY plant_id`, from, to),
     q(`SELECT plant_id, SUM(clicks) v FROM market_listings WHERE plant_id IS NOT NULL GROUP BY plant_id`),
+    q(`SELECT entity, SUM(value) v FROM metrics WHERE source='site' AND metric IN ('tap_text','tap_call') AND entity LIKE 'page:/plants/%' AND day>=? AND day<=? GROUP BY entity`, from, to),
   ]);
   const by = (rows, key) => { const o = {}; for (const r of rows.results || []) { const k = key(r); (o[k] = o[k] || {})[r.metric || 'v'] = r.v; } return o; };
   const PV = by(pv, (r) => r.path.slice(8)), INQ = by(inq, (r) => r.plant_id), ADS = by(ads, (r) => r.slug), IG = by(ig, (r) => r.slug);
   const GSC = by(gsc, (r) => r.entity.slice(13)), GA = by(ga, (r) => r.entity.slice(13)), XP = by(xp, (r) => r.plant_id);
-  const MKC = by(mkc, (r) => r.plant_id), MKL = by(mkl, (r) => r.plant_id);
+  const MKC = by(mkc, (r) => r.plant_id), MKL = by(mkl, (r) => r.plant_id), TAP = by(tap, (r) => r.entity.slice(13));
   const now = Date.parse(to + 'T23:59:59Z');
   const list = (pl.results || []).map((p) => {
     const a = ADS[p.slug] || {}, g = IG[p.slug] || {}, s = GSC[p.slug] || {};
     const r = {
-      p, views: (PV[p.slug] || {}).v || 0, ga: (GA[p.slug] || {}).v || 0, inquiries: (INQ[p.id] || {}).v || 0,
+      p, taps: (TAP[p.slug] || {}).v || 0, views: (PV[p.slug] || {}).v || 0, ga: (GA[p.slug] || {}).v || 0, inquiries: (INQ[p.id] || {}).v || 0,
       adSpend: a.spend || 0, adClicks: a.link_clicks || 0, adImpr: a.impressions || 0, adLeads: a.leads || 0,
       igReach: g.reach || 0, igSaves: g.saved || 0, igShares: g.shares || 0, igInter: g.total_interactions || ((g.likes || 0) + (g.comments || 0)),
       scClicks: s.clicks || 0, scImpr: s.impressions || 0, markets: (XP[p.id] || {}).v || 0,
@@ -472,6 +495,7 @@ export function registerInsights(admin, shell) {
   <div class="p-stats i-stats">
     ${stat('Site views', n0(cur.views), delta(cur.views, prev.views))}
     ${stat('Website inquiries', n0(cur.inquiries), delta(cur.inquiries, prev.inquiries))}
+    ${stat('Taps on Text or Call', n0((cur.taps.tap_text || 0) + (cur.taps.tap_call || 0)), `${n0(cur.taps.tap_text)} text · ${n0(cur.taps.tap_call)} call · ${n0(cur.taps.tap_email)} email · counted from Dec 24`)}
     ${stat('Marketplace chats', n0(mkTot(cur)), `${n0(cur.mk.facebook)} Facebook · ${n0(cur.mk.offerup)} OfferUp · ${delta(mkTot(cur), mkTot(prev)) || 'vs ' + n0(mkTot(prev)) + ' before'}`)}
     ${stat('Ad spend', usd(spend), anyAds ? `${n0(clicks)} link clicks · ${clicks ? usd(spend / clicks) + ' per click' : 'no clicks'}` : 'not connected')}
     ${stat('Cost per inquiry', (cur.inquiries + mkTot(cur)) && spend ? usd(spend / (cur.inquiries + mkTot(cur))) : '—', 'ad spend ÷ (website inquiries + marketplace chats)')}
@@ -496,7 +520,7 @@ export function registerInsights(admin, shell) {
     <a href="/admin/plants/${r.p.id}">${thumb(r.p)}</a>
     <div><a href="/admin/plants/${r.p.id}"><strong>${hot.has(r.p.id) ? '🔥 ' : ''}${r.p.name}</strong></a>
       <small>${r.p.price ? '$' + r.p.price : ''}${r.p.status === 'sold' ? ' · sold' : ''} · ${r.daysListed} days listed${r.markets ? ` · on ${r.markets} marketplace${r.markets > 1 ? 's' : ''}` : ''}${needsPush(r) ? ' · needs a push' : ''}</small>
-      <span class="x-chips i-chips">${chip('Views', n0(r.views))}${chip('Inquiries', r.inquiries)}${chip('Chats', r.mkChats)}${chip('Mkt clicks', r.mkClicks ? n0(r.mkClicks) : '')}${chip('GA views', r.ga ? n0(r.ga) : '')}${chip('Ad clicks', r.adClicks ? `${n0(r.adClicks)} (${usd(r.adSpend)})` : '')}${chip('IG reach', r.igReach ? n0(r.igReach) : '')}${chip('Saves+shares', r.igSaves + r.igShares || '')}${chip('Search', r.scImpr ? `${n0(r.scClicks)} / ${n0(r.scImpr)}` : '')}</span>
+      <span class="x-chips i-chips">${chip('Views', n0(r.views))}${chip('Text/Call taps', r.taps || '')}${chip('Inquiries', r.inquiries)}${chip('Chats', r.mkChats)}${chip('Mkt clicks', r.mkClicks ? n0(r.mkClicks) : '')}${chip('GA views', r.ga ? n0(r.ga) : '')}${chip('Ad clicks', r.adClicks ? `${n0(r.adClicks)} (${usd(r.adSpend)})` : '')}${chip('IG reach', r.igReach ? n0(r.igReach) : '')}${chip('Saves+shares', r.igSaves + r.igShares || '')}${chip('Search', r.scImpr ? `${n0(r.scClicks)} / ${n0(r.scImpr)}` : '')}</span>
     </div>
     <b class="i-score" title="Interest score">${r.score}</b></li>`)}</ul>
 </section>

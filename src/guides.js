@@ -167,7 +167,7 @@ export async function speciesPage(c) {
     ? `OC Plants in North Tustin has ${n} ${n === 1 ? sp.name : sp.plural} for sale right now${range ? `, priced ${range}` : ''}. Each is a one-of-a-kind plant in its own vessel. Pick up by appointment in North Tustin or have it hand delivered anywhere in Orange County. Text ${k.telDisplay} to reserve.`
     : `OC Plants in North Tustin sources ${sp.plural} for Orange County homes and offices. None are listed at this moment, but we find them regularly. Text ${k.telDisplay} with the size you want and we will source one for you.`;
   const faq = [[`Where can I buy a ${sp.name} in Orange County?`, answer], ...sp.faq,
-    ['Do you deliver?', 'Yes. We hand deliver across Orange County and nearby Southern California, from Malibu to La Jolla and inland to Menifee. The fee depends on drive time. Pickup in North Tustin is free.']];
+    ['Do you deliver?', 'Yes. We hand deliver across Orange County and nearby Southern California, from Malibu to La Jolla and inland to Menifee. Delivery starts at $25 near North Tustin and rises with distance; any plant page gives an estimate by ZIP code. Pickup in North Tustin is free.']];
   const path = '/orange-county/' + sp.slug;
   return layout(c, {
     // Botanical name only when the title still fits in about 60 characters.
@@ -231,7 +231,7 @@ export async function cityPage(c) {
   const answer = `OC Plants sells one-of-a-kind statement plants and indoor trees to ${city.name} homes, offices and listings. ${isHome ? 'Pickup is by appointment in North Tustin, with local hand delivery available.' : `We hand deliver to ${city.name} from our North Tustin studio, about ${city.drive} minutes away in light traffic, or you can pick up by appointment.`} Text ${k.telDisplay} to reserve a piece.`;
   const faq = [
     [`Where can I buy statement plants in ${city.name}?`, answer],
-    [`Do you deliver plants to ${city.name}?`, `Yes. Every plant is hand delivered and placed for you. The delivery fee is based on drive time from North Tustin; share your address when you reserve and we will confirm it.`],
+    [`Do you deliver plants to ${city.name}?`, `Yes. Every plant is hand delivered and placed for you. Delivery starts at $25 near North Tustin and rises with distance. Enter your ZIP code on any plant page for an estimate, and we confirm the fee when you reserve.`],
     [`Do you install plants for homes and offices in ${city.name}?`, `Yes. We design and install plants for homes, offices and real estate listings in ${city.name}, and offer quarterly or yearly maintenance.`],
     ['How do I pay?', 'Zelle or cash at pickup or delivery.'],
   ];
