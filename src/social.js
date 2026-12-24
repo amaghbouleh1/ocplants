@@ -25,7 +25,7 @@ export async function ensureSocial(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS social_posts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     publish_at TEXT NOT NULL,            -- UTC, ISO 8601 (e.g. 2026-12-22T01:30:00Z)
-    kind TEXT NOT NULL,                  -- reel | carousel | image
+    kind TEXT NOT NULL,                  -- reel | carousel | image | story (Instagram only, gone after 24 h)
     media TEXT NOT NULL,                 -- JSON array of site paths, e.g. ["/ig/R01.mp4"]
     poster TEXT,                         -- thumbnail path for the admin list
     caption TEXT NOT NULL,
@@ -94,6 +94,7 @@ export async function searchAudio(env, auth, query) {
 
 // ---------- Publishing ----------
 const mediaUrl = (env, p) => site(env) + p;
+const isVideo = (p) => /\.(mp4|mov)$/i.test(p);
 const fbCaption = (c) => c.replace(/ocplants\.com,? link in bio\.?/gi, 'https://ocplants.com');
 
 async function save(db, id, fields) {
@@ -102,6 +103,8 @@ async function save(db, id, fields) {
 }
 
 async function igCreate(env, auth, row, media, loc, withAudio) {
+  // Stories take one photo or video and nothing else: the API accepts no caption, place, music or stickers for them.
+  if (row.kind === 'story') return graph(env, 'POST', `/${auth.igId}/media`, { media_type: 'STORIES', [isVideo(media[0]) ? 'video_url' : 'image_url']: mediaUrl(env, media[0]) }, auth.pageToken);
   const common = { caption: row.caption, location_id: loc || undefined };
   if (row.kind === 'image') return graph(env, 'POST', `/${auth.igId}/media`, { ...common, image_url: mediaUrl(env, media[0]), alt_text: row.alt || undefined }, auth.pageToken);
   if (row.kind === 'reel') {
@@ -133,7 +136,7 @@ async function stepInstagram(env, auth, row, media) {
       } catch (e) { notes.push('Audio search failed: ' + e.message); }
     }
     // Try each place (own, then Orange County, then none), with audio first; fall back rather than miss the slot.
-    const places = [...locCandidates(env, row.location), ''];
+    const places = row.kind === 'story' ? [''] : [...locCandidates(env, row.location), ''];
     const audioOpts = row.kind === 'reel' && row.audio_id ? [true, false] : [false];
     let created = null, lastErr = null;
     outer: for (const A of audioOpts) for (const L of places) {
@@ -190,7 +193,7 @@ export async function publishOne(env, row) {
   const media = JSON.parse(row.media);
   if (row.status !== 'processing') await save(env.DB, row.id, { status: 'processing' });
   if (row.to_ig && !row.ig_media_id) { if (!(await stepInstagram(env, auth, row, media))) return 'waiting'; }
-  if (row.to_fb && !row.fb_post_id) await stepFacebook(env, auth, row, media);
+  if (row.to_fb && row.kind !== 'story' && !row.fb_post_id) await stepFacebook(env, auth, row, media);
   await save(env.DB, row.id, { status: 'published', error: null });
   return 'published';
 }
@@ -244,7 +247,7 @@ export function registerSocial(admin, shell) {
   // Instagram profile grid as it will look: queued posts (newest on top) above what is already on the account.
   admin.get('/social/preview', async (c) => {
     await ensureSocial(c.env.DB);
-    const { results } = await c.env.DB.prepare(`SELECT * FROM social_posts WHERE to_ig=1 AND status IN ('queued','processing') ORDER BY publish_at DESC`).all();
+    const { results } = await c.env.DB.prepare(`SELECT * FROM social_posts WHERE to_ig=1 AND kind!='story' AND status IN ('queued','processing') ORDER BY publish_at DESC`).all();
     let live = [], user = 'oc_plants', err = '';
     try {
       const a = await getAuth(c.env); user = a.igUsername || user;
@@ -305,12 +308,13 @@ export function registerSocial(admin, shell) {
     if (p.kind === 'reel') { try { tracks = await searchAudio(c.env, await getAuth(c.env), q); } catch (e) { terr = e.message; } }
     const btn = (action, label, cls = 'ghost') => html`<form method="post" action="/admin/social/${p.id}/${action}" style="display:inline"><button class="a-btn sm ${cls}">${label}</button></form>`;
     return shell(c, 'Social post', html`<div class="a-head"><a class="a-back" href="/admin/social">← Social</a></div>
-      <div class="a-card"><h2>${pt(p.publish_at)} · ${p.kind} · ${LOCATIONS[p.location] || 'no location'}</h2>
-        ${p.kind === 'reel' ? html`<video src="${media[0]}" controls playsinline muted style="width:100%;max-width:300px;border-radius:10px"></video>`
+      <div class="a-card"><h2>${pt(p.publish_at)} · ${p.kind}${p.kind === 'story' ? '' : ' · ' + (LOCATIONS[p.location] || 'no location')}</h2>
+        ${p.kind === 'story' ? html`<p class="a-muted">Stories go to Instagram only and disappear after 24 hours. The text below is a label for this list; stories are posted without a caption, music or stickers.</p>` : ''}
+        ${isVideo(media[0]) ? html`<video src="${media[0]}" controls playsinline muted style="width:100%;max-width:300px;border-radius:10px"></video>`
           : html`<div style="display:flex;gap:6px;overflow:auto">${media.map((m) => html`<img src="${m}" alt="" style="height:180px;border-radius:8px">`)}</div>`}
         <p style="white-space:pre-wrap">${p.caption}</p>
         ${c.req.query('cap') === 'fb' ? html`<p class="a-note">Caption saved and updated on Facebook.</p>` : c.req.query('cap') === 'err' ? html`<p class="a-err">Saved here, but Facebook did not accept the change. Edit it on Facebook.</p>` : c.req.query('cap') ? html`<p class="a-note">Caption saved.</p>` : ''}
-        <details><summary>Edit caption</summary><form class="a-form" method="post" action="/admin/social/${p.id}/caption">
+        <details${p.kind === 'story' ? raw(' hidden') : ''}><summary>Edit caption</summary><form class="a-form" method="post" action="/admin/social/${p.id}/caption">
           <textarea name="caption" rows="12" maxlength="2200" required aria-label="Caption">${p.caption}</textarea>
           ${p.status === 'published' ? html`<p class="a-muted">Saving also updates the Facebook copy. Instagram only allows caption edits in its own app${p.ig_permalink ? html`: <a href="${p.ig_permalink}" target="_blank" rel="noopener">open the post ↗</a>, then ⋯ → Edit` : ''}.</p>` : ''}
           <button class="a-btn sm">Save caption</button></form></details>
