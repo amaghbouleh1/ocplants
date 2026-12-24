@@ -34,3 +34,13 @@ export function placeOf(c) {
   const cf = (c.req.raw && c.req.raw.cf) || {};
   return pushText([cf.city, cf.regionCode].filter(Boolean).join(', '), 60);
 }
+
+// Networks that belong to hosting and cloud companies. Real customers arrive from home internet and mobile carriers,
+// so a visit from one of these is probably automated. Cloudflare, Akamai and Fastly are left out on purpose: iPhone
+// users with iCloud Private Relay come through them. Used only to label and quieten the phone alert.
+const HOSTING = /amazon|aws|google llc|google cloud|microsoft|azure|digitalocean|ovh|hetzner|linode|vultr|choopa|constant company|contabo|leaseweb|m247|datacamp|cdn77|oracle|alibaba|tencent|huawei cloud|bytedance|scaleway|hostinger|hostwinds|colocrossing|psychz|quadranet|servermania|ionos|godaddy|namecheap|zenlayer|equinix|ipxo|datapacket|worldstream|gcore|upcloud|kamatera|interserver|liquid ?web|rackspace|performive|sharktech|frantech|netcup|strato|selectel|timeweb|latitude\.sh|packethub|clouvider|hosting|datacenter|data center|colocation|dedicated server/i;
+export function netOf(c) {
+  const cf = (c.req.raw && c.req.raw.cf) || {};
+  const org = pushText(cf.asOrganization, 40);
+  return { org, bot: !!org && HOSTING.test(org) };
+}
