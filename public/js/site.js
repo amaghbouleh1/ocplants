@@ -26,7 +26,7 @@
   }
 
 
-  // Cookie notice and "Your privacy choices": OK hides the notice; opting out turns off the Google Ads
+  // "Your privacy choices" on the privacy page: opting out turns off the Google Ads
   // tag and Meta Pixel on this browser (same as a Global Privacy Control signal) and tells them now.
   var setC = function (n, v, age) { d.cookie = n + '=' + v + '; Path=/; Max-Age=' + age + '; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); };
   var optedOut = function () { return /(?:^|;\s*)ocp_ads=0/.test(d.cookie); };

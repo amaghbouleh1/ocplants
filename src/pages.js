@@ -621,7 +621,7 @@ export function privacy(c) {
 <h2 id="cookies">Cookies and similar technologies</h2>
 <p>A cookie is a small file a site stores in your browser. We use these:</p>
 <ul>
-<li><strong>Needed for the site to work:</strong> <code>ocp_cc</code> (remembers that you dismissed the cookie notice), <code>ocp_ads</code> (remembers that you opted out of ad cookies) and, for us only, a sign-in cookie for our admin pages. We also keep the page that first brought you here in your browser's local storage, and send it with any message you write so we know how you found us.</li>
+<li><strong>Needed for the site to work:</strong> <code>ocp_ads</code> and <code>ocp_cc</code> (remember the choice you make under Your privacy choices) and, for us only, a sign-in cookie for our admin pages. We also keep the page that first brought you here in your browser's local storage, and send it with any message you write so we know how you found us.</li>
 <li><strong>Analytics:</strong> Google Analytics (<code>_ga</code> cookies) measures visits and which pages are used.</li>
 <li><strong>Advertising:</strong> the Meta Pixel (<code>_fbp</code>, <code>_fbc</code>) and the Google Ads tag (<code>_gcl</code> cookies) measure whether our ads lead to visits and messages, and let Google and Meta show our ads to people who visited.</li>
 </ul>
