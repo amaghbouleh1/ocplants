@@ -7,7 +7,18 @@
   // Count this page view (real browsers only; skipped for your own visits and automated browsers).
   try {
     if (!O.own && !navigator.webdriver) {
-      var body = JSON.stringify({ p: location.pathname });
+      // First visit ever, or back after 30+ minutes away (used for the owner's phone alert; nothing identifies the visitor).
+      var seen = 0, visit = '', ago = '', srcq = '';
+      try {
+        seen = +localStorage.getItem('ocp_seen') || 0;
+        var nowT = Date.now(), gap = nowT - seen;
+        if (!seen) visit = 'new';
+        else if (gap > 18e5) { visit = 'back'; var mins = Math.round(gap / 6e4); ago = mins < 90 ? mins + ' minutes' : mins < 2880 ? Math.round(mins / 60) + ' hours' : Math.round(mins / 1440) + ' days'; }
+        localStorage.setItem('ocp_seen', String(nowT));
+        var qs = new URLSearchParams(location.search), rh = document.referrer ? new URL(document.referrer).host : '';
+        srcq = (qs.get('utm_source') || (qs.get('fbclid') ? 'Meta ad' : qs.get('gclid') ? 'Google ad' : rh && rh !== location.host ? rh : '')).slice(0, 40);
+      } catch (e) {}
+      var body = JSON.stringify({ p: location.pathname, v: visit, a: ago, s: srcq });
       if (navigator.sendBeacon) navigator.sendBeacon('/t/v', new Blob([body], { type: 'text/plain' }));
       else fetch('/t/v', { method: 'POST', body: body, keepalive: true });
     }

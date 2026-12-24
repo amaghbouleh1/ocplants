@@ -6,6 +6,7 @@ import { layout, contact, fronds } from './layout.js';
 import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, breadcrumbs, tagLinks, roomsGallery } from './components.js';
 import { speciesLinks, cityLinks, arrow } from './guides.js';
 import { estimate, zipForm, DELIVERY, feeFor } from './delivery.js';
+import { pushAlert, hasPush } from './push.js';
 import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today, botanicalHtml, plantTitle, SHOP_ORDER, HOME_COUNT } from './lib.js';
 
 const PLANT_COLS = 'id, slug, name, botanical, price, status, height_in, vessel, photos, tags, featured';
@@ -554,24 +555,12 @@ export function spamReason(c, row) {
   return null;
 }
 
-// Sends one phone alert through ntfy. NTFY_TOPIC is the topic name; a pasted ntfy.sh link works too.
-export async function pushAlert(env, title, body) {
-  const topic = String(env.NTFY_TOPIC || '').trim().replace(/^https?:\/\//i, '').replace(/^ntfy\.sh\//i, '').replace(/\/+$/, '');
-  if (!topic) return 'push:not set up';
-  if (!/^[-_A-Za-z0-9]{1,64}$/.test(topic)) return 'push:the topic name has characters ntfy does not allow';
-  const inbox = (env.SITE_URL || 'https://ocplants.com').replace(/\/$/, '') + '/admin/inquiries';
-  try {
-    const res = await fetch(`https://ntfy.sh/${topic}`, { method: 'POST', body, headers: { Title: title, Tags: 'potted_plant', Priority: 'high', Click: inbox } });
-    return res.ok ? 'push:ok' : 'push:failed ' + res.status;
-  } catch (e) { return 'push:' + e.message; }
-}
-
 // Returns a short status string (saved on the inquiry) so delivery problems are visible in the admin Inbox.
 export async function notify(env, r) {
   const h = (x) => String(x || '').replace(/[\r\n<>"]/g, ' ').trim();
   const text = `New ${r.kind} inquiry from ${r.name}${r.city ? ' (' + r.city + ')' : ''}\nPhone: ${r.phone || '-'}\nEmail: ${r.email || '-'}\n\n${r.message}\n\n${r.source ? 'Found us via: ' + r.source + '\n\n' : ''}Reply from the admin Inbox: ${(env.SITE_URL || 'https://ocplants.com').replace(/\/$/, '')}/admin/inquiries`;
   const out = [];
-  if (env.NTFY_TOPIC) {
+  if (hasPush(env)) {
     // Phone alert through ntfy. It carries no name, phone number or message: tapping it opens the admin Inbox, where the inquiry is.
     const ascii = (x) => h(x).replace(/[^\x20-\x7E]/g, '').slice(0, 60);
     out.push(await pushAlert(env, 'OC Plants: new inquiry', `New ${ascii(r.kind) || 'website'} inquiry${r.city ? ' from ' + ascii(r.city) : ''}. Tap to open your Inbox.`));
@@ -614,7 +603,7 @@ export function privacy(c) {
 <li><strong>Messages you send us.</strong> Your name, phone number, email, city and message, the plant you asked about, and how you found the site (for example a search engine or an ad).</li>
 <li><strong>Purchases.</strong> When you buy a plant we keep a receipt: your name, the phone number or email you want it sent to, your city, what you bought, the price, the payment method (such as cash or Zelle) and whether it was picked up or delivered. We never take card or bank details on this site.</li>
 <li><strong>Email updates.</strong> Your email address, if you join our list for new arrivals at the bottom of any page.</li>
-<li><strong>Use of the site.</strong> Pages you view, links you click, your browser and device type, approximate location from your IP address, and the page that sent you here. This comes from the analytics and advertising tools described below and from our hosting provider's security logs.</li>
+<li><strong>Use of the site.</strong> Pages you view, links you click, your browser and device type, approximate location from your IP address, and the page that sent you here. This comes from the analytics and advertising tools described below and from our hosting provider's security logs. We also keep our own count of page views and of taps on the Text, Call and Email buttons, and we get a phone alert when someone visits or taps one, showing the page and approximate city only.</li>
 </ul>
 
 <h2>How we use it</h2>
