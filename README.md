@@ -27,7 +27,7 @@ npx wrangler secret put SESSION_SECRET     # paste any long random text
 - **Inbox** shows website messages. Journal posts go live on their publish date.
 
 ## Optional alerts
-- Phone push: install the free **ntfy** app, subscribe to a hard-to-guess topic, set `NTFY_TOPIC`.
+- Phone push: install the free **ntfy** app, subscribe to a hard-to-guess topic, then add `NTFY_TOPIC` as a **Secret** in Cloudflare (not in `wrangler.jsonc`: this repo is public). The alert carries no customer details; tapping it opens the admin Inbox.
 - Email (to amaghbouleh1@gmail.com): Cloudflare dashboard → ocplants.com → Email → Email Routing → Enable → add amaghbouleh1@gmail.com as a destination and click the verification link Gmail receives. Then remove the `//` before `"send_email"` in `wrangler.jsonc` and run `npx wrangler deploy` again.
 
 ## Local preview

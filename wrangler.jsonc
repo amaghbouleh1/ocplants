@@ -44,8 +44,7 @@
     "CONTACT_EMAIL": "amaghbouleh1@gmail.com", // where inquiry alerts are emailed (must match send_email destination)
     "PUBLIC_EMAIL": "hello@ocplants.com",       // address shown on the site; Cloudflare Email Routing forwards it to CONTACT_EMAIL
     "MAIL_FROM": "website@ocplants.com",
-    "NTFY_TOPIC": "",
     "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
   }
-  // Secrets (dashboard → Variables and secrets → type "Secret", or npx wrangler secret put NAME): ADMIN_PASSWORD, SESSION_SECRET, META_CAPI_TOKEN, META_TOKEN (Instagram/Facebook publishing + insights: also needs ads_read, read_insights, instagram_manage_insights), GOOGLE_SA_KEY (Google service-account JSON for GA4 + Search Console)
+  // Secrets (dashboard → Variables and secrets → type "Secret", or npx wrangler secret put NAME): NTFY_TOPIC (phone alerts for inquiries: the ntfy topic you subscribed to; keep it out of this file, the repo is public), ADMIN_PASSWORD, SESSION_SECRET, META_CAPI_TOKEN, META_TOKEN (Instagram/Facebook publishing + insights: also needs ads_read, read_insights, instagram_manage_insights), GOOGLE_SA_KEY (Google service-account JSON for GA4 + Search Console)
 }
