@@ -452,7 +452,7 @@ export async function delivery(c) {
 <p class="lede">We do not ship. Every plant is picked up in North Tustin or hand delivered — so it arrives safely and is placed where it looks best.</p></section>
 <section class="section"><div class="wrap narrow prose">
 <h2>Pickup</h2><p>Pick up in North Tustin by appointment. We share the exact address when your pickup is confirmed. Larger pieces fit best in an SUV or truck — ask if you are unsure.</p>
-<h2 id="estimate">Hand delivery</h2><p>Delivery starts at $${DELIVERY.base} within ${DELIVERY.ring} miles of North Tustin and adds $${DELIVERY.step} for each further ${DELIVERY.ring} miles: about $${feeFor(2)} at 10 miles, $${feeFor(4)} at 20 miles and $${feeFor(8)} at 40 miles. Enter your ZIP code for an estimate. We confirm the fee when you reserve.</p>
+<h2 id="estimate">Hand delivery</h2><p>Delivery starts at $${DELIVERY.base} within ${DELIVERY.ring} miles of North Tustin and adds $${DELIVERY.step} for each further ${DELIVERY.ring} miles, up to $${DELIVERY.cap} at most: about $${feeFor(2)} at 10 miles, $${feeFor(4)} at 20 miles and $${feeFor(8)} at 40 miles. Enter your ZIP code for an estimate. We confirm the fee when you reserve.</p>
 ${zipForm('zip-delivery', est)}
 <h2>Payment</h2><p>Zelle or cash at pickup or delivery.</p>
 <h2>Areas we deliver to</h2>

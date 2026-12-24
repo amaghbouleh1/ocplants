@@ -171,7 +171,7 @@ app.get('/llms.txt', async (c) => {
 
 - Location: North Tustin, Orange County, CA (pickup by appointment)
 - Service area: all of Orange County (Newport Beach, Laguna Beach, Irvine, Corona del Mar, Dana Point, Tustin, Orange, Villa Park, Yorba Linda, Coto de Caza and more), Los Angeles (Malibu to Long Beach), the Inland Empire (to Menifee) and North San Diego County (to La Jolla)
-- Delivery: hand delivery from $25 within 5 miles of North Tustin, plus $10 for each further 5 miles (ZIP estimate at /delivery); no shipping
+- Delivery: hand delivery from $20 within 5 miles of North Tustin, plus $10 for each further 5 miles, $100 at most (ZIP estimate at /delivery); no shipping
 - Payment: Zelle or cash at pickup or delivery
 - Contact: ${k.telDisplay} (call or text)${k.email ? ', ' + k.email : ''}, ${k.url}/contact
 - Rating: 5.0 from 21 Facebook Marketplace reviews
