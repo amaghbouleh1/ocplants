@@ -1,5 +1,5 @@
 // Agent-readiness helpers: markdown negotiation, link headers, public inventory API and API catalog.
-import { photosOf, img, parseTags, LIGHT, CARE, PET, PLACEMENT } from './lib.js';
+import { photosOf, img, parseTags, LIGHT, CARE, PET, PLACEMENT, SHOP_ORDER } from './lib.js';
 import { contact } from './layout.js';
 
 export const CONTENT_SIGNAL = 'search=yes, ai-input=yes, ai-train=yes';
@@ -61,7 +61,7 @@ export function registerAgentRoutes(app) {
   app.get('/api/plants', async (c) => {
     const base = contact(c.env).url;
     const status = ['available', 'sold'].includes(c.req.query('status')) ? c.req.query('status') : 'available';
-    const { results } = await c.env.DB.prepare(`SELECT * FROM plants WHERE status=? ORDER BY featured DESC, created_at DESC`).bind(status).all();
+    const { results } = await c.env.DB.prepare(`SELECT * FROM plants WHERE status=? ORDER BY ${SHOP_ORDER}`).bind(status).all();
     return c.json({ business: 'OC Plants', location: 'North Tustin, Orange County, CA', contact: `${base}/contact`, count: results.length, plants: results.map((p) => plantJson(p, base)) }, 200, cors);
   });
   app.get('/api/plants/:slug', async (c) => {

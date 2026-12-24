@@ -157,3 +157,19 @@ details summary{cursor:pointer;font-weight:600;margin:6px 0 12px}
 .p-src summary .p-num{flex:none;text-align:right}
 .p-src .p-rows{padding-left:12px}
 .a-chips label{position:relative}
+
+/* Reorder plants */
+.a-head-btns{display:flex;gap:8px}
+.o-list li{position:relative;user-select:none;-webkit-user-select:none}
+.o-num{flex:none;width:24px;text-align:right;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.o-list .a-item strong{white-space:normal;overflow:visible;line-height:1.25}
+.o-list .a-item img,.o-list .a-noimg{width:46px;height:58px;-webkit-touch-callout:none}
+.o-btns{display:flex;flex:none;gap:4px}
+.o-btns button{width:38px;height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:18px;cursor:pointer}
+.o-btns button:disabled{opacity:.3;cursor:default}
+.o-grip{flex:none;width:44px;height:58px;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--muted);cursor:grab;touch-action:none}
+.o-drag{z-index:5;box-shadow:0 8px 24px rgba(31,42,30,.25);border-color:var(--ink)!important}
+.o-drag .o-grip{cursor:grabbing}
+.o-last-home{margin-bottom:44px!important}
+.o-last-home::after{content:"Homepage shows the plants above this line";position:absolute;left:0;right:0;top:calc(100% + 11px);border-top:2px dashed var(--muted);padding-top:4px;font-size:13px;color:var(--muted);text-align:center}
+@media (max-width:559px){.o-list li{gap:6px}.o-btns [data-move=top]{display:none}.o-btns{flex-direction:column}.o-btns button{height:34px}}

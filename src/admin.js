@@ -9,6 +9,7 @@ import { registerProfit } from './profit.js';
 import { registerSocial } from './social.js';
 import { registerInsights } from './insights.js';
 import { registerMedia } from './media.js';
+import { registerArrange } from './arrange.js';
 import { slugify, money, photosOf, img, parseTags, makeSession, checkSession, safeEqual, today, plantCost } from './lib.js';
 
 const admin = new Hono();
@@ -20,7 +21,7 @@ const sessionKey = (env) => env.SESSION_SECRET || (env.ADMIN_PASSWORD ? 'ocp-ses
 const shell = (c, title, body, { nav = true } = {}) => c.html(html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>${title} · OC Plants Admin</title>
-<link rel="stylesheet" href="/css/admin.css?v=7"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/css/admin.css?v=8"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1F2A1E"></head>
 <body>
 ${nav ? html`<header class="a-top"><a class="a-brand" href="/admin">OC Plants</a>
@@ -75,7 +76,7 @@ admin.get('/', async (c) => {
   ).bind(...(f === 'all' ? [] : [f])).all();
   const counts = Object.fromEntries((await c.env.DB.prepare('SELECT status, COUNT(*) n FROM plants GROUP BY status').all()).results.map((r) => [r.status, r.n]));
   return shell(c, 'Plants', html`
-<div class="a-head"><h1>Plants</h1><a class="a-btn" href="/admin/plants/new">+ New listing</a></div>
+<div class="a-head"><h1>Plants</h1><span class="a-head-btns"><a class="a-btn ghost" href="/admin/arrange">Reorder</a><a class="a-btn" href="/admin/plants/new">+ New listing</a></span></div>
 ${c.req.query('pinged') ? html`<p class="a-note">Sent to Bing and other IndexNow search engines: ${c.req.query('pinged')}</p>` : ''}
 <nav class="a-tabs" aria-label="Filter plants">${[['available', 'Available'], ['sold', 'Sold'], ['hidden', 'Drafts'], ['all', 'All']].map(([k, l]) => html`<a href="?s=${k}" class="${f === k ? 'on' : ''}">${l}${counts[k] != null ? ` (${counts[k]})` : ''}</a>`)}</nav>
 <form method="post" action="/admin/indexnow" class="a-inline"><button class="a-btn sm ghost">Notify search engines of all pages</button></form>
@@ -83,7 +84,7 @@ ${c.req.query('pinged') ? html`<p class="a-note">Sent to Bing and other IndexNow
 ${results.map((p) => html`<li>
   <a class="a-item" href="/admin/plants/${p.id}">
     ${photosOf(p)[0] ? html`<img src="${img(photosOf(p)[0], 'sm')}" alt="">` : html`<span class="a-noimg">No photo</span>`}
-    <span><strong>${p.name}</strong><small>${money(p.price)} · ${p.status}${p.featured ? ' · ★' : ''}${plantCost(p) != null ? ` · cost ${money(plantCost(p))} · ${(p.price || 0) - plantCost(p) >= 0 ? '+' : '−'}${money(Math.abs((p.price || 0) - plantCost(p)))}` : ''}</small></span>
+    <span><strong>${p.name}</strong><small>${money(p.price)} · ${p.status}${plantCost(p) != null ? ` · cost ${money(plantCost(p))} · ${(p.price || 0) - plantCost(p) >= 0 ? '+' : '−'}${money(Math.abs((p.price || 0) - plantCost(p)))}` : ''}</small></span>
   </a>
   <form method="post" action="/admin/plants/${p.id}/status"><input type="hidden" name="to" value="${p.status === 'sold' ? 'available' : 'sold'}">
   <button class="a-btn sm ${p.status === 'sold' ? 'ghost' : ''}">${p.status === 'sold' ? 'Relist' : 'Mark sold'}</button></form>
@@ -118,7 +119,8 @@ function plantForm(c, p = {}) {
       <label>Price ($)<input name="price" inputmode="numeric" pattern="[0-9]*" value="${p.price ?? ''}"></label>
       <label>Status${sel('status', p.status || 'available', [['available', 'Available'], ['sold', 'Sold'], ['hidden', 'Draft (hidden)']])}</label>
     </div>
-    <label class="a-check"><input type="checkbox" name="featured" value="${p.featured > 1 ? p.featured : 1}" ${p.featured ? raw('checked') : ''}> Feature on homepage</label>
+    ${p.featured ? html`<input type="hidden" name="featured" value="${p.featured}">` : ''}
+    <p class="a-muted">To move this plant up or down on the shop and home pages, use <a href="/admin/arrange">Reorder</a>. New listings show first until you place them.</p>
   </section>
 
   <section class="a-card a-costs">
@@ -438,5 +440,6 @@ registerProfit(admin, shell);
 registerSocial(admin, shell);
 registerInsights(admin, shell);
 registerMedia(admin, shell);
+registerArrange(admin, shell);
 
 export default admin;

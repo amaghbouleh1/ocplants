@@ -4,7 +4,7 @@ import admin from './admin.js';
 import * as P from './pages.js';
 import { layout, contact } from './layout.js';
 import { TAGS, SITE } from './config.js';
-import { livePosts } from './lib.js';
+import { livePosts, SHOP_ORDER } from './lib.js';
 import { registerAgentRoutes, wantsMarkdown, htmlToMarkdown, LINK_HEADER, CONTENT_SIGNAL } from './agents.js';
 import * as G from './guides.js';
 import { INDEXNOW_KEY, dailyIndexNow } from './indexnow.js';
@@ -156,7 +156,7 @@ app.get('/robots.txt', (c) => c.text(
 // llms.txt: a plain-language summary for AI assistants (ChatGPT, Claude, Perplexity) that cite local businesses.
 app.get('/llms.txt', async (c) => {
   const k = contact(c.env);
-  const { results: avail } = await c.env.DB.prepare(`SELECT slug, name, botanical, price, height_in, vessel FROM plants WHERE status='available' ORDER BY featured DESC, created_at DESC`).all();
+  const { results: avail } = await c.env.DB.prepare(`SELECT slug, name, botanical, price, height_in, vessel FROM plants WHERE status='available' ORDER BY ${SHOP_ORDER}`).all();
   const posts = await livePosts(c.env.DB, 50);
   const txt = `# OC Plants
 

@@ -33,6 +33,11 @@ export function dims(p) {
   return out;
 }
 
+// Order for every public list of plants: the order saved at /admin/arrange, with unplaced new listings first.
+// Sold plants ignore their old place, so archive lists keep newest first.
+export const SHOP_ORDER = `(status='available' AND shop_rank IS NOT NULL), CASE WHEN status='available' THEN shop_rank END, featured DESC, created_at DESC, id`;
+export const HOME_COUNT = 8; // plants in "Available now" on the homepage
+
 export const today = () => new Date().toISOString().slice(0, 10);
 
 export async function livePosts(db, limit = 100) {
