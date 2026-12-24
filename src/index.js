@@ -10,7 +10,8 @@ import * as G from './guides.js';
 import { INDEXNOW_KEY, dailyIndexNow } from './indexnow.js';
 import { publicReceipt } from './receipts.js';
 import { socialTick } from './social.js';
-import { countView, insightsTick } from './insights.js';
+import { countView, countTap, insightsTick } from './insights.js';
+import { estimateApi } from './delivery.js';
 import { serveImg } from './media.js';
 import { subscribe, unsubscribe } from './subscribers.js';
 import STARTER_POSTS from './starter-posts.js';
@@ -91,6 +92,7 @@ app.use('*', async (c, next) => {
 });
 
 app.post('/t/v', countView); // page-view beacon from /js/track.js
+app.post('/t/c', countTap);  // taps on Text, Call and Email links
 app.route('/admin', admin);
 registerAgentRoutes(app);
 
@@ -107,6 +109,8 @@ app.get('/installations', P.installations);
 app.get('/staging', P.staging);
 app.get('/maintenance', P.maintenance);
 app.get('/delivery', P.delivery);
+app.post('/delivery', P.delivery); // ZIP estimate without JavaScript
+app.post('/delivery/estimate', estimateApi);
 app.get('/about', P.about);
 app.get('/contact', P.contactPage);
 app.get('/privacy', P.privacy);
@@ -167,7 +171,7 @@ app.get('/llms.txt', async (c) => {
 
 - Location: North Tustin, Orange County, CA (pickup by appointment)
 - Service area: all of Orange County (Newport Beach, Laguna Beach, Irvine, Corona del Mar, Dana Point, Tustin, Orange, Villa Park, Yorba Linda, Coto de Caza and more), Los Angeles (Malibu to Long Beach), the Inland Empire (to Menifee) and North San Diego County (to La Jolla)
-- Delivery: hand delivery for a fee based on drive time; no shipping
+- Delivery: hand delivery from $25 within 5 miles of North Tustin, plus $10 for each further 5 miles (ZIP estimate at /delivery); no shipping
 - Payment: Zelle or cash at pickup or delivery
 - Contact: ${k.telDisplay} (call or text)${k.email ? ', ' + k.email : ''}, ${k.url}/contact
 - Rating: 5.0 from 21 Facebook Marketplace reviews

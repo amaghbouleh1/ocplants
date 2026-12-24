@@ -11,6 +11,8 @@ import { registerInsights } from './insights.js';
 import { registerMedia } from './media.js';
 import { registerArrange } from './arrange.js';
 import { registerSubscribers } from './subscribers.js';
+import { registerOutreach } from './outreach.js';
+import { pushAlert } from './pages.js';
 import { slugify, money, photosOf, img, parseTags, makeSession, checkSession, safeEqual, today, plantCost } from './lib.js';
 
 const admin = new Hono();
@@ -26,7 +28,7 @@ const shell = (c, title, body, { nav = true } = {}) => c.html(html`<!doctype htm
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1F2A1E"></head>
 <body>
 ${nav ? html`<header class="a-top"><a class="a-brand" href="/admin">OC Plants</a>
-<nav aria-label="Admin"><a href="/admin">Plants</a><a href="/admin/receipts">Receipts</a><a href="/admin/profit">Profit</a><a href="/admin/insights">Insights</a><a href="/admin/crosspost">Crosspost</a><a href="/admin/social">Social</a><a href="/admin/posts">Journal</a><a href="/admin/media">Media</a><a href="/admin/inquiries">Inbox</a><a href="/admin/subscribers">Email list</a><a href="/" target="_blank">Site ↗</a></nav></header>` : ''}
+<nav aria-label="Admin"><a href="/admin">Plants</a><a href="/admin/receipts">Receipts</a><a href="/admin/profit">Profit</a><a href="/admin/insights">Insights</a><a href="/admin/crosspost">Crosspost</a><a href="/admin/social">Social</a><a href="/admin/posts">Journal</a><a href="/admin/media">Media</a><a href="/admin/inquiries">Inbox</a><a href="/admin/subscribers">Email list</a><a href="/admin/outreach">Outreach</a><a href="/" target="_blank">Site ↗</a></nav></header>` : ''}
 <main class="a-main">${String(body).includes('<h1') ? '' : html`<h1 class="sr-only">${title}</h1>`}${body}</main>
 <script src="/js/admin.js?v=3" defer></script>
 </body></html>`);
@@ -419,10 +421,15 @@ admin.get('/inquiries', async (c) => {
   ).all().catch(() => ({ results: [] }));
   const real = results.filter((r) => !r.spam), filtered = results.filter((r) => r.spam);
   return shell(c, 'Inbox', html`
-<div class="a-head"><h1>Inbox</h1></div>
+<div class="a-head"><h1>Inbox</h1><form method="post" action="/admin/inquiries/test-push"><button class="a-btn ghost">Send a test phone alert</button></form></div>
+${c.req.query('push') ? html`<p class="a-note" role="status">${c.req.query('push') === 'push:ok' ? 'Test alert sent. Your phone should show "OC Plants: test alert" within a few seconds.' : c.req.query('push') === 'push:not set up' ? 'Phone alerts are not set up: the NTFY_TOPIC secret is missing or empty.' : 'The test alert did not send (' + c.req.query('push') + ').'}</p>` : ''}
 ${real.length ? '' : html`<p class="a-muted">No messages yet.</p>`}
 ${real.map(msgCard)}
 ${filtered.length ? html`<details class="a-card"><summary>Filtered (${filtered.length}): spam, sales pitches and your own tests. No alerts or ad conversions were sent for these.</summary>${filtered.map(msgCard)}</details>` : ''}`);
+});
+admin.post('/inquiries/test-push', async (c) => {
+  const r = await pushAlert(c.env, 'OC Plants: test alert', 'Phone alerts are working. Tap to open your Inbox.');
+  return c.redirect('/admin/inquiries?push=' + encodeURIComponent(r), 303);
 });
 admin.post('/inquiries/:id/not-spam', async (c) => {
   await c.env.DB.prepare('UPDATE inquiries SET spam=NULL, handled=0 WHERE id=?').bind(c.req.param('id')).run();
@@ -441,5 +448,6 @@ registerInsights(admin, shell);
 registerMedia(admin, shell);
 registerArrange(admin, shell);
 registerSubscribers(admin, shell);
+registerOutreach(admin, shell);
 
 export default admin;

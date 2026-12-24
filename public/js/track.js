@@ -94,6 +94,13 @@
     var a = e.target.closest && e.target.closest('a[href^="sms:"],a[href^="tel:"],a[href^="mailto:"]');
     if (!a) return;
     var method = a.href.slice(0, 4) === 'sms:' ? 'text' : a.href.slice(0, 4) === 'tel:' ? 'call' : 'email';
+    try {
+      if (!O.own && !navigator.webdriver) {
+        var tb = JSON.stringify({ p: location.pathname, m: method });
+        if (navigator.sendBeacon) navigator.sendBeacon('/t/c', new Blob([tb], { type: 'text/plain' }));
+        else fetch('/t/c', { method: 'POST', body: tb, keepalive: true });
+      }
+    } catch (x) {}
     g('event', 'contact', { method: method, page: location.pathname });
     if (ads && O.aw && O.awContact) g('event', 'conversion', { send_to: O.aw + '/' + O.awContact });
     f('track', 'Contact', { content_category: method });
