@@ -82,7 +82,7 @@ export const REVIEWS = [
 
 export const FAQ = [
   { q: 'Do you ship plants?', a: 'No — every piece is picked up in North Tustin or hand delivered. Large plants travel best by hand, and it lets us place them where they look best.' },
-  { q: 'Where do you deliver?', a: 'Throughout Orange County and nearby Southern California — north to Malibu, south to La Jolla and inland to Menifee. Delivery starts at $25 near North Tustin and rises with distance; enter your ZIP code on any plant page for an estimate.' },
+  { q: 'Where do you deliver?', a: 'Throughout Orange County and nearby Southern California — north to Malibu, south to La Jolla and inland to Menifee. Delivery starts at $20 near North Tustin, rises with distance and is never more than $100; enter your ZIP code on any plant page for an estimate.' },
   { q: 'How do I pay?', a: 'Zelle or cash at pickup or delivery. Reserve a piece by message and we will hold it for you.' },
   { q: 'Can you find a specific plant or size?', a: 'Yes. Custom requests are a large part of what we do — tell us the room, the light and the look you want, and we will source and pot a piece to match.' },
   { q: 'Do you install plants in homes and offices?', a: 'Yes. We design and install plants for homes, offices and real estate listings, and offer quarterly or yearly maintenance.' },

@@ -5,10 +5,23 @@ export const pushText = (x, n = 80) => String(x || '').replace(/[^\x20-\x7E]/g, 
 
 // The secret is NTFY_TOPIC; the common misspelling NFTY_TOPIC is accepted too.
 export const hasPush = (env) => !!(env.NTFY_TOPIC || env.NFTY_TOPIC);
+// Tidy what was pasted: quotes, a link prefix (https://ntfy.sh/ or ntfy://ntfy.sh/), a ?query and trailing slashes.
+const topicOf = (env) => String(env.NTFY_TOPIC || env.NFTY_TOPIC || '').trim().replace(/^["'`]+|["'`]+$/g, '').trim()
+  .replace(/^[a-z]+:\/\//i, '').replace(/^(www\.)?ntfy\.sh\//i, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+// Says what is wrong with a topic name without revealing it (it works like a password).
+function topicProblem(t) {
+  const why = [];
+  if (/\s/.test(t)) why.push('has a space or line break in it');
+  if (/\./.test(t)) why.push('has a period in it');
+  if (/\//.test(t)) why.push('has a slash in it');
+  if (/[^-_A-Za-z0-9\s./]/.test(t)) why.push('has a symbol other than - or _ in it');
+  if (t.length > 64) why.push('is longer than 64 characters');
+  return (why.join(' and ') || 'is not valid') + '. Use only letters, numbers, - and _';
+}
 export async function pushAlert(env, title, body, opts = {}) {
-  const topic = String(env.NTFY_TOPIC || env.NFTY_TOPIC || '').trim().replace(/^https?:\/\//i, '').replace(/^ntfy\.sh\//i, '').replace(/\/+$/, '');
+  const topic = topicOf(env);
   if (!topic) return 'push:not set up';
-  if (!/^[-_A-Za-z0-9]{1,64}$/.test(topic)) return 'push:the topic name has characters ntfy does not allow';
+  if (!/^[-_A-Za-z0-9]{1,64}$/.test(topic)) return 'push:the saved topic name ' + topicProblem(topic);
   try {
     const res = await fetch(`https://ntfy.sh/${topic}`, { method: 'POST', body: pushText(body, 300),
       headers: { Title: pushText(title), Tags: opts.tags || 'potted_plant', Priority: opts.priority || 'high', Click: base(env) + (opts.path || '/admin/inquiries') } });

@@ -1,12 +1,12 @@
 // Delivery estimate by ZIP code. Fees step up in 5-mile rings from North Tustin (straight-line distance):
-// $25 inside the first ring, then $10 more for each ring after it. The ZIP table is generated offline.
+// $20 inside the first ring, then $10 more for each ring after it, never more than $100. The ZIP table is generated offline.
 import { html } from 'hono/html';
 import { ZIP_BANDS } from './delivery-zips.js';
 
-export const DELIVERY = { base: 25, step: 10, ring: 5 };
+export const DELIVERY = { base: 20, step: 10, ring: 5, cap: 100 };
 const MAP = new Map();
 for (const [b, s] of Object.entries(ZIP_BANDS)) for (let i = 0; i < s.length; i += 5) MAP.set(s.slice(i, i + 5), +b);
-export const feeFor = (band) => DELIVERY.base + DELIVERY.step * (band - 1);
+export const feeFor = (band) => Math.min(DELIVERY.cap, DELIVERY.base + DELIVERY.step * (band - 1));
 
 export function estimate(zip) {
   zip = String(zip || '').trim().slice(0, 5);
