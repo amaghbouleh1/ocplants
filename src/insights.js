@@ -20,7 +20,7 @@
 import { html, raw } from 'hono/html';
 import { getAuth } from './social.js';
 import { photosOf, img } from './lib.js';
-import { pushAlert, pushText, placeOf, hasPush } from './push.js';
+import { pushAlert, pushText, placeOf, netOf, hasPush } from './push.js';
 
 const DAY = 864e5;
 export const pacificDay = (t = Date.now()) => new Date(t - 8 * 3600e3).toISOString().slice(0, 10);
@@ -76,15 +76,17 @@ export async function countView(c) {
     const p = String(b.p || '');
     if (!p.startsWith('/') || p.startsWith('/admin') || p.startsWith('/r/')) return c.body(null, 204);
     const path = (p.replace(/\/+$/, '') || '/').toLowerCase().replace(/[^a-z0-9/_.-]/g, '').slice(0, 200);
-    const db = c.env.DB, place = placeOf(c);
+    const db = c.env.DB, place = placeOf(c), net = netOf(c);
     c.executionCtx.waitUntil((async () => {
       await ensureInsights(db);
       await db.prepare(`INSERT INTO page_views (day, path, views) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET views=views+1`).bind(pacificDay(), path).run();
       // Phone alert when someone arrives: first visit ever, or back after at least 30 minutes away.
       if ((b.v === 'new' || b.v === 'back') && hasPush(c.env) && await underCap(db, 'visitor', 200)) {
         const from = pushText(b.s, 60), who = place ? 'Someone in ' + place : 'Someone';
-        if (b.v === 'new') await pushAlert(c.env, 'OC Plants: new visitor', `${who} landed on ${path}${from ? ', from ' + from : ''}.`, { priority: 'default', tags: 'wave', path });
-        else await pushAlert(c.env, 'OC Plants: returning visitor', `${who} is back, on ${path}${/^[0-9a-z ]{1,24}$/.test(String(b.a || '')) ? '. Last visit ' + b.a + ' ago' : ''}${from ? ', from ' + from : ''}.`, { priority: 'default', tags: 'repeat', path });
+        // Visits from hosting networks are probably automated: still shown, but labelled and silent.
+        const flag = net.bot ? ' (likely a bot)' : '', why = net.bot ? ` Network: ${net.org}.` : '', o = { priority: net.bot ? 'low' : 'default', tags: net.bot ? 'robot' : b.v === 'new' ? 'wave' : 'repeat', path };
+        if (b.v === 'new') await pushAlert(c.env, 'OC Plants: new visitor' + flag, `${who} landed on ${path}${from ? ', from ' + from : ''}.${why}`, o);
+        else await pushAlert(c.env, 'OC Plants: returning visitor' + flag, `${who} is back, on ${path}${/^[0-9a-z ]{1,24}$/.test(String(b.a || '')) ? '. Last visit ' + b.a + ' ago' : ''}${from ? ', from ' + from : ''}.${why}`, o);
       }
     })().catch((e) => console.error('countView', e)));
   } catch (e) { /* never break a page over analytics */ }
@@ -109,14 +111,15 @@ export async function countTap(c) {
     const p = String(b.p || ''), m = String(b.m || '');
     if (!p.startsWith('/') || p.startsWith('/admin') || p.startsWith('/r/') || !['text', 'call', 'email'].includes(m)) return c.body(null, 204);
     const path = (p.replace(/\/+$/, '') || '/').toLowerCase().replace(/[^a-z0-9/_.-]/g, '').slice(0, 200);
-    const db = c.env.DB, place = placeOf(c);
+    const db = c.env.DB, place = placeOf(c), net = netOf(c);
     c.executionCtx.waitUntil((async () => {
       await ensureInsights(db);
       await db.prepare(`INSERT INTO metrics (day, source, entity, metric, value) VALUES (?, 'site', ?, ?, 1) ON CONFLICT(day, source, entity, metric) DO UPDATE SET value=value+1`).bind(pacificDay(), 'page:' + path, 'tap_' + m).run();
       // Phone alert: they opened a text, call or email to you. Whether they sent it shows up in your own messages.
       if (hasPush(c.env) && await underCap(db, 'tap', 100)) {
         const what = { text: 'Text', call: 'Call', email: 'Email' }[m];
-        await pushAlert(c.env, `OC Plants: ${what} tapped`, `${place ? 'Someone in ' + place : 'Someone'} tapped ${what} on ${path}. Watch your ${m === 'email' ? 'inbox' : 'phone'}.`, { tags: m === 'call' ? 'telephone_receiver' : m === 'email' ? 'email' : 'speech_balloon', path });
+        if (net.bot) await pushAlert(c.env, `OC Plants: ${what} tapped (likely a bot)`, `${place ? 'Someone in ' + place : 'Someone'} tapped ${what} on ${path}. Network: ${net.org}.`, { priority: 'low', tags: 'robot', path });
+        else await pushAlert(c.env, `OC Plants: ${what} tapped`, `${place ? 'Someone in ' + place : 'Someone'} tapped ${what} on ${path}. Watch your ${m === 'email' ? 'inbox' : 'phone'}.`, { tags: m === 'call' ? 'telephone_receiver' : m === 'email' ? 'email' : 'speech_balloon', path });
       }
     })().catch((e) => console.error('countTap', e)));
   } catch (e) { /* never break a page over analytics */ }
