@@ -3,8 +3,10 @@
 const base = (env) => (env.SITE_URL || 'https://ocplants.com').replace(/\/$/, '');
 export const pushText = (x, n = 80) => String(x || '').replace(/[^\x20-\x7E]/g, '').replace(/[<>"]/g, '').trim().slice(0, n);
 
+// The secret is NTFY_TOPIC; the common misspelling NFTY_TOPIC is accepted too.
+export const hasPush = (env) => !!(env.NTFY_TOPIC || env.NFTY_TOPIC);
 export async function pushAlert(env, title, body, opts = {}) {
-  const topic = String(env.NTFY_TOPIC || '').trim().replace(/^https?:\/\//i, '').replace(/^ntfy\.sh\//i, '').replace(/\/+$/, '');
+  const topic = String(env.NTFY_TOPIC || env.NFTY_TOPIC || '').trim().replace(/^https?:\/\//i, '').replace(/^ntfy\.sh\//i, '').replace(/\/+$/, '');
   if (!topic) return 'push:not set up';
   if (!/^[-_A-Za-z0-9]{1,64}$/.test(topic)) return 'push:the topic name has characters ntfy does not allow';
   try {

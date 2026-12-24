@@ -20,7 +20,7 @@
 import { html, raw } from 'hono/html';
 import { getAuth } from './social.js';
 import { photosOf, img } from './lib.js';
-import { pushAlert, pushText, placeOf } from './push.js';
+import { pushAlert, pushText, placeOf, hasPush } from './push.js';
 
 const DAY = 864e5;
 export const pacificDay = (t = Date.now()) => new Date(t - 8 * 3600e3).toISOString().slice(0, 10);
@@ -81,7 +81,7 @@ export async function countView(c) {
       await ensureInsights(db);
       await db.prepare(`INSERT INTO page_views (day, path, views) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET views=views+1`).bind(pacificDay(), path).run();
       // Phone alert when someone arrives: first visit ever, or back after at least 30 minutes away.
-      if ((b.v === 'new' || b.v === 'back') && c.env.NTFY_TOPIC && await underCap(db, 'visitor', 200)) {
+      if ((b.v === 'new' || b.v === 'back') && hasPush(c.env) && await underCap(db, 'visitor', 200)) {
         const from = pushText(b.s, 40), who = place ? 'Someone in ' + place : 'Someone';
         if (b.v === 'new') await pushAlert(c.env, 'OC Plants: new visitor', `${who} landed on ${path}${from ? ', from ' + from : ''}.`, { priority: 'default', tags: 'wave', path });
         else await pushAlert(c.env, 'OC Plants: returning visitor', `${who} is back, on ${path}${/^[0-9a-z ]{1,24}$/.test(String(b.a || '')) ? '. Last visit ' + b.a + ' ago' : ''}${from ? ', from ' + from : ''}.`, { priority: 'default', tags: 'repeat', path });
@@ -114,7 +114,7 @@ export async function countTap(c) {
       await ensureInsights(db);
       await db.prepare(`INSERT INTO metrics (day, source, entity, metric, value) VALUES (?, 'site', ?, ?, 1) ON CONFLICT(day, source, entity, metric) DO UPDATE SET value=value+1`).bind(pacificDay(), 'page:' + path, 'tap_' + m).run();
       // Phone alert: they opened a text, call or email to you. Whether they sent it shows up in your own messages.
-      if (c.env.NTFY_TOPIC && await underCap(db, 'tap', 100)) {
+      if (hasPush(c.env) && await underCap(db, 'tap', 100)) {
         const what = { text: 'Text', call: 'Call', email: 'Email' }[m];
         await pushAlert(c.env, `OC Plants: ${what} tapped`, `${place ? 'Someone in ' + place : 'Someone'} tapped ${what} on ${path}. Watch your ${m === 'email' ? 'inbox' : 'phone'}.`, { tags: m === 'call' ? 'telephone_receiver' : m === 'email' ? 'email' : 'speech_balloon', path });
       }

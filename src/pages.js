@@ -6,7 +6,7 @@ import { layout, contact, fronds } from './layout.js';
 import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, breadcrumbs, tagLinks, roomsGallery } from './components.js';
 import { speciesLinks, cityLinks, arrow } from './guides.js';
 import { estimate, zipForm, DELIVERY, feeFor } from './delivery.js';
-import { pushAlert } from './push.js';
+import { pushAlert, hasPush } from './push.js';
 import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today, botanicalHtml, plantTitle, SHOP_ORDER, HOME_COUNT } from './lib.js';
 
 const PLANT_COLS = 'id, slug, name, botanical, price, status, height_in, vessel, photos, tags, featured';
@@ -560,7 +560,7 @@ export async function notify(env, r) {
   const h = (x) => String(x || '').replace(/[\r\n<>"]/g, ' ').trim();
   const text = `New ${r.kind} inquiry from ${r.name}${r.city ? ' (' + r.city + ')' : ''}\nPhone: ${r.phone || '-'}\nEmail: ${r.email || '-'}\n\n${r.message}\n\n${r.source ? 'Found us via: ' + r.source + '\n\n' : ''}Reply from the admin Inbox: ${(env.SITE_URL || 'https://ocplants.com').replace(/\/$/, '')}/admin/inquiries`;
   const out = [];
-  if (env.NTFY_TOPIC) {
+  if (hasPush(env)) {
     // Phone alert through ntfy. It carries no name, phone number or message: tapping it opens the admin Inbox, where the inquiry is.
     const ascii = (x) => h(x).replace(/[^\x20-\x7E]/g, '').slice(0, 60);
     out.push(await pushAlert(env, 'OC Plants: new inquiry', `New ${ascii(r.kind) || 'website'} inquiry${r.city ? ' from ' + ascii(r.city) : ''}. Tap to open your Inbox.`));
