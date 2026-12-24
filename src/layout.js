@@ -53,7 +53,7 @@ const wordmark = (cls = '') => html`<a class="wordmark ${cls}" href="/"><span cl
 const fronds = raw('<div class="fronds" aria-hidden="true"><i></i><i></i></div>');
 export { fronds };
 
-const ASSET_V = 28;
+const ASSET_V = 29;
 // Footer links to the "where to buy" plant pages and city pages (kept here to avoid a circular import).
 const SPECIES_NAV = [['/orange-county/queensland-bottle-tree', 'Queensland bottle trees'], ['/orange-county/zz-plant', 'ZZ plants'], ['/orange-county/dracaena-marginata', 'Dracaena'], ['/orange-county/ponytail-palm', 'Ponytail palms'], ['/orange-county/money-tree', 'Money trees'], ['/orange-county/rubber-plant', 'Rubber plants'], ['/orange-county/agave', 'Agaves']];
 const CITY_NAV = [['/areas/newport-beach', 'Newport Beach'], ['/areas/laguna-beach', 'Laguna Beach'], ['/areas/irvine', 'Irvine'], ['/areas/tustin', 'Tustin'], ['/areas/orange', 'Orange'], ['/areas/costa-mesa', 'Costa Mesa'], ['/areas/huntington-beach', 'Huntington Beach'], ['/areas/yorba-linda', 'Yorba Linda'], ['/areas/dana-point', 'Dana Point'], ['/areas/san-clemente', 'San Clemente'], ['/areas/mission-viejo', 'Mission Viejo']];
@@ -162,8 +162,11 @@ ${trackingHead(env, track, own)}
   </div>
 </footer>
 ${!own && !/(?:^|;\s*)ocp_cc=1/.test(cookies) ? html`<section class="cc" aria-label="Cookie notice" data-cc-banner>
-  <p>We use cookies for analytics and to measure our ads. <a href="/privacy#cookies">Learn more</a></p>
-  <div><button type="button" class="btn sm" data-cc="ok">OK</button><button type="button" class="btn ghost sm" data-cc="optout">Opt out of ad cookies</button></div>
+  <i class="cc-seed" aria-hidden="true"></i>
+  <div class="cc-card">
+    <p>We use cookies for analytics and to measure our ads. <a href="/privacy#cookies">Learn more</a></p>
+    <div class="cc-actions"><button type="button" class="cc-btn" data-cc="ok">OK</button><button type="button" class="cc-btn" data-cc="optout">Opt out of ad cookies</button></div>
+  </div>
 </section>` : ''}
 <script src="/js/site.js?v=${ASSET_V}" defer></script>
 <script src="/js/track.js?v=${ASSET_V}" defer></script>

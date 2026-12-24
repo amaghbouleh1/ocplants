@@ -388,10 +388,21 @@ body:has(.nav-mobile[open]){overflow:hidden}
 .mq-actions{align-items:center!important}
 .reviews .review-cta{margin-top:18px}.reviews .review-cta a{color:var(--brass);letter-spacing:.04em}
 
-/* Cookie notice and privacy choices */
-.cc{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;max-width:640px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--green);color:var(--ivory);border:1px solid var(--line);border-radius:6px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:.9rem}
-.cc p{margin:0}.cc a{color:var(--ivory);text-decoration-color:var(--brass)}
-.cc div{display:flex;gap:8px;flex-wrap:wrap}
+/* Cookie notice and privacy choices. The notice is a small glass card in the corner. With JavaScript and motion allowed it
+   pours out of a brass seed (see site.js); otherwise it fades in, or simply shows when motion is reduced. */
+.cc{position:fixed;left:16px;bottom:16px;z-index:60;width:min(372px,calc(100vw - 32px));font-size:.82rem;line-height:1.5;pointer-events:none}
+.cc-card{position:relative;pointer-events:auto;overflow:hidden;background:rgba(14,36,25,.84);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);color:var(--ink-2);border:1px solid rgba(241,235,220,.14);border-radius:14px;padding:14px 16px 12px;box-shadow:0 12px 40px rgba(0,0,0,.28);transform-origin:28px 100%}
+.cc-card::before{content:"";position:absolute;left:0;top:0;width:45%;height:1px;background:linear-gradient(90deg,transparent,var(--brass),transparent);opacity:0;pointer-events:none}
+.cc p{margin:0 0 10px}.cc a{color:var(--ivory);text-decoration-color:var(--brass)}
+.cc-actions{display:flex;gap:8px;flex-wrap:wrap}
+.cc-btn{min-height:40px;padding:0 15px;border-radius:999px;border:1px solid rgba(201,170,108,.55);background:transparent;color:var(--ivory);font:600 .74rem/1 var(--sans);letter-spacing:.05em;cursor:pointer;transition:background .25s var(--ease),color .25s var(--ease),border-color .25s var(--ease)}
+.cc-btn:hover{background:var(--brass);border-color:var(--brass);color:var(--night)}
+.cc-btn:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.cc-seed{position:absolute;left:24px;bottom:-4px;width:8px;height:8px;border-radius:50%;background:var(--brass);box-shadow:0 0 16px 5px rgba(201,170,108,.5);opacity:0;pointer-events:none}
+@keyframes ccFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){.cc{animation:ccFade .5s var(--ease) 1.4s both}.cc.cc-js{animation:none}}
+.cc.cc-js .cc-card{opacity:0;pointer-events:none}.cc.cc-js.cc-on .cc-card{opacity:1;pointer-events:auto}
+@media(max-width:560px){.cc{left:12px;right:12px;bottom:12px;width:auto}}
 .btn.sm{padding:8px 14px;font-size:.85rem;min-height:40px}
 .pc-box{border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin:1em 0 1.4em}
 .pc-box .btn{margin:4px 8px 4px 0}
