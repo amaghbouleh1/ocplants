@@ -1,3 +1,4 @@
+import { SHOP_ORDER } from './lib.js';
 // "Where to buy X in Orange County" plant pages and city pages.
 // Each page pulls live inventory, so it never promises a plant that is not actually listed.
 import { html, raw } from 'hono/html';
@@ -108,7 +109,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 async function matching(db, sp, status) {
   const where = sp.match.map(() => '(name LIKE ? OR botanical LIKE ?)').join(' OR ');
-  const { results } = await db.prepare(`SELECT ${COLS} FROM plants WHERE status=? AND (${where}) ORDER BY featured DESC, created_at DESC LIMIT 12`)
+  const { results } = await db.prepare(`SELECT ${COLS} FROM plants WHERE status=? AND (${where}) ORDER BY ${SHOP_ORDER} LIMIT 12`)
     .bind(status, ...sp.match.flatMap((m) => [m, m])).all();
   return results;
 }
@@ -222,7 +223,7 @@ export async function cityPage(c) {
   const city = CITIES.find((s) => s.slug === c.req.param('city'));
   if (!city) return c.notFound();
   const k = contact(c.env);
-  const { results: avail } = await c.env.DB.prepare(`SELECT ${COLS} FROM plants WHERE status='available' ORDER BY featured DESC, created_at DESC LIMIT 8`).all();
+  const { results: avail } = await c.env.DB.prepare(`SELECT ${COLS} FROM plants WHERE status='available' ORDER BY ${SHOP_ORDER} LIMIT 8`).all();
   const path = '/areas/' + city.slug;
   const isHome = city.slug === 'tustin';
   const extra = CITY_EXTRA[city.slug];

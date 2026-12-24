@@ -4,7 +4,7 @@ import { SITE, TAGS, SERVICE_AREAS, REVIEWS, FAQ, INTERIORS, PAIRINGS, ALSO_SOUR
 import { layout, contact, fronds } from './layout.js';
 import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, breadcrumbs, tagLinks, roomsGallery } from './components.js';
 import { speciesLinks, cityLinks, arrow } from './guides.js';
-import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today, botanicalHtml, plantTitle } from './lib.js';
+import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today, botanicalHtml, plantTitle, SHOP_ORDER, HOME_COUNT } from './lib.js';
 
 const PLANT_COLS = 'id, slug, name, botanical, price, status, height_in, vessel, photos, tags, featured';
 
@@ -47,7 +47,7 @@ const heroBase = (h) => (h.r2 ? '/img/interiors/' : '/photos/hero/') + h.key;
 export async function home(c) {
   const db = c.env.DB;
   const [{ results: avail }, { results: sold }, posts] = await Promise.all([
-    db.prepare(`SELECT ${PLANT_COLS} FROM plants WHERE status='available' ORDER BY featured DESC, created_at DESC LIMIT 8`).all(),
+    db.prepare(`SELECT ${PLANT_COLS} FROM plants WHERE status='available' ORDER BY ${SHOP_ORDER} LIMIT ${HOME_COUNT}`).all(),
     db.prepare(`SELECT ${PLANT_COLS} FROM plants WHERE status='sold' ORDER BY sold_at DESC LIMIT 12`).all(),
     livePosts(db, 3),
   ]);
@@ -163,7 +163,7 @@ export async function shop(c) {
   const tag = tagSlug ? TAGS.find((t) => t.slug === tagSlug) : null;
   if (tagSlug && !tag) return c.notFound();
   const { results } = await c.env.DB.prepare(
-    `SELECT ${PLANT_COLS} FROM plants WHERE status='available' ${tag ? "AND (','||tags||',') LIKE ?" : ''} ORDER BY featured DESC, created_at DESC`
+    `SELECT ${PLANT_COLS} FROM plants WHERE status='available' ${tag ? "AND (','||tags||',') LIKE ?" : ''} ORDER BY ${SHOP_ORDER}`
   ).bind(...(tag ? [`%,${tag.slug},%`] : [])).all();
   const k = contact(c.env);
   const h1 = tag ? `${tag.h1} for Sale in Orange County` : 'Statement Plants for Sale in Orange County';
@@ -197,7 +197,7 @@ export async function plant(c) {
   const tags = parseTags(p.tags);
   const sold = p.status === 'sold';
   const { results: related } = await c.env.DB.prepare(
-    `SELECT ${PLANT_COLS} FROM plants WHERE status='available' AND id!=? ${tags[0] ? "AND (','||tags||',') LIKE ?" : ''} ORDER BY featured DESC, created_at DESC LIMIT 4`
+    `SELECT ${PLANT_COLS} FROM plants WHERE status='available' AND id!=? ${tags[0] ? "AND (','||tags||',') LIKE ?" : ''} ORDER BY ${SHOP_ORDER} LIMIT 4`
   ).bind(p.id, ...(tags[0] ? [`%,${tags[0]},%`] : [])).all();
   const desc = p.meta_description || clip(stripMd(p.description) || `${p.name} available in Orange County.`, 155);
   const specs = [
