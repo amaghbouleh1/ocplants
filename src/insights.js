@@ -82,7 +82,7 @@ export async function countView(c) {
       await db.prepare(`INSERT INTO page_views (day, path, views) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET views=views+1`).bind(pacificDay(), path).run();
       // Phone alert when someone arrives: first visit ever, or back after at least 30 minutes away.
       if ((b.v === 'new' || b.v === 'back') && hasPush(c.env) && await underCap(db, 'visitor', 200)) {
-        const from = pushText(b.s, 40), who = place ? 'Someone in ' + place : 'Someone';
+        const from = pushText(b.s, 60), who = place ? 'Someone in ' + place : 'Someone';
         if (b.v === 'new') await pushAlert(c.env, 'OC Plants: new visitor', `${who} landed on ${path}${from ? ', from ' + from : ''}.`, { priority: 'default', tags: 'wave', path });
         else await pushAlert(c.env, 'OC Plants: returning visitor', `${who} is back, on ${path}${/^[0-9a-z ]{1,24}$/.test(String(b.a || '')) ? '. Last visit ' + b.a + ' ago' : ''}${from ? ', from ' + from : ''}.`, { priority: 'default', tags: 'repeat', path });
       }
@@ -181,12 +181,12 @@ async function syncMetaAds(env, db, days) {
   const acct = String(env.META_AD_ACCOUNT_ID || '').replace(/^act_/, '');
   const t = metaToken(env);
   const until = pacificDay(), since = addDays(until, -(days - 1));
-  const ads = await gall(env, `/act_${acct}/ads`, { fields: 'id,name,effective_status,campaign{name},creative{object_story_spec,asset_feed_spec,link_url}', limit: 200 }, t, 3);
+  const ads = await gall(env, `/act_${acct}/ads`, { fields: 'id,name,effective_status,campaign{name},creative{object_story_spec,asset_feed_spec,link_url,url_tags}', limit: 200 }, t, 3);
   const ents = ads.map((a) => {
     const links = adLinks(a.creative);
     const slugs = [...new Set(links.map(plantSlugOf).filter(Boolean))];
     return { source: 'meta_ads', id: a.id, name: a.name, plant_slug: slugs.length === 1 ? slugs[0] : null, url: links[0] || null,
-      extra: { campaign: a.campaign && a.campaign.name, status: a.effective_status, plants: slugs } };
+      extra: { campaign: a.campaign && a.campaign.name, status: a.effective_status, plants: slugs, url_tags: (a.creative && a.creative.url_tags) || '' } };
   });
   await putEntities(db, ents);
   const ins = await gall(env, `/act_${acct}/insights`, { level: 'ad', fields: 'ad_id,ad_name,spend,impressions,reach,inline_link_clicks,actions', time_increment: 1, time_range: { since, until }, limit: 500 }, t, 6);

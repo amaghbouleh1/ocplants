@@ -16,7 +16,19 @@
         else if (gap > 18e5) { visit = 'back'; var mins = Math.round(gap / 6e4); ago = mins < 90 ? mins + ' minutes' : mins < 2880 ? Math.round(mins / 60) + ' hours' : Math.round(mins / 1440) + ' days'; }
         localStorage.setItem('ocp_seen', String(nowT));
         var qs = new URLSearchParams(location.search), rh = document.referrer ? new URL(document.referrer).host : '';
-        srcq = (qs.get('utm_source') || (qs.get('fbclid') ? 'Meta ad' : qs.get('gclid') ? 'Google ad' : rh && rh !== location.host ? rh : '')).slice(0, 40);
+        // Where they came from, in plain words for the phone alert. An ad is known by its own tags (utm_medium=paid);
+        // Facebook and Instagram add fbclid to every link, ad or not, so fbclid alone means "a link, not an ad".
+        var us = (qs.get('utm_source') || '').toLowerCase(), um = (qs.get('utm_medium') || '').toLowerCase(), uc = qs.get('utm_content') || '', via = (qs.get('via') || '').toLowerCase();
+        var ua = navigator.userAgent || '', app = /Instagram/.test(ua) ? 'Instagram' : /FBAN|FBAV|FB_IAB|FB4A|FBIOS/.test(ua) ? 'Facebook' : '';
+        var meta = /(^|\.)(facebook|instagram|messenger)\.com$|(^|\.)fb\.me$/.test(rh) ? (/messenger/.test(rh) ? 'Messenger' : /instagram/.test(rh) ? 'Instagram' : 'Facebook') : '';
+        var art = function (w) { return (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w; };
+        if (via) srcq = via === 'msg' ? 'a link you sent' : 'a link tagged ' + via;
+        else if (us && /paid|cpc|ppc|^ads?$/.test(um)) srcq = art(/google/.test(us) ? 'Google' : app || 'Meta') + ' ad' + (uc ? ' (' + uc + ')' : '');
+        else if (us) srcq = us + (um ? ' ' + um : '');
+        else if (qs.get('gclid') || qs.get('gbraid') || qs.get('wbraid')) srcq = 'a Google ad';
+        else if (qs.get('fbclid') || meta || app) srcq = art(meta === 'Messenger' ? 'Messenger' : app || meta || 'Facebook') + ' link, not an ad';
+        else srcq = rh && rh !== location.host ? rh : '';
+        srcq = srcq.slice(0, 60);
       } catch (e) {}
       var body = JSON.stringify({ p: location.pathname, v: visit, a: ago, s: srcq });
       if (navigator.sendBeacon) navigator.sendBeacon('/t/v', new Blob([body], { type: 'text/plain' }));
@@ -36,7 +48,7 @@
         cur = { t: now, landing: location.pathname, ref: ref && ref !== location.host ? ref : '' };
         ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (k) { if (q.get(k)) cur[k] = q.get(k).slice(0, 80); });
         if (q.get('gclid') || q.get('gbraid') || q.get('wbraid')) cur.click = 'google-ads';
-        if (q.get('fbclid')) cur.click = 'meta-ads';
+        if (q.get('fbclid')) cur.click = /paid|cpc|ppc/.test((q.get('utm_medium') || '').toLowerCase()) ? 'meta-ads' : 'facebook-or-instagram-link';
         localStorage.setItem(KEY, JSON.stringify(cur));
       }
     }
