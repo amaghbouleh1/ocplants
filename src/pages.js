@@ -1,6 +1,6 @@
 import { sendMetaLead } from './tracking.js';
 import { html, raw } from 'hono/html';
-import { SITE, TAGS, SERVICE_AREAS, REVIEWS, FAQ, INTERIORS, PAIRINGS, ALSO_SOURCED, PLANT_CLIPS, pickInteriors } from './config.js';
+import { SITE, SHOP_TABS, SERVICE_AREAS, REVIEWS, FAQ, INTERIORS, PAIRINGS, ALSO_SOURCED, PLANT_CLIPS, pickInteriors } from './config.js';
 import { addToList } from './subscribers.js';
 import { layout, contact, fronds } from './layout.js';
 import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, breadcrumbs, tagLinks, roomsGallery } from './components.js';
@@ -163,11 +163,11 @@ ${ctaBand(c.env)}`,
 // ---------------- Shop ----------------
 export async function shop(c) {
   const tagSlug = c.req.param('tag');
-  const tag = tagSlug ? TAGS.find((t) => t.slug === tagSlug) : null;
+  const tag = tagSlug ? SHOP_TABS.find((t) => t.slug === tagSlug) : null;
   if (tagSlug && !tag) return c.notFound();
   const { results } = await c.env.DB.prepare(
-    `SELECT ${PLANT_COLS} FROM plants WHERE status='available' ${tag ? "AND (','||tags||',') LIKE ?" : ''} ORDER BY ${SHOP_ORDER}`
-  ).bind(...(tag ? [`%,${tag.slug},%`] : [])).all();
+    `SELECT ${PLANT_COLS} FROM plants WHERE status='available' ${tag?.field === 'pet_safety' ? "AND pet_safety='safe'" : tag ? "AND (','||tags||',') LIKE ?" : ''} ORDER BY ${SHOP_ORDER}`
+  ).bind(...(tag && !tag.field ? [`%,${tag.slug},%`] : [])).all();
   const k = contact(c.env);
   const h1 = tag ? `${tag.h1} for Sale in Orange County` : 'Statement Plants for Sale in Orange County';
   return layout(c, {
@@ -184,7 +184,7 @@ export async function shop(c) {
   <h1 class="h1">${h1}</h1>
   <p class="lede">${tag ? tag.intro : 'Each plant below is a single piece, photographed as-is. Reserve by text or message, then pick up in North Tustin or choose hand delivery.'}</p>
 </section>
-<section class="wrap">${tagChips(TAGS, tag?.slug)}${SITE.bundleOffer && results.length > 1 ? html`<p class="bundle">${SITE.bundleOffer}</p>` : ''}</section>
+<section class="wrap">${tagChips(SHOP_TABS, tag?.slug)}${SITE.bundleOffer && results.length > 1 ? html`<p class="bundle">${SITE.bundleOffer}</p>` : ''}</section>
 <section class="section tight" aria-labelledby="results-h"><div class="wrap"><h2 class="sr-only" id="results-h">Plants</h2>${grid(results)}</div></section>
 ${!tag || tag.slug === 'statement' || tag.slug === 'tall' ? roomsGallery({ heading: 'Statement plants in real rooms', intro: 'One sculptural plant gives a whole room a focal point. Pieces from our collection, photographed at golden hour.', items: pickInteriors('yucca-sunlit-wall', 'bottle-tree-corner', 'audrey-piano'), more: ['/installations', 'More interiors'] }) : ''}
 ${ctaBand(c.env)}`,

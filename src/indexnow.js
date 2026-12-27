@@ -1,7 +1,7 @@
 // IndexNow: tells Bing (which also feeds ChatGPT search and Copilot), Yandex, Seznam and Naver
 // the moment a page is added or changed, instead of waiting for the next crawl.
 // The key is public by design: search engines check it at /<key>.txt.
-import { TAGS } from './config.js';
+import { SHOP_TABS } from './config.js';
 import { GUIDE_PATHS } from './guides.js';
 import { livePosts } from './lib.js';
 
@@ -43,5 +43,5 @@ export async function allPaths(env) {
   const { results: plants } = await env.DB.prepare(`SELECT slug FROM plants WHERE status!='hidden'`).all();
   const posts = await livePosts(env.DB, 1000);
   return ['/', '/shop', '/collected', '/custom', '/installations', '/staging', '/maintenance', '/delivery', '/about', '/contact', '/privacy', '/journal',
-    ...TAGS.map((t) => '/shop/' + t.slug), ...GUIDE_PATHS, ...plants.map((p) => '/plants/' + p.slug), ...posts.map((p) => '/journal/' + p.slug)];
+    ...SHOP_TABS.map((t) => '/shop/' + t.slug), ...GUIDE_PATHS, ...plants.map((p) => '/plants/' + p.slug), ...posts.map((p) => '/journal/' + p.slug)];
 }
