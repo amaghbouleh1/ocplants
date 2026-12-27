@@ -585,7 +585,7 @@ export async function notify(env, r) {
 }
 
 // ---------------- Privacy ----------------
-const POLICY_DATE = 'December 21, 2026';
+const POLICY_DATE = 'December 27, 2026';
 
 export function privacy(c) {
   const k = contact(c.env);
@@ -602,6 +602,7 @@ export function privacy(c) {
 <ul>
 <li><strong>Messages you send us.</strong> Your name, phone number, email, city and message, the plant you asked about, and how you found the site (for example a search engine or an ad).</li>
 <li><strong>Purchases.</strong> When you buy a plant we keep a receipt: your name, the phone number or email you want it sent to, your city, what you bought, the price, the payment method (such as cash or Zelle) and whether it was picked up or delivered. We never take card or bank details on this site.</li>
+<li><strong>Estimates.</strong> If we prepare an estimate for you, we keep the plan, any photos of your space used in it, notes you send us, and when it was opened. If you approve it, we keep your typed name, the date and time, and your IP address and browser type as a record of your signature.</li>
 <li><strong>Email updates.</strong> Your email address, if you join our list for new arrivals at the bottom of any page.</li>
 <li><strong>Use of the site.</strong> Pages you view, links you click, your browser and device type, approximate location from your IP address, and the page that sent you here. This comes from the analytics and advertising tools described below and from our hosting provider's security logs. We also keep our own count of page views and of taps on the Text, Call and Email buttons, and we get a phone alert when someone visits or taps one, showing the page and approximate city only.</li>
 </ul>
@@ -614,7 +615,8 @@ export function privacy(c) {
 <li><strong>Cloudflare</strong> hosts the site and stores messages and receipts. It also processes visit logs to block abuse.</li>
 <li><strong>Google</strong> receives the email alert we get for each new message (our inbox is Gmail). Google Analytics and the Google Ads tag measure visits and ads.</li>
 <li><strong>Meta</strong> (Facebook and Instagram) receives visit data through the Meta Pixel. When you send a message, Meta may also receive a scrambled (hashed) copy of your email and phone number through its Conversions API, so it can match the message to an ad. Meta never receives what you wrote.</li>
-<li><strong>Your receipt link</strong> is private and is not listed in search engines, but anyone you forward it to can open it.</li>
+<li><strong>Stripe</strong> handles the payment if you choose to pay a project deposit by card or bank transfer. We see that you paid, not your card or account number.</li>
+<li><strong>Your receipt or estimate link</strong> is private and is not listed in search engines, but anyone you forward it to can open it.</li>
 </ul>
 <p>Google and Meta may collect information about your activity on this site and on other sites over time, and use it to show you ads. Their own privacy policies apply to that information. We do not sell your personal information for money, and we do not share it with anyone other than the services listed here, except where the law requires it.</p>
 
@@ -717,7 +719,7 @@ export function terms(c) {
 <h2>Holds, payment and handover</h2>
 <ul>
 <li>A plant is held for you only when we confirm the hold in writing (text or email), for the time we agree.</li>
-<li>Payment is by Zelle or cash at pickup or delivery, unless we agree otherwise in writing. We never ask for card or bank details on this site.</li>
+<li>Payment is by Zelle or cash at pickup or delivery, unless we agree otherwise in writing. We never ask for card or bank details on this site. If you choose to pay a project deposit by card or bank transfer, that happens on Stripe's secure payment page.</li>
 <li>At pickup, you are responsible for having a vehicle that fits the plant safely. We are happy to help you load it, but once it leaves our hands it is in your care.</li>
 <li>Please look the plant over before you pay. See <a href="/returns">returns and refunds</a> for what happens if something is wrong.</li>
 </ul>
