@@ -21,6 +21,7 @@ export async function serveImg(c) {
     'Cache-Control': obj.httpMetadata?.cacheControl || (key.startsWith('ig/') ? 'public, max-age=86400' : 'public, max-age=31536000, immutable'),
     ETag: obj.httpEtag, 'Accept-Ranges': 'bytes',
   });
+  if (key.startsWith('estimates/')) h.set('X-Robots-Tag', 'noindex'); // client renders and plans
   if (c.req.method === 'HEAD') { h.set('Content-Length', String(obj.size)); return new Response(null, { headers: h }); }
   if (range && obj.range) {
     const off = obj.range.offset ?? obj.size - obj.range.suffix, len = obj.range.length ?? obj.size - off;
