@@ -63,6 +63,12 @@ export const TAGS = [
   { slug: 'gift', label: 'Gift Ready', h1: 'Plant Gifts', intro: 'Housewarming, holiday and corporate gifts that arrive potted and styled.' },
 ];
 
+// Shop tabs. Pet-safe is not a tag: it lists plants whose Pets field is set to "Pet-safe" in admin.
+export const SHOP_TABS = [
+  ...TAGS,
+  { slug: 'pet-safe', field: 'pet_safety', label: 'Pet Safe', h1: 'Pet-Safe Plants', intro: 'Plants generally listed as non-toxic to cats and dogs. Chewing any plant can still upset a stomach, so ask your vet if unsure.' },
+];
+
 export const VESSEL_PRESETS = [
   'Handmade ceramic bowl', 'Distressed limestone-style planter', 'Imported handmade vessel',
   'Terracotta pot', 'Concrete planter', 'Fiberglass planter', 'Woven basket',

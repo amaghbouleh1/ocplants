@@ -3,7 +3,7 @@ import { html } from 'hono/html';
 import admin from './admin.js';
 import * as P from './pages.js';
 import { layout, contact } from './layout.js';
-import { TAGS, SITE } from './config.js';
+import { SHOP_TABS, SITE } from './config.js';
 import { livePosts, SHOP_ORDER } from './lib.js';
 import { registerAgentRoutes, wantsMarkdown, htmlToMarkdown, LINK_HEADER, CONTENT_SIGNAL } from './agents.js';
 import * as G from './guides.js';
@@ -209,7 +209,7 @@ app.get('/sitemap.xml', async (c) => {
   const base = contact(c.env).url;
   const { results: plants } = await c.env.DB.prepare(`SELECT slug, name, botanical, photos, updated_at FROM plants WHERE status!='hidden'`).all();
   const posts = await livePosts(c.env.DB, 1000);
-  const statics = ['/', '/shop', '/collected', '/custom', '/installations', '/staging', '/maintenance', '/delivery', '/about', '/contact', '/privacy', '/terms', '/returns', '/accessibility', '/journal', ...TAGS.map((t) => '/shop/' + t.slug), ...G.GUIDE_PATHS];
+  const statics = ['/', '/shop', '/collected', '/custom', '/installations', '/staging', '/maintenance', '/delivery', '/about', '/contact', '/privacy', '/terms', '/returns', '/accessibility', '/journal', ...SHOP_TABS.map((t) => '/shop/' + t.slug), ...G.GUIDE_PATHS];
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const imgUrl = (k) => base + (k.startsWith('photos/') ? '/' + k : '/img/' + k);
   const images = (p) => { let ph = []; try { ph = JSON.parse(p.photos || '[]'); } catch (e) {}
