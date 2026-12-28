@@ -7,6 +7,7 @@ import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, brea
 import { speciesLinks, cityLinks, arrow } from './guides.js';
 import { estimate, zipForm, DELIVERY, feeFor } from './delivery.js';
 import { pushAlert, hasPush } from './push.js';
+import { ensureLead, listAds, adByTag, tagOf } from './leads.js';
 import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today, botanicalHtml, plantTitle, SHOP_ORDER, HOME_COUNT } from './lib.js';
 
 const PLANT_COLS = 'id, slug, name, botanical, price, status, height_in, vessel, photos, tags, featured';
@@ -524,8 +525,11 @@ ${inquiryForm({ kind: v('kind', 30) || 'purchase', values: { name: v('name'), ph
   const row = { name: v('name', 120), email: v('email', 200), phone: v('phone', 40), city: v('city', 80), kind: v('kind', 30), plant_id: Number(f.plant_id) || null, message: v('message', 4000), source: v('src', 300) };
   await ensureSourceColumn(c.env.DB);
   const spam = spamReason(c, row);
-  const ins = await c.env.DB.prepare('INSERT INTO inquiries (name,email,phone,city,kind,plant_id,message,source,spam,handled) VALUES (?,?,?,?,?,?,?,?,?,?)')
-    .bind(row.name, row.email, row.phone, row.city, row.kind, row.plant_id, row.message, row.source || null, spam, spam ? 1 : 0).run();
+  // An ad link names its ad (utm_content), so the lead can be tied to that ad on its own.
+  const ad = spam ? null : adByTag(await listAds(c.env.DB), tagOf(row.source)), ua = c.req.header('user-agent') || '';
+  const adApp = !ad ? null : /Instagram/.test(ua) ? 'Instagram ad' : /FBAN|FBAV|FB_IAB/.test(ua) ? 'Facebook ad' : null;
+  const ins = await c.env.DB.prepare('INSERT INTO inquiries (name,email,phone,city,kind,plant_id,message,source,spam,handled,lead_source,ad_id,ad_sure) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(row.name, row.email, row.phone, row.city, row.kind, row.plant_id, row.message, row.source || null, spam, spam ? 1 : 0, adApp, ad ? ad.id : null, ad ? 1 : null).run();
   const id = ins.meta.last_row_id;
   // Filtered messages stay in the Inbox (under Filtered) but send no alert and no Lead event to Google or Meta.
   if (spam) return c.redirect('/contact?sent=1', 303);
@@ -540,6 +544,7 @@ async function ensureSourceColumn(db) {
   if (sourceReady) return;
   try { await db.prepare('ALTER TABLE inquiries ADD COLUMN source TEXT').run(); } catch (e) { /* already there */ }
   try { await db.prepare('ALTER TABLE inquiries ADD COLUMN spam TEXT').run(); } catch (e) { /* already there */ }
+  await ensureLead(db, 'inquiries');
   sourceReady = true;
 }
 

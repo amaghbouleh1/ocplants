@@ -8,6 +8,8 @@ import { img, photosOf, plantCost, today, botanicalHtml, checkSession } from './
 import { pushAlert } from './push.js';
 import { usd } from './receipts.js';
 import { SITE } from './config.js';
+import { ensureLead, leadFields, readLead, listAds, LEAD_COLS } from './leads.js';
+import { pacificTime } from './insights.js';
 import { calc, num, r2, cardUnit } from '../public/js/estimate-math.js';
 
 const V = 3; // bump when public/css/estimate.css, public/js/estimate.js, estimate-math.js or plan-parse.js change
@@ -32,6 +34,7 @@ async function ensure(db) {
       created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')))`),
     db.prepare('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)'),
   ]);
+  await ensureLead(db, 'estimates'); await ensureLead(db, 'inquiries'); await ensureLead(db, 'receipts');
   ready = true;
 }
 async function settings(db) {
@@ -312,7 +315,8 @@ ${results.length ? html`<ul class="a-list">${results.map((e) => { const d = pars
     const { results } = await c.env.DB.prepare(`SELECT * FROM plants WHERE status IN ('available','hidden') ORDER BY status, name`).all();
     const plants = results.map((p) => ({ id: p.id, name: p.name, botanical: p.botanical || '', price: p.price, height: p.height_in, vessel: p.vessel || '', photo: photosOf(p)[0] || null, cost: plantCost(p), draft: p.status === 'hidden' }));
     const data = { id: e.id, rev: e.rev, status: e.status, url, stripe: hasStripe(c.env), doc, plants, customer: { name: e.customer_name || '', phone: e.customer_phone || '', email: e.customer_email || '', city: e.customer_city || '' }, valid_until: e.valid_until || '' };
-    const dep = snap?.totals?.deposit?.direct;
+    const dep = snap?.totals?.deposit?.direct, ads = await listAds(c.env.DB);
+    const leads = (await c.env.DB.prepare(`SELECT id, name, kind, created_at FROM inquiries WHERE spam IS NULL OR id=? ORDER BY created_at DESC LIMIT 60`).bind(e.inquiry_id || 0).all()).results;
     return shell(c, estNo(e), html`<div class="a-head"><a class="a-back" href="/admin/estimates">← Estimates</a><a class="a-link" href="${url}" target="_blank">Client view ↗</a></div>
 <div class="es-top"><h1>${estNo(e)}</h1><span class="x-state ${e.status === 'draft' ? '' : 'on'}">${STATE(e)}</span></div>
 ${e.change_request ? html`<section class="a-card es-ask"><h2>Your client asked for changes</h2><p class="a-pre">${e.change_request}</p><p class="a-muted">Edit below, save, then send the link again.</p></section>` : ''}
@@ -322,6 +326,11 @@ ${e.deposit_status === 'paid' ? html`<p>Deposit of <strong>${usd(e.deposit_paid)
 <p class="a-muted">The approved plan is locked. To change it, reopen it: your client will need to approve again, and this approval is kept on file.</p>
 <form method="post" action="/admin/estimates/${e.id}/reopen" data-confirm="Reopen this estimate? Your client will need to approve the new version."><button class="a-btn ghost sm">Reopen for changes</button></form></section>` : ''}
 <div id="es" ${locked ? raw('hidden') : ''}><p class="a-muted">Loading…</p></div>
+<form class="a-card a-form" method="post" action="/admin/estimates/${e.id}/source"><h2>Where did this client come from?</h2>
+<p class="a-muted">Private. The client never sees this. It carries over to the receipt, so the sale counts toward the right source and ad. Save the estimate above first if you changed it.</p>
+<label>Their message, text or call<select name="inquiry_id"><option value="">Not linked</option>${leads.map((l) => html`<option value="${l.id}" ${l.id === e.inquiry_id ? raw('selected') : ''}>${l.name || 'No name'} · ${l.kind || 'message'} · ${pacificTime(l.created_at)}</option>`)}</select></label>
+<p class="a-muted">Pick one and leave the source on "Not sure" to copy its source.</p>
+${leadFields(e, ads)}<div class="a-actions"><button class="a-btn sm">Save source</button><a class="a-btn ghost sm" href="/admin/receipts/new?estimate=${e.id}">Make a receipt</a></div></form>
 <div class="a-danger"><span></span>${locked && e.deposit_status === 'paid' ? '' : html`<form method="post" action="/admin/estimates/${e.id}/delete" data-confirm="Delete this estimate? The client's link will stop working."><button class="a-btn danger sm">Delete</button></form>`}</div>
 <script type="application/json" id="es-data">${raw(JSON.stringify(data).replace(/</g, '\\u003c'))}</script>${locked ? '' : html`<script type="module" src="/js/estimate.js?v=${V}"></script>`}`);
   });
@@ -351,6 +360,14 @@ ${e.deposit_status === 'paid' ? html`<p>Deposit of <strong>${usd(e.deposit_paid)
   admin.post('/estimates/:id/deposit', async (c) => {
     const f = await c.req.parseBody(), id = Number(c.req.param('id')), a = price(f.amount);
     if (a > 0) await c.env.DB.prepare(`UPDATE estimates SET deposit_status='paid', deposit_method=?, deposit_paid=?, deposit_paid_at=datetime('now') WHERE id=? AND status='approved' AND COALESCE(deposit_status,'')!='paid'`).bind(str(f.method, 30) || 'Zelle', a, id).run();
+    return c.redirect(`/admin/estimates/${id}?saved=1`, 303);
+  });
+  admin.post('/estimates/:id/source', async (c) => {
+    const f = await c.req.parseBody(), id = Number(c.req.param('id')), db = c.env.DB, one = (k) => String(f[k] ?? '').trim();
+    const lead = Number(one('inquiry_id')) ? await db.prepare('SELECT * FROM inquiries WHERE id=?').bind(Number(one('inquiry_id'))).first() : null;
+    let v = readLead(one);
+    if (lead && !v[0] && !v[2]) v = LEAD_COLS.map((k, x) => (k === 'lead_detail' ? v[x] : null) ?? lead[k] ?? null);
+    await db.prepare(`UPDATE estimates SET inquiry_id=?, ${LEAD_COLS.map((k) => k + '=?').join(', ')} WHERE id=?`).bind(lead ? lead.id : null, ...v, id).run();
     return c.redirect(`/admin/estimates/${id}?saved=1`, 303);
   });
   admin.post('/estimates/:id/reopen', async (c) => {

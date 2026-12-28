@@ -20,6 +20,8 @@
 import { html, raw } from 'hono/html';
 import { getAuth } from './social.js';
 import { photosOf, img } from './lib.js';
+import { ensureLead } from './leads.js';
+import { estimateValue } from './profit.js';
 import { pushAlert, pushText, placeOf, netOf, hasPush } from './push.js';
 
 const DAY = 864e5;
@@ -529,6 +531,15 @@ export function registerInsights(admin, shell) {
          ORDER BY chats DESC, l.clicks DESC LIMIT 60`, from, to),
       q(`SELECT MAX(captured) captured FROM market_listings`),
     ]);
+    // Your own count per ad: leads tied to it, what they were quoted, and what they paid. Leads and quotes by the day they came in, sales by sale date.
+    for (const t of ['inquiries', 'estimates', 'receipts']) await ensureLead(db, t);
+    const [ldR, esR, rcR] = await db.batch([
+      q(`SELECT ad_id, COUNT(*) n, SUM(CASE WHEN COALESCE(ad_sure,0)=0 THEN 1 ELSE 0 END) likely FROM inquiries WHERE ad_id IS NOT NULL AND spam IS NULL AND date(created_at,'-8 hours')>=? AND date(created_at,'-8 hours')<=? GROUP BY ad_id`, from, to),
+      q(`SELECT * FROM estimates WHERE ad_id IS NOT NULL AND date(created_at,'-8 hours')>=? AND date(created_at,'-8 hours')<=?`, from, to),
+      q(`SELECT r.ad_id, SUM(COALESCE((SELECT SUM(price*qty) FROM receipt_items WHERE receipt_id=r.id),0) - COALESCE(r.discount,0) + COALESCE(r.delivery_fee,0)) v FROM receipts r WHERE r.kind='receipt' AND r.ad_id IS NOT NULL AND r.sale_date>=? AND r.sale_date<=? GROUP BY r.ad_id`, from, to),
+    ]);
+    const own = new Map(), at = (id) => { if (!own.has(id)) own.set(id, { n: 0, likely: 0, quoted: 0, sold: 0 }); return own.get(id); };
+    ldR.results.forEach((r) => Object.assign(at(r.ad_id), { n: r.n, likely: r.likely })); esR.results.forEach((e) => { at(e.ad_id).quoted += estimateValue(e); }); rcR.results.forEach((r) => { at(r.ad_id).sold = r.v; });
     const series = (r) => { const m = new Map((r.results || []).map((x) => [x.day, x.v || 0])); return days.map((d) => m.get(d) || 0); };
     const logMap = new Map((logs.results || []).map((l) => [l.source, l]));
     board.sort((a, b) => (b[sort] - a[sort]) || (b.score - a.score));
@@ -551,11 +562,11 @@ export function registerInsights(admin, shell) {
 <section class="a-card"><h2>Overview</h2>
   <div class="p-stats i-stats">
     ${stat('Site views', n0(cur.views), delta(cur.views, prev.views))}
-    ${stat('Website inquiries', n0(cur.inquiries), delta(cur.inquiries, prev.inquiries))}
+    ${stat('Inquiries', n0(cur.inquiries), [delta(cur.inquiries, prev.inquiries), 'site messages, plus texts and calls you add'].filter(Boolean).join(' · '))}
     ${stat('Taps on Text or Call', n0((cur.taps.tap_text || 0) + (cur.taps.tap_call || 0)), `${n0(cur.taps.tap_text)} text · ${n0(cur.taps.tap_call)} call · ${n0(cur.taps.tap_email)} email · counted from Dec 24`)}
     ${stat('Marketplace chats', n0(mkTot(cur)), `${n0(cur.mk.facebook)} Facebook · ${n0(cur.mk.offerup)} OfferUp · ${delta(mkTot(cur), mkTot(prev)) || 'vs ' + n0(mkTot(prev)) + ' before'}`)}
     ${stat('Ad spend', usd(spend), anyAds ? `${n0(clicks)} link clicks · ${clicks ? usd(spend / clicks) + ' per click' : 'no clicks'}` : 'not connected')}
-    ${stat('Cost per inquiry', (cur.inquiries + mkTot(cur)) && spend ? usd(spend / (cur.inquiries + mkTot(cur))) : '—', 'ad spend ÷ (website inquiries + marketplace chats)')}
+    ${stat('Cost per inquiry', (cur.inquiries + mkTot(cur)) && spend ? usd(spend / (cur.inquiries + mkTot(cur))) : '—', 'ad spend ÷ (inquiries + marketplace chats)')}
     ${stat('Instagram reach', logMap.get('instagram')?.ok === 1 ? n0(cur.ig.reach) : '—', cur.followers != null ? `${n0(cur.followers)} followers` : 'not connected')}
     ${stat('Search clicks', logMap.get('gsc')?.ok === 1 ? n0(cur.gsc.clicks) : '—', logMap.get('gsc')?.ok === 1 ? `${n0(cur.gsc.impressions)} impressions · ${pctTxt(cur.gsc.clicks, cur.gsc.impressions)} CTR` : 'not connected')}
     ${stat('Google Analytics sessions', logMap.get('ga4')?.ok === 1 ? n0(cur.ga.sessions) : '—', logMap.get('ga4')?.ok === 1 ? `${n0(cur.ga.key_events)} key events` : 'not connected')}
@@ -590,9 +601,9 @@ export function registerInsights(admin, shell) {
 </section>
 
 <section class="a-card"><h2>Ads</h2>
-  ${adRows.results.length ? html`<div class="i-table"><table><thead><tr><th>Ad</th><th>Spend</th><th>Impr.</th><th>Clicks</th><th>CTR</th><th>CPC</th><th>Leads</th></tr></thead><tbody>
+  ${adRows.results.length ? html`<div class="i-table"><table><thead><tr><th>Ad</th><th>Spend</th><th>Impr.</th><th>Clicks</th><th>CTR</th><th>CPC</th><th>Meta's count</th><th>Your leads</th><th>Quoted</th><th>Sold</th></tr></thead><tbody>
   ${adRows.results.map((a) => { const x = JSON.parse(a.extra || '{}'); return html`<tr><td>${a.name}<small>${a.plant_slug ? '/plants/' + a.plant_slug : (x.plants || []).length > 1 ? `${x.plants.length} plants` : 'brand / home page'}${x.status && x.status !== 'ACTIVE' ? ' · ' + x.status.toLowerCase() : ''}</small></td>
-    <td>${usd(a.spend)}</td><td>${n0(a.impr)}</td><td>${n0(a.clicks)}</td><td>${pctTxt(a.clicks, a.impr)}</td><td>${a.clicks ? usd(a.spend / a.clicks) : '—'}</td><td>${n0(a.leads)}</td></tr>`; })}
+    <td>${usd(a.spend)}</td><td>${n0(a.impr)}</td><td>${n0(a.clicks)}</td><td>${pctTxt(a.clicks, a.impr)}</td><td>${a.clicks ? usd(a.spend / a.clicks) : '—'}</td><td>${n0(a.leads)}</td><td>${own.has(a.id) ? n0(own.get(a.id).n) : '0'}${own.get(a.id)?.likely ? html`<small>${own.get(a.id).likely} likely</small>` : ''}</td><td>${own.get(a.id)?.quoted ? usd(own.get(a.id).quoted) : '—'}</td><td>${own.get(a.id)?.sold ? usd(own.get(a.id).sold) : '—'}</td></tr>`; })}
   </tbody></table></div>` : html`<p class="a-muted">No ad data for this period yet.</p>`}
 </section>
 
