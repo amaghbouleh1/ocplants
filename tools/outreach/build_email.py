@@ -4,7 +4,7 @@
 Run from the repo root:
   pip install pillow fonttools brotli
   python3 tools/outreach/build_email.py --audience designers --variant graphic --out /path/outdir \
-      [--first-name Dana] [--business "Studio Name"] [--line "the Lido Isle remodel you finished this fall"] \
+      --address "PO Box 000, City, CA 00000" [--first-name Dana] [--business "Studio Name"] [--line "the Lido Isle remodel you finished this fall"] \
       [--sold slug1,slug2] [--available slug3]
 
 It writes into --out:
@@ -15,9 +15,10 @@ It writes into --out:
   *.jpg         the pictures themselves (graphic version only)
 
 The dark panel is made of pictures on purpose: some mail apps recolour dark backgrounds in dark mode,
-and pictures are the only thing they leave alone. No street address is printed; the footer says North Tustin.
+and pictures are the only thing they leave alone. The footer needs a postal address (--address); it is passed in
+and never stored here.
 """
-import argparse, hashlib, io, json, os, sys
+import argparse, hashlib, io, json, os, re, sys
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -76,7 +77,7 @@ AUDIENCES = {
         'row2': ['money-tree-trio-16-inch-wood-vessel', 'queensland-bottle-tree-caudex-charcoal-bowl', 'ponytail-palm-23-inch-five-head'],
     },
 }
-FOOTER = ['OC Plants, North Tustin, California', 'I\'m writing once because {who} lists this address publicly. Reply "no thanks" and I won\'t email again.']
+FOOTER = ['OC Plants, {address}', 'This is an advertisement from OC Plants. I\'m writing once because {who} lists this email address publicly. Reply "no thanks" and I won\'t email again.']
 
 
 def esc(s):
@@ -157,10 +158,12 @@ def main():
     ap.add_argument('--out', required=True)
     ap.add_argument('--first-name', default='')
     ap.add_argument('--business', default='')
+    ap.add_argument('--address', required=True, help='full postal address for the footer: street or PO box, city, state, ZIP')
     ap.add_argument('--line', default='', help='a short, true phrase about their work that completes the sentence; leave empty when unsure')
     ap.add_argument('--sold', default='', help='comma-separated slugs that are sold today')
     ap.add_argument('--available', default='', help='comma-separated slugs that are available today')
     a = ap.parse_args()
+    if not re.search(r'\bCA \d{5}\b', a.address): ap.error('--address needs street or PO box, city, CA and ZIP')
     os.makedirs(a.out, exist_ok=True)
     aud = AUDIENCES[a.audience]
     status = {s: 'sold' for s in a.sold.split(',') if s}
@@ -170,7 +173,7 @@ def main():
     p1 = aud['p1'].format(line=line) if line else aud['p1_plain']
     p2 = aud['p2']
     subject = aud['subject'].format(business=business) if (business or '{business}' not in aud['subject']) else aud['subject_plain']
-    footer = [FOOTER[0], FOOTER[1].format(who=business or 'your business')]
+    footer = [FOOTER[0].format(address=a.address.strip()), FOOTER[1].format(who=business or 'your business')]
     campaign = f'{a.audience}-{a.variant}'
     U = f'?utm_source=outreach&utm_medium=email&utm_campaign={campaign}'
 
