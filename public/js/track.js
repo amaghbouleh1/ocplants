@@ -59,7 +59,7 @@
     }
     if (cur) {
       var parts = [];
-      if (cur.utm_source) parts.push(cur.utm_source + (cur.utm_medium ? ' / ' + cur.utm_medium : '') + (cur.utm_campaign ? ' / ' + cur.utm_campaign : ''));
+      if (cur.utm_source) parts.push(cur.utm_source + (cur.utm_medium ? ' / ' + cur.utm_medium : '') + (cur.utm_campaign ? ' / ' + cur.utm_campaign + (cur.utm_content ? ' / ' + cur.utm_content : '') : ''));
       else if (cur.click) parts.push(cur.click);
       else if (cur.ref) parts.push(cur.ref);
       else parts.push('direct');

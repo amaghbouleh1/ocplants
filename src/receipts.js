@@ -7,10 +7,9 @@ import { img, photosOf, today, botanicalHtml, plantCost } from './lib.js';
 import { pingIndexNow } from './indexnow.js';
 import { SITE } from './config.js';
 import { addToList } from './subscribers.js';
+import { ensureLead, leadFields, readLead, listAds, LEAD_COLS } from './leads.js';
 
 const PAYMENT_METHODS = ['Zelle', 'Cash', 'Venmo', 'Apple Pay', 'Card', 'Check', 'Other'];
-// Where a sale came from. Private: used on the receipt form and the Profit page, never on the customer's receipt.
-export const LEAD_SOURCES = ['Facebook Marketplace', 'Instagram', 'Instagram ad', 'Google', 'Website', 'OfferUp', 'Nextdoor', 'Yelp', 'Referral', 'Repeat customer', 'In person', 'Other'];
 const DEFAULT_THANKS = 'Thank you for giving one of our plants a home.';
 
 // ---------- data helpers ----------
@@ -27,6 +26,7 @@ async function ensureTables(db) {
     db.prepare('CREATE INDEX IF NOT EXISTS idx_receipt_items ON receipt_items(receipt_id)'),
     db.prepare('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)'),
   ]);
+  await ensureLead(db, 'receipts');
   tablesReady = true;
 }
 
@@ -72,10 +72,6 @@ const plantDetail = (p) => [p.height_in && `${+p.height_in}″`, p.vessel].filte
 const fmtDate = (d) => (d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '');
 const smsPhone = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.length === 10 ? '+1' + d : d ? '+' + d : ''; };
 const firstName = (s) => String(s || '').trim().split(/\s+/)[0] || 'there';
-
-const sourceChips = (cur) => html`<div class="a-chips" role="radiogroup" aria-label="Where this sale came from">${LEAD_SOURCES.map((x) => html`<label><input type="radio" name="lead_source" value="${x}" ${x === cur ? raw('checked') : ''}><span>${x}</span></label>`)}<label><input type="radio" name="lead_source" value="" ${cur ? '' : raw('checked')}><span>Not sure</span></label></div>`;
-const sourceDetail = (v) => html`<label>Which listing, ad or person? (optional)<input name="lead_detail" value="${v || ''}" maxlength="160" autocomplete="off" placeholder="e.g. Large Statement Plants listing"></label>`;
-const readSource = (one) => [LEAD_SOURCES.includes(one('lead_source')) ? one('lead_source') : null, one('lead_detail').slice(0, 160) || null];
 
 async function loadReceipt(db, where, val) {
   await ensureTables(db);
@@ -244,11 +240,16 @@ ${results.length ? '' : html`<p class="a-muted">No receipts yet. Create one afte
     </label>`;
     const avail = pickable.filter((p) => p.status === 'available'), sold = pickable.filter((p) => p.status !== 'available');
     const preSold = sold.some((p) => p.id === pre);
-    const v = r || { kind: 'receipt', sale_date: today(), tax_rate: s.tax_rate, payment_method: 'Zelle', delivery_fee: 0, discount: 0 };
+    // From an estimate: carry over the client and where they came from.
+    const est = r ? null : await c.env.DB.prepare('SELECT * FROM estimates WHERE id=?').bind(Number(c.req.query('estimate')) || 0).first().catch(() => null);
+    const v = r || { kind: 'receipt', sale_date: today(), tax_rate: s.tax_rate, payment_method: 'Zelle', delivery_fee: 0, discount: 0,
+      ...(est ? Object.fromEntries(['customer_name', 'customer_phone', 'customer_email', 'customer_city', ...LEAD_COLS].map((k) => [k, est[k]])) : {}) };
+    const ads = await listAds(c.env.DB);
     const opt = (val, cur, label = val) => html`<option value="${val}" ${val === cur ? raw('selected') : ''}>${label}</option>`;
     return shell(c, r ? 'Edit ' + receiptNo(r) : 'New receipt', html`
 <div class="a-head"><a class="a-back" href="${r ? '/admin/receipts/' + r.id : '/admin/receipts'}">← ${r ? receiptNo(r) : 'Receipts'}</a></div>
 <form class="a-form" method="post" action="${r ? '/admin/receipts/' + r.id : '/admin/receipts'}">
+  ${est ? html`<input type="hidden" name="estimate_id" value="${est.id}"><p class="a-note">For estimate EST-${1000 + est.id}. The client and lead source are filled in. Add the plants and prices below.</p>` : ''}
   ${items.length ? html`<section class="a-card"><h2>On this ${v.kind}</h2>
     <input type="hidden" name="li_count" value="${items.length}">
     ${items.map((i, x) => html`<div class="r-line">
@@ -284,8 +285,7 @@ ${results.length ? '' : html`<p class="a-muted">No receipts yet. Create one afte
 
   <section class="a-card"><h2>Where did this sale come from?</h2>
     <p class="a-muted">Private. The customer never sees this.</p>
-    ${sourceChips(v.lead_source)}
-    ${sourceDetail(v.lead_detail)}
+    ${leadFields(v, ads)}
   </section>
 
   <section class="a-card"><h2>Payment</h2>
@@ -344,13 +344,14 @@ ${results.length ? '' : html`<p class="a-muted">No receipts yet. Create one afte
       one('customer_city').slice(0, 80) || null, /^\d{4}-\d{2}-\d{2}$/.test(one('sale_date')) ? one('sale_date') : today(),
       PAYMENT_METHODS.includes(one('payment_method')) ? one('payment_method') : null,
       round2(n(one('delivery_fee'))), round2(n(one('discount'))), Math.min(20, Math.max(0, n(one('tax_rate')))), one('note').slice(0, 1000) || null,
-      one('fulfillment') === 'delivery' || n(one('delivery_fee')) > 0 ? 'delivery' : 'pickup', one('delivery_cost') === '' ? null : round2(n(one('delivery_cost'))), ...readSource(one)];
-    const cols = 'kind, customer_name, customer_phone, customer_email, customer_city, sale_date, payment_method, delivery_fee, discount, tax_rate, note, fulfillment, delivery_cost, lead_source, lead_detail';
+      one('fulfillment') === 'delivery' || n(one('delivery_fee')) > 0 ? 'delivery' : 'pickup', one('delivery_cost') === '' ? null : round2(n(one('delivery_cost'))), ...readLead(one)];
+    const cols = 'kind, customer_name, customer_phone, customer_email, customer_city, sale_date, payment_method, delivery_fee, discount, tax_rate, note, fulfillment, delivery_cost, ' + LEAD_COLS.join(', ');
     if (id) {
       await db.prepare(`UPDATE receipts SET ${cols.split(', ').map((x) => x + '=?').join(', ')}, updated_at=datetime('now') WHERE id=?`).bind(...vals, id).run();
     } else {
       const res = await db.prepare(`INSERT INTO receipts (token, ${cols}) VALUES (?, ${vals.map(() => '?').join(',')})`).bind(newToken(), ...vals).run();
       id = res.meta.last_row_id;
+      if (Number(one('estimate_id'))) await db.prepare('UPDATE receipts SET estimate_id=? WHERE id=?').bind(Number(one('estimate_id')), id).run();
     }
     if (kind === 'receipt') await addToList(db, one('customer_email'), 'customer'); // buyers join the new-arrivals list
     const stmts = [db.prepare('DELETE FROM receipt_items WHERE receipt_id=?').bind(id)];
@@ -385,6 +386,7 @@ ${results.length ? '' : html`<p class="a-muted">No receipts yet. Create one afte
     const d = await loadReceipt(c.env.DB, 'id', Number(c.req.param('id')));
     if (!d) return c.notFound();
     const { r, items } = d;
+    const ads = await listAds(c.env.DB);
     const s = await getSettings(c.env.DB);
     const m = messages(c.env, r, items, s);
     const t = totals(r, items);
@@ -413,8 +415,7 @@ ${c.req.query('created') ? html`<p class="a-note">Receipt created. Send it below
 
 <form class="a-card a-form" method="post" action="/admin/receipts/${r.id}/source"><h2>Where did this sale come from?</h2>
   <p class="a-muted">${r.lead_source ? html`Saved as <b>${r.lead_source}</b>. ` : ''}Private. The customer never sees this.</p>
-  ${sourceChips(r.lead_source)}
-  ${sourceDetail(r.lead_detail)}
+  ${leadFields(r, ads)}
   <button class="a-btn sm">Save source</button></form>
 
 <section class="a-card"><h2>Send</h2>
@@ -458,7 +459,7 @@ ${r.kind === 'invoice' ? html`<form class="a-card a-form" method="post" action="
   admin.post('/receipts/:id/source', async (c) => {
     const f = await c.req.parseBody();
     const id = Number(c.req.param('id'));
-    await c.env.DB.prepare(`UPDATE receipts SET lead_source=?, lead_detail=?, updated_at=datetime('now') WHERE id=?`).bind(...readSource((k) => String(f[k] ?? '').trim()), id).run();
+    await c.env.DB.prepare(`UPDATE receipts SET ${LEAD_COLS.map((x) => x + '=?').join(', ')}, updated_at=datetime('now') WHERE id=?`).bind(...readLead((k) => String(f[k] ?? '').trim()), id).run();
     return c.redirect(`/admin/receipts/${id}?saved=1`, 303);
   });
   admin.post('/receipts/:id/paid', async (c) => {

@@ -2,6 +2,8 @@
 import { html, raw } from 'hono/html';
 import { usd, receiptNo } from './receipts.js';
 import { photosOf, img, plantCost } from './lib.js';
+import { ensureLead, listAds, leadLine } from './leads.js';
+import { calc } from '../public/js/estimate-math.js';
 
 const num = (v) => (v === '' || v == null || isNaN(+v) ? 0 : +v);
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -18,8 +20,14 @@ function range(p) {
   return ['0000-01-01', '9999-12-31'];
 }
 
+// What the client would pay by Zelle, cash or bank. An approved estimate uses the version they signed.
+export function estimateValue(e) {
+  try { const a = e.status === 'approved' && JSON.parse(e.approved || 'null'); return r2((a ? a.totals : calc(JSON.parse(e.doc || '{}'), { cardOn: false })).direct.total || 0); } catch { return 0; }
+}
 async function report(db, period) {
   const [from, to] = range(period);
+  await ensureLead(db, 'receipts');
+  const ads = await listAds(db);
   // Paid receipts in the period, with item totals and recorded costs.
   const { results: rs } = await db.prepare(
     `SELECT r.*, COALESCE(SUM(i.price*i.qty),0) items, SUM(CASE WHEN i.cost IS NULL THEN 0 ELSE i.cost*i.qty END) cost,
@@ -29,7 +37,7 @@ async function report(db, period) {
   const sales = rs.map((r) => {
     const revenue = r2(r.items - Math.min(num(r.discount), r.items) + num(r.delivery_fee));
     return { kind: 'receipt', id: r.id, date: r.sale_date, label: `${receiptNo(r)} · ${r.customer_name || 'No name'}`, names: r.names, revenue, cost: r2((r.cost || 0) + num(r.delivery_cost)), missing: r.missing > 0, href: `/admin/receipts/${r.id}`,
-      delivery: r.fulfillment === 'delivery' || num(r.delivery_fee) > 0, fee: num(r.delivery_fee), dcost: r.delivery_cost, city: r.customer_city, customer: r.customer_name, no: receiptNo(r), source: r.lead_source, detail: r.lead_detail, plants: r.plants || 0 };
+      delivery: r.fulfillment === 'delivery' || num(r.delivery_fee) > 0, fee: num(r.delivery_fee), dcost: r.delivery_cost, city: r.customer_city, customer: r.customer_name, no: receiptNo(r), source: r.lead_source, detail: leadLine({ ...r, lead_source: null }, ads), plants: r.plants || 0 };
   });
   // Plants marked sold without a receipt: count them at list price.
   const { results: loose } = await db.prepare(
@@ -41,9 +49,16 @@ async function report(db, period) {
   const { results: inv } = await db.prepare(`SELECT * FROM plants WHERE status='available' ORDER BY updated_at DESC`).all();
   const invCost = r2(inv.reduce((s, p) => s + (plantCost(p) ?? 0), 0)), invValue = r2(inv.reduce((s, p) => s + num(p.price), 0));
   const { results: due } = await db.prepare(`SELECT r.*, COALESCE((SELECT SUM(price*qty) FROM receipt_items WHERE receipt_id=r.id),0) items FROM receipts r WHERE r.kind='invoice'`).all();
+  // Estimates still open (no receipt yet), so work in progress shows its source too. Not counted as revenue.
+  let open = [];
+  try {
+    await ensureLead(db, 'estimates');
+    open = (await db.prepare(`SELECT * FROM estimates WHERE id NOT IN (SELECT estimate_id FROM receipts WHERE estimate_id IS NOT NULL) ORDER BY updated_at DESC`).all()).results
+      .map((e) => ({ id: e.id, status: e.status, name: e.customer_name, value: estimateValue(e), source: e.lead_source, line: leadLine(e, ads) }));
+  } catch (e) { /* no estimates table yet */ }
   const deliveries = sales.filter((x) => x.delivery);
   const dFees = r2(deliveries.reduce((a, x) => a + x.fee, 0)), dCost = r2(deliveries.reduce((a, x) => a + num(x.dcost), 0));
-  return { from, to, deliveries, dFees, dCost, sales, revenue, cost, profit: r2(revenue - cost), inv, invCost, invValue, invMissing: inv.filter((p) => plantCost(p) == null).length,
+  return { from, to, open, deliveries, dFees, dCost, sales, revenue, cost, profit: r2(revenue - cost), inv, invCost, invValue, invMissing: inv.filter((p) => plantCost(p) == null).length,
     due: due.map((r) => ({ ...r, amount: r2(r.items - num(r.discount) + num(r.delivery_fee)) })) };
 }
 
@@ -75,7 +90,9 @@ function sourceView(R, stat) {
   ${rows.map((x) => html`<details class="p-src" ${x.set ? '' : raw('open')}><summary><span><strong>${x.name}</strong><small>${x.sales} sale${x.sales > 1 ? 's' : ''} · ${x.plants} plant${x.plants === 1 ? '' : 's'} · ${pct(x.revenue, R.revenue)} of revenue</small></span><span class="p-num"><b>${usd(x.revenue)}</b><small>${x.missing ? 'profit incomplete' : usd(x.revenue - x.cost) + ' profit'}</small></span></summary>
     <ul class="p-rows">${x.list.map((s) => html`<li><a href="${s.href}"><span><strong>${s.label}</strong><small>${s.date}${s.detail ? ' · ' + s.detail : ''} · ${s.names || ''}</small></span><span class="p-num"><b>${usd(s.revenue)}</b></span></a></li>`)}</ul></details>`)}
   ${R.sales.length ? '' : html`<p class="a-muted">No sales in this period.</p>`}
-</section>`;
+</section>
+${R.open.length ? html`<section class="a-card"><h2>Open estimates</h2><p class="a-muted">Not sales yet, so not in the totals above. All open estimates, whatever the period.</p>
+  <ul class="p-rows">${R.open.map((e) => html`<li><a href="/admin/estimates/${e.id}"><span><strong>EST-${1000 + e.id} · ${e.name || 'No name'}</strong><small>${e.status} · ${e.line || 'source not set'}</small></span><span class="p-num"><b>${usd(e.value)}</b></span></a></li>`)}</ul></section>` : ''}`;
 }
 
 export function registerProfit(admin, shell) {

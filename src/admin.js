@@ -15,6 +15,7 @@ import { registerOutreach } from './outreach.js';
 import { registerEstimates } from './estimates.js';
 import { registerPlans } from './plans.js';
 import { pushAlert } from './push.js';
+import { ensureLead, leadFields, readLead, leadLine, listAds, adByTag, tagOf, pacificToUtc, pacificInput, LEAD_COLS } from './leads.js';
 import { slugify, money, photosOf, img, parseTags, makeSession, checkSession, safeEqual, today, plantCost } from './lib.js';
 
 const admin = new Hono();
@@ -403,11 +404,12 @@ admin.post('/posts/:id', async (c) => c.redirect(`/admin/posts/${await savePost(
 admin.post('/posts/:id/delete', async (c) => { await c.env.DB.prepare('DELETE FROM posts WHERE id=?').bind(c.req.param('id')).run(); return c.redirect('/admin/posts', 303); });
 
 // ---------- Inbox ----------
-const msgCard = (r) => html`<article class="a-card a-msg ${r.handled ? 'done' : ''}">
-  <header><strong>${r.name}</strong><small>${r.created_at} UTC · ${r.kind}${r.city ? ' · ' + r.city : ''}</small></header>
+const msgCard = (r, ads) => html`<article class="a-card a-msg ${r.handled ? 'done' : ''}">
+  <header><strong>${r.name || 'No name'}</strong><small>${pacificTime(r.created_at)} · ${r.kind}${r.city ? ' · ' + r.city : ''}</small></header>
   ${r.plant_name ? html`<p class="a-muted">Re: <a href="/plants/${r.plant_slug}" target="_blank">${r.plant_name}</a></p>` : ''}
   <p class="a-pre">${r.message}</p>
   ${r.source ? html`<p class="a-muted">Found us via: ${r.source}</p>` : ''}
+  ${r.spam ? '' : html`<details><summary>Lead source: ${leadLine(r, ads) || 'not set'}</summary><form class="a-form" method="post" action="/admin/inquiries/${r.id}/lead">${leadFields(r, ads)}<button class="a-btn sm">Save source</button></form></details>`}
   ${r.notify_status ? html`<p class="a-muted">Notification: ${r.notify_status}</p>` : ''}
   ${r.spam ? html`<p class="a-muted">Filtered: ${r.spam}</p>` : ''}
   <div class="a-actions">
@@ -418,22 +420,46 @@ const msgCard = (r) => html`<article class="a-card a-msg ${r.handled ? 'done' : 
   </div>
 </article>`;
 admin.get('/inquiries', async (c) => {
+  await ensureLead(c.env.DB, 'inquiries').catch(() => {});
   const { results } = await c.env.DB.prepare(
     `SELECT i.*, p.name plant_name, p.slug plant_slug FROM inquiries i LEFT JOIN plants p ON p.id=i.plant_id ORDER BY i.handled, i.created_at DESC LIMIT 200`
   ).all().catch(() => ({ results: [] }));
-  const taps = await recentTaps(c.env.DB).catch(() => []);
+  const taps = await recentTaps(c.env.DB).catch(() => []), ads = await listAds(c.env.DB);
+  // "Save as a lead" on a tap fills in the time and, when its link named one, the ad.
+  const tap = taps.find((t) => t.id === Number(c.req.query('tap'))), tapAd = tap && (adByTag(ads, tagOf(tap.source)) || adByTag(ads, tagOf(tap.first_touch)));
   const real = results.filter((r) => !r.spam), filtered = results.filter((r) => r.spam);
   return shell(c, 'Inbox', html`
 <div class="a-head"><h1>Inbox</h1><div style="display:flex;gap:8px;flex-wrap:wrap"><form method="post" action="/admin/inquiries/test-push"><button class="a-btn ghost">Send a test phone alert</button></form><form method="post" action="/admin/inquiries/test-email"><button class="a-btn ghost">Send a test email alert</button></form></div></div>
 ${c.req.query('push') ? html`<p class="a-note" role="status">${c.req.query('push') === 'push:ok' ? 'Test alert sent. Your phone should show "OC Plants: test alert" within a few seconds.' : c.req.query('push') === 'email:sent' ? 'Test email sent to your alert address. It should arrive within a minute.' : c.req.query('push') === 'email:not configured' ? 'Email alerts are not set up on this site.' : c.req.query('push') === 'push:not set up' ? 'Phone alerts are not set up: the NTFY_TOPIC secret is missing or empty.' : 'The test alert did not send (' + c.req.query('push') + ').'}</p>` : ''}
+<details class="a-card" id="add-lead" ${tap ? raw('open') : ''}><summary>+ Add a lead from a text, call or visit</summary>
+<form class="a-form" method="post" action="/admin/inquiries/lead">
+<div class="a-row"><label>Name (optional)<input name="name" autocomplete="off"></label><label>Mobile (optional)<input name="phone" type="tel" autocomplete="off"></label></div>
+<div class="a-row"><label>How<select name="kind">${[['text', 'Text'], ['call', 'Call'], ['in person', 'In person'], ['other', 'Other']].map(([k, l]) => html`<option value="${k}" ${tap && tap.method === k ? raw('selected') : ''}>${l}</option>`)}</select></label><label>When (Pacific)<input name="at" type="datetime-local" value="${pacificInput(tap && tap.at)}" required></label></div>
+<label>What they want (optional)<textarea name="message" rows="2"></textarea></label>
+${leadFields(tapAd ? { lead_source: /instagram/i.test(tap.source || '') ? 'Instagram ad' : 'Facebook ad', ad_id: tapAd.id, lead_detail: 'Matched by timing to a tap on ' + tap.path } : {}, ads)}
+<button class="a-btn">Save lead</button></form></details>
 <details class="a-card" open><summary>Taps on Text, Call and Email (latest ${taps.length})</summary>
 <p class="a-muted">Got a text or call out of the blue? Look for a tap a minute or so before it. Times are Pacific.</p>
 ${taps.length ? taps.map((t) => html`<p style="border-top:1px solid #ddd6c8;padding-top:10px;margin:10px 0 0"><strong>${{ text: 'Text', call: 'Call', email: 'Email' }[t.method]}</strong> tapped ${pacificTime(t.at)} on ${t.path}${t.bot ? ' (likely a bot)' : ''}<br>
 Came from: ${t.source || 'unknown (typed in, saved or hidden)'}<br>
-<span class="a-muted">Phone alert: ${t.alert === 'push:ok' ? 'accepted by ntfy' + (t.tries > 1 ? ` on try ${t.tries}` : '') : t.alert ? `not sent (${t.alert.replace(/^push:/, '')})` : 'no result yet'}${t.first_touch ? html`<br>First visit: ${t.first_touch}` : ''}</span></p>`) : html`<p class="a-muted">No taps recorded yet.</p>`}</details>
+<span class="a-muted">Phone alert: ${t.alert === 'push:ok' ? 'accepted by ntfy' + (t.tries > 1 ? ` on try ${t.tries}` : '') : t.alert ? `not sent (${t.alert.replace(/^push:/, '')})` : 'no result yet'}${t.first_touch ? html`<br>First visit: ${t.first_touch}` : ''}</span><br><a class="a-link" href="?tap=${t.id}#add-lead">Save as a lead</a></p>`) : html`<p class="a-muted">No taps recorded yet.</p>`}</details>
 ${real.length ? '' : html`<p class="a-muted">No messages yet.</p>`}
-${real.map(msgCard)}
-${filtered.length ? html`<details class="a-card"><summary>Filtered (${filtered.length}): spam, sales pitches and your own tests. No alerts or ad conversions were sent for these.</summary>${filtered.map(msgCard)}</details>` : ''}`);
+${real.map((r) => msgCard(r, ads))}
+${filtered.length ? html`<details class="a-card"><summary>Filtered (${filtered.length}): spam, sales pitches and your own tests. No alerts or ad conversions were sent for these.</summary>${filtered.map((r) => msgCard(r, ads))}</details>` : ''}`);
+});
+admin.post('/inquiries/lead', async (c) => {
+  const f = await c.req.parseBody(), one = (k) => String(f[k] ?? '').trim(), db = c.env.DB;
+  await ensureLead(db, 'inquiries');
+  const kind = ['text', 'call', 'in person'].includes(one('kind')) ? one('kind') : 'other', at = pacificToUtc(one('at'));
+  await db.prepare(`INSERT INTO inquiries (name, phone, kind, message, created_at, ${LEAD_COLS.join(', ')}) VALUES (?,?,?,?,COALESCE(?, datetime('now')),?,?,?,?)`)
+    .bind(one('name').slice(0, 120) || null, one('phone').slice(0, 40) || null, kind, one('message').slice(0, 4000) || null, at, ...readLead(one)).run();
+  return c.redirect('/admin/inquiries?saved=1', 303);
+});
+admin.post('/inquiries/:id/lead', async (c) => {
+  const f = await c.req.parseBody();
+  await ensureLead(c.env.DB, 'inquiries');
+  await c.env.DB.prepare(`UPDATE inquiries SET ${LEAD_COLS.map((k) => k + '=?').join(', ')} WHERE id=?`).bind(...readLead((k) => String(f[k] ?? '').trim()), Number(c.req.param('id'))).run();
+  return c.redirect('/admin/inquiries?saved=1', 303);
 });
 admin.post('/inquiries/test-push', async (c) => {
   const r = await pushAlert(c.env, 'OC Plants: test alert', 'Phone alerts are working. Tap to open your Inbox.');
