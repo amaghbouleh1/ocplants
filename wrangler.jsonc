@@ -46,5 +46,5 @@
     "MAIL_FROM": "website@ocplants.com",
     "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
   }
-  // Secrets (dashboard → Variables and secrets → type "Secret", or npx wrangler secret put NAME): NTFY_TOPIC (phone alerts for inquiries: the ntfy topic you subscribed to; keep it out of this file, the repo is public), ADMIN_PASSWORD, SESSION_SECRET, META_CAPI_TOKEN, META_TOKEN (Instagram/Facebook publishing + insights: also needs ads_read, read_insights, instagram_manage_insights), GOOGLE_SA_KEY (Google service-account JSON for GA4 + Search Console), STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (optional: card and bank deposits on estimates; webhook address is /stripe/webhook)
+  // Secrets (dashboard → Variables and secrets → type "Secret", or npx wrangler secret put NAME): ANTHROPIC_API_KEY (plan studio: Claude plans the rooms) and OPENAI_API_KEY (plan studio: renders), NTFY_TOPIC (phone alerts for inquiries: the ntfy topic you subscribed to; keep it out of this file, the repo is public), ADMIN_PASSWORD, SESSION_SECRET, META_CAPI_TOKEN, META_TOKEN (Instagram/Facebook publishing + insights: also needs ads_read, read_insights, instagram_manage_insights), GOOGLE_SA_KEY (Google service-account JSON for GA4 + Search Console), STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (optional: card and bank deposits on estimates; webhook address is /stripe/webhook)
 }

@@ -273,6 +273,14 @@ async function settle(c, s, failed = false) {
 }
 
 // ---------- admin ----------
+// A new draft estimate with your default terms and deposit. Also used by the plan studio (src/plans.js).
+export async function createEstimate(db, d, customer) {
+  await ensure(db);
+  const s = await settings(db), until = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  const doc = cleanDoc({ terms: s.terms, deposit_pct: s.deposit_pct, card_pct: s.card_pct, ...d });
+  const r = await db.prepare('INSERT INTO estimates (token, doc, valid_until, customer_name) VALUES (?,?,?,?)').bind(newToken(), JSON.stringify(doc), until, str(customer, 120) || null).run();
+  return r.meta.last_row_id;
+}
 const STATE = (e) => (e.deposit_status === 'paid' ? 'Deposit paid' : e.deposit_status === 'reported' ? 'Check for Zelle' : e.deposit_status === 'processing' ? 'Bank payment pending' : e.status === 'approved' ? 'Approved' : e.change_request ? 'Changes requested' : e.status === 'sent' ? (e.viewed_at ? 'Opened by client' : 'Sent') : 'Draft');
 export function registerEstimates(admin, shell) {
   admin.use('/estimates*', async (c, next) => { await ensure(c.env.DB); return next(); });
@@ -296,12 +304,7 @@ ${results.length ? html`<ul class="a-list">${results.map((e) => { const d = pars
     await c.env.DB.batch(Object.entries(rows).map(([k, v]) => c.env.DB.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind('estimate_' + k, v)));
     return c.redirect('/admin/estimates/settings?saved=1', 303);
   });
-  admin.post('/estimates', async (c) => {
-    const s = await settings(c.env.DB), until = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
-    const doc = cleanDoc({ title: 'Plant plan', terms: s.terms, deposit_pct: s.deposit_pct, card_pct: s.card_pct, rooms: [] });
-    const r = await c.env.DB.prepare('INSERT INTO estimates (token, doc, valid_until) VALUES (?,?,?)').bind(newToken(), JSON.stringify(doc), until).run();
-    return c.redirect('/admin/estimates/' + r.meta.last_row_id, 303);
-  });
+  admin.post('/estimates', async (c) => c.redirect('/admin/estimates/' + (await createEstimate(c.env.DB, { title: 'Plant plan', rooms: [] })), 303));
   admin.get('/estimates/:id', async (c) => {
     const e = await load(c.env.DB, 'id', Number(c.req.param('id')));
     if (!e) return c.notFound();
