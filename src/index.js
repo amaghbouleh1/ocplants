@@ -1,3 +1,4 @@
+import { outboxTick } from './outbox.js';
 import { Hono } from 'hono';
 import { html } from 'hono/html';
 import admin from './admin.js';
@@ -244,6 +245,8 @@ export default {
     ctx.waitUntil(socialTick(env));
     // Every 10 minutes: refresh the stalest analytics source for /admin/insights (src/insights.js).
     if (event.cron !== '15 16 * * *') ctx.waitUntil(insightsTick(env));
+    // Every 10 minutes: send at most one outreach email that Arash has already seen (src/outbox.js).
+    if (event.cron !== '15 16 * * *') ctx.waitUntil(outboxTick(env).catch((e) => console.error('outbox', e)));
     // Every 10 minutes: resend Text/Call/Email tap alerts that failed.
     if (event.cron !== '15 16 * * *') ctx.waitUntil(retryTapAlerts(env));
   },

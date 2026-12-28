@@ -297,21 +297,24 @@ async function syncFacebook(env, db, days) {
 // ---------- Google (service account) ----------
 const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const b64urlStr = (s) => b64url(new TextEncoder().encode(s));
-let gTok = null;
-async function googleToken(env) {
+const READ_SCOPES = 'https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly';
+const gToks = new Map(); // one token per scope and mailbox
+// sub: act as this ocplants.com user (needs domain-wide delegation; only the outreach sender in src/outbox.js uses it).
+export async function googleToken(env, scope = READ_SCOPES, sub) {
+  const gKey = scope + '|' + (sub || ''), gTok = gToks.get(gKey);
   if (gTok && gTok.until > Date.now() && gTok.src === env.GOOGLE_SA_KEY) return gTok.v;
   let sa; try { sa = JSON.parse(env.GOOGLE_SA_KEY); } catch { throw new Error('GOOGLE_SA_KEY is not valid JSON (paste the whole key file)'); }
   const der = Uint8Array.from(atob(sa.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (ch) => ch.charCodeAt(0));
   const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
   const now = Math.floor(Date.now() / 1000);
   const unsigned = b64urlStr(JSON.stringify({ alg: 'RS256', typ: 'JWT' })) + '.' + b64urlStr(JSON.stringify({
-    iss: sa.client_email, scope: 'https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly',
+    iss: sa.client_email, scope, ...(sub ? { sub } : {}),
     aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));
   const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned));
   const res = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: unsigned + '.' + b64url(sig) }) });
   const j = await res.json().catch(() => ({}));
   if (!j.access_token) throw new Error('Google sign-in failed: ' + (j.error_description || j.error || res.status));
-  gTok = { v: j.access_token, until: Date.now() + 50 * 60e3, src: env.GOOGLE_SA_KEY };
+  gToks.set(gKey, { v: j.access_token, until: Date.now() + 50 * 60e3, src: env.GOOGLE_SA_KEY });
   return j.access_token;
 }
 async function gpost(url, token, body) {

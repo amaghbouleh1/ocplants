@@ -1,8 +1,18 @@
 // Outreach list: businesses to email (designers, stagers, offices, storefronts). Admin only.
-// Rows are added by Claude from public business contact pages; nothing here sends email.
+// Rows are added by Claude from public business contact pages. Emails go out through src/outbox.js.
 import { html } from 'hono/html';
+import { outboxStatus, setPaused, ensureOutbox, SCOPE } from './outbox.js';
 
 const CSVQ = (x) => `"${String(x == null ? '' : x).replace(/"/g, '""')}"`;
+const sendingCard = (o) => html`<section class="a-card"><h2>Sending</h2>
+${o.problem ? html`<p class="a-note" role="status">Not connected to Gmail yet. Google said: ${o.problem}</p>
+<ol><li>${o.project ? html`<a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com?project=${encodeURIComponent(o.project)}" target="_blank" rel="noopener noreferrer">Open the Gmail API page</a>` : 'Open the Gmail API page in Google Cloud'} and press Enable.</li>
+<li><a href="https://admin.google.com/ac/owl/domainwidedelegation" target="_blank" rel="noopener noreferrer">Open Domain-wide delegation</a> (Google Admin: Security, Access and data control, API controls) and press Add new.</li>
+<li>Client ID: <code>${o.clientId || 'not found'}</code></li><li>OAuth scopes: <code style="overflow-wrap:anywhere">${SCOPE}</code></li><li>Press Authorize, then reload this page. Google says it can take up to 24 hours.</li></ol>`
+    : html`<p>Connected. Emails go out from hello@ocplants.com, one every 10 minutes, weekdays 10 AM to 4 PM Pacific.</p>`}
+<form method="post" action="/admin/outreach/pause"><input type="hidden" name="on" value="${o.paused ? '0' : '1'}"><button class="a-btn sm ghost">${o.paused ? 'Resume sending' : 'Pause sending'}</button></form>
+${o.paused ? html`<p class="a-muted">Sending is paused.</p>` : ''}
+${o.rows.length ? html`<details><summary>Latest emails (${o.rows.length})</summary><ul>${o.rows.map((r) => html`<li>${r.send_on} · ${r.kind === 'test' ? 'Test to you' : r.name || 'removed'} · ${r.status}${r.error ? ': ' + r.error : ''}</li>`)}</ul></details>` : ''}</section>`;
 export function registerOutreach(admin, shell) {
   admin.get('/outreach', async (c) => {
     const db = c.env.DB, cat = String(c.req.query('cat') || '');
@@ -12,17 +22,20 @@ export function registerOutreach(admin, shell) {
       cat ? db.prepare(`SELECT * FROM outreach WHERE category=? ORDER BY id DESC LIMIT 300`).bind(cat) : db.prepare(`SELECT * FROM outreach ORDER BY id DESC LIMIT 300`),
     ]).catch(() => [{ results: [{ n: 0, e: 0, s: 0 }] }, { results: [] }, { results: [] }]);
     const t = tot.results[0] || { n: 0, e: 0, s: 0 };
+    const o = await outboxStatus(c.env).catch((e) => ({ problem: String(e.message || e), rows: [], paused: false, clientId: '', project: '' }));
     return shell(c, 'Outreach', html`
 <div class="a-head"><h1>Outreach list</h1>${t.n ? html`<a class="a-btn ghost" href="/admin/outreach.csv">Download CSV</a>` : ''}</div>
 <div class="a-card"><p><b>${t.n || 0}</b> businesses, ${t.e || 0} with an email address, ${t.s || 0} emailed so far.</p>
-<p class="a-muted">Businesses to introduce OC Plants to. Every email address here was published by the business itself on the page linked in each row. Nothing on this page sends email.</p>
+<p class="a-muted">Businesses to introduce OC Plants to. Every email address here was published by the business itself on the page linked in each row.</p>
 <nav class="a-tabs" aria-label="Category"><a href="/admin/outreach" class="${cat ? '' : 'on'}">All</a>${cats.results.map((r) => html`<a href="/admin/outreach?cat=${encodeURIComponent(r.category)}" class="${cat === r.category ? 'on' : ''}">${r.category} (${r.n})</a>`)}</nav></div>
+${sendingCard(o)}
 <ul class="a-list">${rows.results.map((r) => html`<li><span class="a-item"><span><strong>${r.name}</strong>
   <small>${r.category}${r.city ? ' · ' + r.city : ''}${r.email ? ' · ' + r.email : ' · no email found'}${r.status !== 'new' ? ' · ' + r.status + (r.sent_on ? ' ' + r.sent_on : '') : ''}</small>
   <small>${r.source_url ? html`<a href="${r.source_url}" target="_blank" rel="noopener noreferrer">${r.domain || 'source'} ↗</a>` : r.domain || ''}${r.note ? ' · ' + r.note : ''}</small></span></span>
   <form method="post" action="/admin/outreach/${r.id}/remove"><button class="a-btn sm ghost">Remove</button></form></li>`)}</ul>
 ${rows.results.length ? (t.n > rows.results.length && !cat ? html`<p class="a-muted">Showing the newest ${rows.results.length}. The CSV has all of them.</p>` : '') : html`<p class="a-muted">Nothing here yet.</p>`}`);
   });
+  admin.post('/outreach/pause', async (c) => { await ensureOutbox(c.env.DB); await setPaused(c.env.DB, (await c.req.parseBody()).on === '1'); return c.redirect('/admin/outreach', 303); });
   admin.get('/outreach.csv', async (c) => {
     const { results } = await c.env.DB.prepare(`SELECT name, category, city, email, domain, instagram, source_url, status, added_on, sent_on, note FROM outreach ORDER BY id`).all();
     const cols = ['name', 'category', 'city', 'email', 'domain', 'instagram', 'source_url', 'status', 'added_on', 'sent_on', 'note'];
