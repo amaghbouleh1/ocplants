@@ -6,7 +6,7 @@ import { googleToken } from './insights.js';
 import { pushAlert } from './push.js';
 
 export const SCOPE = 'https://www.googleapis.com/auth/gmail.send'; // send only: it cannot read mail
-const MAILBOX = 'arash@ocplants.com', FROM = 'Arash Maghbouleh <hello@ocplants.com>';
+const MAILBOX = 'arash@ocplants.com', FROM = '"OC Plants | Statement Plants" <hello@ocplants.com>';
 const FIRST_DAY = '2027-01-04', PAUSE_KEY = 'outreach_paused';
 
 let ready = false;
