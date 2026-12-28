@@ -40,6 +40,7 @@ export async function ensureInsights(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS market_listings (platform TEXT NOT NULL, title TEXT NOT NULL, plant_id INTEGER, price REAL, status TEXT, listed_on TEXT, clicks INTEGER, captured TEXT, PRIMARY KEY (platform, title))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS market_chats (platform TEXT NOT NULL, title TEXT NOT NULL, plant_id INTEGER, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (platform, title, day))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS sync_log (source TEXT PRIMARY KEY, ok INTEGER, message TEXT, rows INTEGER, at TEXT)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS contact_taps (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL DEFAULT (datetime('now')), path TEXT NOT NULL, method TEXT NOT NULL, source TEXT, first_touch TEXT, bot TEXT, alert TEXT, tries INTEGER NOT NULL DEFAULT 0)`),
   ]);
   try { await db.prepare('ALTER TABLE social_posts ADD COLUMN plant_id INTEGER').run(); } catch (e) { /* already there */ }
   ready = true;
@@ -115,15 +116,46 @@ export async function countTap(c) {
     c.executionCtx.waitUntil((async () => {
       await ensureInsights(db);
       await db.prepare(`INSERT INTO metrics (day, source, entity, metric, value) VALUES (?, 'site', ?, ?, 1) ON CONFLICT(day, source, entity, metric) DO UPDATE SET value=value+1`).bind(pacificDay(), 'page:' + path, 'tap_' + m).run();
-      // Phone alert: they opened a text, call or email to you. Whether they sent it shows up in your own messages.
-      if (hasPush(c.env) && await underCap(db, 'tap', 100)) {
-        const what = { text: 'Text', call: 'Call', email: 'Email' }[m];
-        if (net.bot) await pushAlert(c.env, `OC Plants: ${what} tapped (likely a bot)`, `${place ? 'Someone in ' + place : 'Someone'} tapped ${what} on ${path}. Network: ${net.org}.`, { priority: 'low', tags: 'robot', path });
-        else await pushAlert(c.env, `OC Plants: ${what} tapped`, `${place ? 'Someone in ' + place : 'Someone'} tapped ${what} on ${path}. Watch your ${m === 'email' ? 'inbox' : 'phone'}.`, { tags: m === 'call' ? 'telephone_receiver' : m === 'email' ? 'email' : 'speech_balloon', path });
-      }
+      // One row per tap: when, which page, where the visit came from, and what happened to the phone alert.
+      // Saved before the alert goes out, so a lost alert still leaves a trace. No city, IP address or device is stored.
+      const tap = { path, method: m, source: pushText(b.s, 60), bot: net.bot ? net.org || 'hosting network' : null };
+      const { id } = await db.prepare(`INSERT INTO contact_taps (path, method, source, first_touch, bot) VALUES (?,?,?,?,?) RETURNING id`)
+        .bind(path, m, tap.source || null, pushText(b.f, 300) || null, tap.bot).first();
+      if (!hasPush(c.env)) return setAlert(db, id, 'push:not set up');
+      if (!(await underCap(db, 'tap', 100))) return setAlert(db, id, 'skipped: over 100 tap alerts that day');
+      await setAlert(db, id, await pushTap(c.env, tap, place ? 'Someone in ' + place : 'Someone'));
     })().catch((e) => console.error('countTap', e)));
   } catch (e) { /* never break a page over analytics */ }
   return c.body(null, 204);
+}
+
+// Phone alert: they opened a text, call or email to you. Whether they sent it shows up in your own messages.
+function pushTap(env, t, who, late = '') {
+  const what = { text: 'Text', call: 'Call', email: 'Email' }[t.method], where = `${who} tapped ${what} on ${t.path}${late}${t.source ? ', came from ' + t.source : ''}.`;
+  if (t.bot) return pushAlert(env, `OC Plants: ${what} tapped (likely a bot)`, `${where} Network: ${t.bot}.`, { priority: 'low', tags: 'robot', path: t.path });
+  return pushAlert(env, `OC Plants: ${what} tapped`, `${where} Watch your ${t.method === 'email' ? 'inbox' : 'phone'}.`, { tags: { text: 'speech_balloon', call: 'telephone_receiver', email: 'email' }[t.method], path: t.path });
+}
+const setAlert = (db, id, status) => db.prepare(`UPDATE contact_taps SET alert=?, tries=tries+1 WHERE id=?`).bind(String(status).slice(0, 200), id).run();
+
+export const pacificTime = (at) => new Date(at.replace(' ', 'T') + 'Z').toLocaleString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+// Every 10 minutes: resend tap alerts that did not go through (up to 4 tries in all, for 2 hours), and drop taps older than a year.
+export async function retryTapAlerts(env) {
+  try {
+    const db = env.DB;
+    await ensureInsights(db);
+    await db.prepare(`DELETE FROM contact_taps WHERE at < datetime('now','-365 days')`).run();
+    if (!hasPush(env)) return;
+    const { results } = await db.prepare(`SELECT * FROM contact_taps WHERE (alert IS NULL OR (alert!='push:ok' AND alert NOT LIKE 'skipped%')) AND tries<4
+      AND at BETWEEN datetime('now','-2 hours') AND datetime('now','-1 minutes') ORDER BY id LIMIT 10`).all();
+    for (const t of results) await setAlert(db, t.id, await pushTap(env, t, 'Someone', ` at ${pacificTime(t.at)} (late alert)`));
+  } catch (e) { console.error('retryTapAlerts', e); }
+}
+
+// The latest taps, for the admin Inbox. Match a text you received to a tap a minute or so earlier.
+export async function recentTaps(db, n = 30) {
+  await ensureInsights(db);
+  return (await db.prepare(`SELECT * FROM contact_taps ORDER BY id DESC LIMIT ?`).bind(n).all()).results;
 }
 
 // ---------- Meta Graph ----------

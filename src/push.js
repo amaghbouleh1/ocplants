@@ -24,7 +24,7 @@ export async function pushAlert(env, title, body, opts = {}) {
   if (!/^[-_A-Za-z0-9]{1,64}$/.test(topic)) return 'push:the saved topic name ' + topicProblem(topic);
   try {
     const res = await fetch(`https://ntfy.sh/${topic}`, { method: 'POST', body: pushText(body, 300),
-      headers: { Title: pushText(title), Tags: opts.tags || 'potted_plant', Priority: opts.priority || 'high', Click: base(env) + (opts.path || '/admin/inquiries') } });
+      headers: { Title: pushText(title), Tags: opts.tags || 'potted_plant', Priority: opts.priority || 'high', Click: base(env) + (opts.path || '/admin/inquiries') }, signal: AbortSignal.timeout(8000) });
     return res.ok ? 'push:ok' : 'push:failed ' + res.status;
   } catch (e) { return 'push:' + e.message; }
 }

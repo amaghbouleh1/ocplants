@@ -1,7 +1,7 @@
 // Page events for Google Analytics / Google Ads / Meta Pixel, plus first-touch lead source.
 // Safe to load with no tracking configured: every call checks what exists first.
 (function () {
-  var O = window.OCP || {}, P = window.OCP_PAGE || {};
+  var O = window.OCP || {}, P = window.OCP_PAGE || {}, firstTouch = '';
   var ads = !O.gpc;
 
   // Count this page view (real browsers only; skipped for your own visits and automated browsers).
@@ -26,9 +26,14 @@
         else if (us && /paid|cpc|ppc|^ads?$/.test(um)) srcq = art(/google/.test(us) ? 'Google' : app || 'Meta') + ' ad' + (uc ? ' (' + uc + ')' : '');
         else if (us) srcq = us + (um ? ' ' + um : '');
         else if (qs.get('gclid') || qs.get('gbraid') || qs.get('wbraid')) srcq = 'a Google ad';
-        else if (qs.get('fbclid') || meta || app) srcq = art(meta === 'Messenger' ? 'Messenger' : app || meta || 'Facebook') + ' link, not an ad';
+        else if (qs.get('fbclid') || meta || app) srcq = art(meta === 'Messenger' ? 'Messenger' : app || meta || 'Facebook or Instagram') + ' link, not an ad';
         else srcq = rh && rh !== location.host ? rh : '';
         srcq = srcq.slice(0, 60);
+        // Remembered for this tab, so a tap on Text three pages later still knows where the visit came from.
+        // Moving between our own pages never changes it, and neither does the in-app browser alone (it looks like
+        // "Instagram" on every page, which would turn an ad visit into "not an ad").
+        var tagged = via || us || meta || qs.get('fbclid') || qs.get('gclid') || qs.get('gbraid') || qs.get('wbraid') || !app;
+        if (srcq && rh !== location.host && (tagged || !sessionStorage.getItem('ocp_vsrc'))) sessionStorage.setItem('ocp_vsrc', srcq);
       } catch (e) {}
       var body = JSON.stringify({ p: location.pathname, v: visit, a: ago, s: srcq });
       if (navigator.sendBeacon) navigator.sendBeacon('/t/v', new Blob([body], { type: 'text/plain' }));
@@ -61,7 +66,8 @@
       if (cur.click && cur.utm_source) parts.push(cur.click);
       parts.push('landed on ' + cur.landing);
       parts.push('first visit ' + new Date(cur.t).toISOString().slice(0, 10));
-      document.querySelectorAll('input[name="src"]').forEach(function (i) { i.value = parts.join('; ').slice(0, 300); });
+      firstTouch = parts.join('; ').slice(0, 300);
+      document.querySelectorAll('input[name="src"]').forEach(function (i) { i.value = firstTouch; });
     }
   } catch (e) {}
 
@@ -119,9 +125,10 @@
     var method = a.href.slice(0, 4) === 'sms:' ? 'text' : a.href.slice(0, 4) === 'tel:' ? 'call' : 'email';
     try {
       if (!O.own && !navigator.webdriver) {
-        var tb = JSON.stringify({ p: location.pathname, m: method });
-        if (navigator.sendBeacon) navigator.sendBeacon('/t/c', new Blob([tb], { type: 'text/plain' }));
-        else fetch('/t/c', { method: 'POST', body: tb, keepalive: true });
+        var vs = ''; try { vs = sessionStorage.getItem('ocp_vsrc') || ''; } catch (y) {}
+        var tb = JSON.stringify({ p: location.pathname, m: method, s: vs, f: firstTouch });
+        // sendBeacon returns false when the browser would not queue it; then send it the ordinary way.
+        if (!(navigator.sendBeacon && navigator.sendBeacon('/t/c', new Blob([tb], { type: 'text/plain' })))) fetch('/t/c', { method: 'POST', body: tb, keepalive: true });
       }
     } catch (x) {}
     g('event', 'contact', { method: method, page: location.pathname });

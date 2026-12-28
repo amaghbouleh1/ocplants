@@ -604,7 +604,7 @@ export function privacy(c) {
 <li><strong>Purchases.</strong> When you buy a plant we keep a receipt: your name, the phone number or email you want it sent to, your city, what you bought, the price, the payment method (such as cash or Zelle) and whether it was picked up or delivered. We never take card or bank details on this site.</li>
 <li><strong>Estimates.</strong> If we prepare an estimate for you, we keep the plan, any photos of your space used in it, notes you send us, and when it was opened. If you approve it, we keep your typed name, the date and time, and your IP address and browser type as a record of your signature.</li>
 <li><strong>Email updates.</strong> Your email address, if you join our list for new arrivals at the bottom of any page.</li>
-<li><strong>Use of the site.</strong> Pages you view, links you click, your browser and device type, approximate location from your IP address, and the page that sent you here. This comes from the analytics and advertising tools described below and from our hosting provider's security logs. We also keep our own count of page views and of taps on the Text, Call and Email buttons, and we get a phone alert when someone visits or taps one, showing the page and approximate city only.</li>
+<li><strong>Use of the site.</strong> Pages you view, links you click, your browser and device type, approximate location from your IP address, and the page that sent you here. This comes from the analytics and advertising tools described below and from our hosting provider's security logs. We also keep our own count of page views and a record of taps on the Text, Call and Email buttons (the time, the page and how the visit reached us, with no name, phone number or IP address), and we get a phone alert when someone visits or taps one, showing only the page, the approximate city and how the visit reached us.</li>
 </ul>
 
 <h2>How we use it</h2>
@@ -648,7 +648,7 @@ export function privacy(c) {
 <p>To see what we hold about you, correct it, or have it deleted, ${reach}. We will reply within 30 days. We may keep a purchase record where tax or accounting rules require it, and will tell you if that applies.</p>
 
 <h2>How long we keep it</h2>
-<p>Messages are kept while we are talking with you and for up to two years after, so we can look back at past requests. Receipts are kept as long as tax and accounting rules require, usually up to seven years. Analytics and advertising data is kept under Google's and Meta's own retention settings.</p>
+<p>Messages are kept while we are talking with you and for up to two years after, so we can look back at past requests. Receipts are kept as long as tax and accounting rules require, usually up to seven years. Analytics and advertising data is kept under Google's and Meta's own retention settings. Our own record of button taps is deleted after one year.</p>
 
 <h2>Security</h2>
 <p>The site uses encrypted connections (HTTPS), and our records are behind a password that only we hold. No system is perfectly secure, so please don't send sensitive information such as account numbers through the contact form.</p>

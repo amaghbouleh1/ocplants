@@ -12,7 +12,7 @@ import { publicReceipt } from './receipts.js';
 import { registerEstimatePublic } from './estimates.js';
 import { registerPlanPublic } from './plans.js';
 import { socialTick } from './social.js';
-import { countView, countTap, insightsTick } from './insights.js';
+import { countView, countTap, insightsTick, retryTapAlerts } from './insights.js';
 import { estimateApi } from './delivery.js';
 import { serveImg } from './media.js';
 import { subscribe, unsubscribe } from './subscribers.js';
@@ -244,5 +244,7 @@ export default {
     ctx.waitUntil(socialTick(env));
     // Every 10 minutes: refresh the stalest analytics source for /admin/insights (src/insights.js).
     if (event.cron !== '15 16 * * *') ctx.waitUntil(insightsTick(env));
+    // Every 10 minutes: resend Text/Call/Email tap alerts that failed.
+    if (event.cron !== '15 16 * * *') ctx.waitUntil(retryTapAlerts(env));
   },
 };
