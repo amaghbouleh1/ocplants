@@ -10,7 +10,7 @@ import { usd } from './receipts.js';
 import { SITE } from './config.js';
 import { calc, num, r2, cardUnit } from '../public/js/estimate-math.js';
 
-const V = 2; // bump when public/css/estimate.css, public/js/estimate.js, estimate-math.js or plan-parse.js change
+const V = 3; // bump when public/css/estimate.css, public/js/estimate.js, estimate-math.js or plan-parse.js change
 export const estNo = (e) => 'EST-' + (1000 + Number(e.id));
 const DEFAULT_TERMS = `This estimate covers only the pieces and services listed above.
 The deposit holds your pieces and lets us buy what we need to source. The rest is due on delivery day. Monthly services are billed at the start of each month.
@@ -57,8 +57,11 @@ const newToken = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Ui
 const isAdmin = (c) => checkSession(c.env.SESSION_SECRET || (c.env.ADMIN_PASSWORD ? 'ocp-session:' + c.env.ADMIN_PASSWORD : ''), getCookie(c, 'ocp_admin'));
 
 // Everything the editor sends is rebuilt field by field, so nothing unexpected is stored.
+const pct = (v) => Math.round(Math.min(100, Math.max(0, num(v))) * 10) / 10;
+const cleanPins = (m) => (Array.isArray(m.pins) && m.pins.length ? { pins: m.pins.slice(0, 80).map((p) => ({ no: str(p?.no, 6), x: pct(p?.x), y: pct(p?.y) })).filter((p) => p.no), pd: Math.min(20, pct(m.pd)) } : {});
 const cleanMedia = (list, max) => (Array.isArray(list) ? list : []).filter((m) => m && KEY.test(m.key)).slice(0, max)
-  .map((m) => ({ key: m.key, w: Math.round(num(m.w)) || null, h: Math.round(num(m.h)) || null, caption: str(m.caption, 160), show: m.show === true }));
+  .map((m) => ({ key: m.key, w: Math.round(num(m.w)) || null, h: Math.round(num(m.h)) || null, caption: str(m.caption, 160), show: m.show === true, ...cleanPins(m) }));
+
 function cleanDoc(d) {
   d = d && typeof d === 'object' ? d : {};
   return {
@@ -78,7 +81,7 @@ function cleanDoc(d) {
 }
 // What the client may see. Costs, private notes and unticked images are left out here.
 export function clientDoc(doc, cardOn) {
-  const media = (l) => (l || []).filter((m) => m.show).map(({ key, w, h, caption }) => ({ key, w, h, caption }));
+  const media = (l) => (l || []).filter((m) => m.show).map(({ key, w, h, caption, pins, pd }) => ({ key, w, h, caption, ...(pins ? { pins, pd } : {}) }));
   const t = calc(doc, { cardOn });
   return {
     title: doc.title, subtitle: doc.subtitle, intro: doc.intro, terms: doc.terms, tax_rate: doc.tax_rate, discount_pct: doc.discount_pct || null, deposit_pct: doc.deposit_amount > 0 ? null : doc.deposit_pct, plan: media(doc.plan),
@@ -110,7 +113,13 @@ export async function publicEstimate(c) {
   const d = done ? parse(e.approved, {}) : clientDoc(doc, cardLive(c.env, doc)), t = d.totals, s = await settings(c.env.DB), k = contact(c.env);
   const expired = !done && e.valid_until && e.valid_until < pacificToday();
   const msg = c.req.query('m');
-  const fig = (m) => html`<figure><a href="${img(m.key)}" target="_blank" rel="noopener"><img src="${img(m.key)}" alt="${m.caption || ''}" ${m.w && m.h ? raw(`width="${+m.w}" height="${+m.h}"`) : ''} loading="lazy"></a>${m.caption ? html`<figcaption>${m.caption}</figcaption>` : ''}</figure>`;
+  // Pictures open inside the page (estimate-view.js). Without JavaScript the numbers still jump to their piece in the list.
+  const byNo = new Map(); d.rooms.forEach((r) => r.items.forEach((i) => { if (i.no && !byNo.has(i.no)) byNo.set(i.no, { ...i, room: r.name }); }));
+  const anchored = new Set(), anchor = (no) => (no && !anchored.has(no) ? (anchored.add(no), `i-${no}`) : null), pinsOf = (m) => (m.pins || []).filter((p) => byNo.has(p.no));
+  const fig = (m) => html`<figure><div class="e-frame" style="--r:${m.w && m.h ? (m.w / m.h).toFixed(4) : 1.33}" data-src="${img(m.key)}" data-cap="${m.caption || ''}"><a class="e-zoom" href="${img(m.key)}" aria-label="Enlarge ${m.caption || 'picture'}"><img src="${img(m.key)}" alt="${m.caption || ''}" loading="lazy"></a>${pinsOf(m).map((p) => html`<a class="e-pt" href="#i-${p.no}" data-no="${p.no}" style="left:${p.x}%;top:${p.y}%;--pd:${m.pd || 0}%" aria-label="${p.no}, ${byNo.get(p.no).name}">${p.no}</a>`)}</div>${m.caption ? html`<figcaption>${m.caption}</figcaption>` : ''}</figure>`;
+  const order = (a, b) => (+a || 1e6) - (+b || 1e6), listed = new Set();
+  const legend = (nos) => { const l = nos.filter((x) => !listed.has(x)).sort(order); l.forEach((x) => listed.add(x)); return l.length ? html`<ul class="e-legend">${l.map((x) => html`<li><a href="#i-${x}" data-no="${x}"><span class="e-pin">${x}</span><span>${byNo.get(x).name}<small>${byNo.get(x).room}</small></span></a></li>`)}</ul>` : ''; };
+  const hasPins = [...d.plan, ...d.rooms.flatMap((r) => r.media)].some((m) => pinsOf(m).length), peek = Object.fromEntries([...byNo].map(([no, i]) => [no, { name: i.name, detail: i.detail, placement: i.placement, room: i.room, price: usd(i.line) + (i.billing === 'month' ? ' per month' : ''), photo: i.photo ? img(i.photo, 'sm') : '' }]));
   let level = null;
   const paidLine = e.deposit_status === 'paid' ? r2((e.deposit_method === 'Card' ? t.shown.total : t.direct.total) - num(e.deposit_paid)) : 0;
   return c.html(html`<!doctype html>
@@ -123,11 +132,11 @@ ${e.status === 'draft' ? html`<p class="e-draft">Draft preview. Only you can see
 ${done ? html`<p class="e-ok" role="status"><b>Plan approved</b> by ${e.approved_name} on ${longDate(e.approved_at)}.${e.deposit_status === 'paid' ? ' Deposit received, thank you.' : ''}</p>` : ''}
 ${msg === 'updated' ? html`<p class="e-warn" role="alert">We updated this estimate while you had it open. Please look it over again before approving.</p>` : msg === 'changes' ? html`<p class="e-ok" role="status">Thank you. We have your notes and will send you an updated plan.</p>` : msg === 'name' ? html`<p class="e-warn" role="alert">Please type your full name and tick the box to approve.</p>` : ''}
 <section class="e-hero"><h1>${d.title || 'Your plant plan'}</h1>${d.subtitle ? html`<p class="e-sub">${d.subtitle}</p>` : ''}${e.customer_name ? html`<p class="e-for">Prepared for ${e.customer_name}${e.customer_city ? ', ' + e.customer_city : ''}</p>` : ''}${d.intro ? html`<div class="e-intro">${d.intro.split(/\n{2,}/).map((p) => html`<p>${p}</p>`)}</div>` : ''}</section>
-${d.plan.length ? html`<section class="e-plan"><h2>Layout plan</h2><div class="e-figs">${d.plan.map(fig)}</div></section>` : ''}
+${d.plan.length ? html`<section class="e-plan"><h2>Layout plan</h2>${hasPins ? html`<p class="e-tip">Tap a number to see that plant. Tap a picture to make it bigger.</p>` : ''}${d.plan.map((m) => html`<div class="e-floor"><div class="e-figs">${fig(m)}</div>${legend(pinsOf(m).map((p) => p.no))}</div>`)}${d.plan.some((m) => pinsOf(m).length) ? '' : legend([...byNo.keys()])}</section>` : ''}
 ${d.rooms.map((r) => { const head = r.level && r.level !== level && r.level !== r.name; level = r.level || level; return html`${head ? html`<p class="e-level">${r.level}</p>` : ''}
 <section class="e-room"><h2>${r.name}</h2>${r.note ? html`<p class="e-note">${r.note}</p>` : ''}
 ${r.media.length ? html`<div class="e-figs">${r.media.map(fig)}</div>` : ''}
-${r.items.length ? html`<ul class="e-items">${r.items.map((i) => html`<li>${i.photo ? html`<img src="${img(i.photo, 'sm')}" alt="" width="60" height="75" loading="lazy">` : html`<span class="e-no">${i.no || ''}</span>`}
+${r.items.length ? html`<ul class="e-items">${r.items.map((i) => html`<li ${((x) => (x ? raw(`id="${x.replace(/[^\w-]/g, '')}"`) : ''))(anchor(i.no))}>${i.photo ? html`<img src="${img(i.photo, 'sm')}" alt="" width="60" height="75" loading="lazy">` : html`<span class="e-no">${i.no || ''}</span>`}
 <div><strong>${i.photo && i.no ? html`<span class="e-pin">${i.no}</span> ` : ''}${i.name}</strong>${i.botanical ? html`<small>${raw(botanicalHtml(i.botanical))}</small>` : ''}${i.detail ? html`<small>${i.detail}</small>` : ''}${i.placement ? html`<small class="e-place">${i.placement}</small>` : ''}</div>
 <b>${usd(i.line)}${i.billing === 'month' ? html`<small>per month</small>` : ''}${i.qty > 1 ? html`<small>${i.qty} × ${usd(i.unit)}</small>` : ''}</b></li>`)}</ul>
 <p class="e-roomsum"><span>${r.name} total</span><b>${r.once || !r.month ? usd(r.once) : ''}${r.month ? html`${r.once ? ' + ' : ''}${usd(r.month)} per month` : ''}</b></p>` : ''}</section>`; })}
@@ -139,7 +148,7 @@ ${t.saving > 0 ? html`<div class="e-save"><dt>Zelle, cash or bank transfer disco
 ${t.month ? html`<div class="e-month"><dt>Monthly services</dt><dd>${usd(t.month)} per month${t.monthDirect < t.month ? html`<small>${usd(t.monthDirect)} by Zelle, cash or bank</small>` : ''}</dd></div>` : ''}
 ${t.deposit.direct > 0 ? html`<div class="e-dep"><dt>Deposit to get started${d.deposit_pct ? ` (${+d.deposit_pct}%)` : ''}</dt><dd>${usd(t.saving > 0 ? t.deposit.card : t.deposit.direct)}${t.saving > 0 ? html`<small>${usd(t.deposit.direct)} by Zelle or bank</small>` : ''}</dd></div>` : ''}
 </dl></section>
-${d.terms ? html`<section class="e-terms"><h2>Terms</h2><ol>${d.terms.split('\n').filter((x) => x.trim()).map((x) => html`<li>${x}</li>`)}</ol><p>Our <a href="/terms" target="_blank">terms of use</a> and <a href="/returns" target="_blank">returns policy</a> also apply. Where they differ, this estimate wins.</p></section>` : ''}
+${d.terms ? html`<section class="e-terms"><h2>Terms</h2><ol>${d.terms.split('\n').filter((x) => x.trim()).map((x) => html`<li>${x}</li>`)}</ol><p>Our <a href="/terms">terms of use</a> and <a href="/returns">returns policy</a> also apply. Where they differ, this estimate wins.</p></section>` : ''}
 ${done ? depositBlock(c.env, e, t, s, k, paidLine) : e.status === 'draft' ? html`<section class="e-approve"><h2>Approve this plan</h2><p>Your client's approval form appears here once you mark the estimate ready to send.</p></section>`
     : expired ? html`<section class="e-approve"><h2>This estimate has expired</h2><p>Plants and prices may have changed. Text us and we will refresh it for you.</p>${k.tel ? html`<a class="e-btn" href="sms:${k.tel}">Text ${k.telDisplay}</a>` : ''}</section>` : html`
 <section class="e-approve" id="approve"><h2>Approve this plan</h2>
@@ -149,7 +158,8 @@ ${done ? depositBlock(c.env, e, t, s, k, paidLine) : e.status === 'draft' ? html
 <details><summary>Ask for a change instead</summary><form method="post" action="/e/${e.token}/changes"><label>What would you like changed?<textarea name="text" rows="4" required maxlength="2000"></textarea></label><button class="e-btn ghost">Send my notes</button></form></details></section>`}
 <footer class="e-foot"><p>Questions? ${k.tel ? html`<a href="sms:${k.tel}">Text ${k.telDisplay}</a>` : ''}${k.email ? html` or <a href="mailto:${k.email}">${k.email}</a>` : ''}</p><p>OC Plants, North Tustin, California</p><button type="button" class="e-print" onclick="window.print()">Print or save as PDF</button>
 ${done ? html`<p class="e-record">Signed electronically by ${e.approved_name}, ${longTime(e.approved_at)}. Record ${String(e.approved_hash || '').slice(0, 16)}</p>` : ''}</footer>
-</main>${!admin && e.status !== 'draft' ? html`<script>navigator.sendBeacon&&navigator.sendBeacon('/e/${e.token}/seen')</script>` : ''}</body></html>`);
+</main>${!done && e.status === 'sent' && !expired ? html`<div class="e-bar"><span>Total <b>${usd(t.shown.total)}</b></span><a class="e-btn" href="#approve">Review and approve</a></div>` : ''}
+<script type="application/json" id="e-items">${raw(JSON.stringify(peek).replace(/</g, '\\u003c'))}</script><script src="/js/estimate-view.js?v=${V}" defer></script>${!admin && e.status !== 'draft' ? html`<script>navigator.sendBeacon&&navigator.sendBeacon('/e/${e.token}/seen')</script>` : ''}</body></html>`);
 }
 
 function depositBlock(env, e, t, s, k, balance) {
