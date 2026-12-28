@@ -8,7 +8,7 @@ import { pushAlert } from './push.js';
 export const PICTURE = /^[a-z0-9][a-z0-9-]*\.jpg$/;
 export const SCOPE = 'https://www.googleapis.com/auth/gmail.send'; // send only: it cannot read mail
 const MAILBOX = 'arash@ocplants.com', FROM = '"OC Plants | Statement Plants" <hello@ocplants.com>';
-const FIRST_DAY = '2027-01-04', PAUSE_KEY = 'outreach_paused';
+const FIRST_DAY = '2027-01-04', EARLY_DAY = '2026-12-28', PAUSE_KEY = 'outreach_paused';
 
 let ready = false;
 export async function ensureOutbox(db) {
@@ -28,7 +28,7 @@ export function pacific(now = new Date()) {
     .formatToParts(now).map((x) => [x.type, x.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour), weekday: p.weekday };
 }
-export const dailyCap = (date) => (date < FIRST_DAY ? 0 : date < '2027-01-11' ? 10 : date < '2027-01-18' ? 20 : 30);
+export const dailyCap = (date) => (date < FIRST_DAY && date !== EARLY_DAY ? 0 : date < '2027-01-11' ? 10 : date < '2027-01-18' ? 20 : 30);
 const inWindow = (t) => !['Sat', 'Sun'].includes(t.weekday) && t.hour >= 10 && t.hour < 16;
 
 // What every outreach email must carry, and what it must never contain. Returns the reason to refuse, or ''.
