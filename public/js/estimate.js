@@ -51,7 +51,7 @@ async function cropper(list, x) {
   c.addEventListener('pointerdown', (e) => { down = true; c.setPointerCapture(e.pointerId); a = b = at(e); paint(); });
   c.addEventListener('pointermove', (e) => { if (down) { b = at(e); paint(); } }); c.addEventListener('pointerup', () => { down = false; });
   const close = () => ov.remove(), ov = el('div', { class: 'es-crop', role: 'dialog', 'aria-label': 'Crop image' }, el('div', {}, c), el('p', {}, 'Drag over the part your client should see. The original stays here, hidden.'),
-    el('footer', {}, btn('Cancel', close, ''), btn('Add cropped copy', () => { const r = box(); if (!r || r.w < 40 || r.h < 40) return alert('Drag a box over the part to keep first.'); close(); work('Saving crop…', async () => { m.show = false; list.splice(x + 1, 0, await put(im, m.caption, true, r)); }); }, '')));
+    el('footer', {}, btn('Cancel', close, ''), btn('Add cropped copy', () => { const r = box(); if (!r || r.w < 40 || r.h < 40) return alert('Drag a box over the part to keep first.'); close(); work('Saving crop…', async () => { m.show = false; const n = await put(im, m.caption, true, r); if (m.pins?.length) { n.pins = m.pins.map((p) => ({ no: p.no, x: ((p.x / 100) * im.width - r.x) / r.w * 100, y: ((p.y / 100) * im.height - r.y) / r.h * 100 })).filter((p) => p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100); n.pd = ((m.pd || 0) * im.width) / r.w; } list.splice(x + 1, 0, n); }); }, '')));
   document.body.append(ov); paint();
 }
 
@@ -63,18 +63,18 @@ function match(x) { // link a line to a real listing only when the price, specie
   return c.length === 1 ? c[0] : null;
 }
 async function importPdf(file) {
-  const [lib, { parsePlan }] = await Promise.all([import('/vendor/pdf.min.mjs'), import('./plan-parse.js?v=1')]);
+  const [lib, { parsePlan, imageBoxes }] = await Promise.all([import('/vendor/pdf.min.mjs'), import('./plan-parse.js?v=3')]);
   lib.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
-  const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise, pages = [], n = Math.min(pdf.numPages, 30);
+  const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise, pages = [], full = [], n = Math.min(pdf.numPages, 30);
   for (let i = 1; i <= n; i++) {
     busy = `Reading page ${i} of ${n}…`; note();
     const p = await pdf.getPage(i), v = p.getViewport({ scale: 1 }), t = await p.getTextContent();
-    pages.push({ width: v.width, height: v.height, items: t.items.filter((q) => q.str).map((q) => ({ x: q.transform[4], y: v.height - q.transform[5], h: q.height, s: q.str })) });
+    pages.push({ width: v.width, height: v.height, items: t.items.filter((q) => q.str).map((q) => ({ x: q.transform[4], y: v.height - q.transform[5], h: q.height, w: q.width, s: q.str })), images: imageBoxes(await p.getOperatorList(), lib.OPS, v.height) });
     const big = p.getViewport({ scale: 2200 / Math.max(v.width, v.height) }), c = el('canvas', { width: Math.round(big.width), height: Math.round(big.height) });
     await p.render({ canvasContext: c.getContext('2d'), viewport: big }).promise;
-    doc.plan.push(await put(c, '', false));
+    full.push(await put(c, '', false)); c.width = 0;
   }
-  const plan = parsePlan(pages); let linked = 0;
+  const plan = parsePlan(pages); let linked = 0, sheet = null, sheetNo = -1;
   for (const x of plan.items) {
     const name = x.room || 'Other'; let r = doc.rooms.find((q) => norm(q.name) === norm(name));
     if (!r) doc.rooms.push(r = { id: id(), level: x.level, name, note: '', media: [], items: [] });
@@ -82,9 +82,19 @@ async function importPdf(file) {
     const p = match(x); if (p) linked++;
     r.items.push({ id: id(), no: String(x.no), kind: 'plant', billing: 'once', plant_id: p?.id || null, name: x.name, botanical: x.botanical, detail: x.detail, placement: x.placement, photo: p?.photo || null, price: x.price, qty: 1, cost: p?.cost ?? null, memo: [x.sourceNote, x.light && 'Light: ' + x.light].filter(Boolean).join('. ') });
   }
+  // Clean floor plans and room photos, cut from a sharper copy of each page. These are shown to the client.
+  let k = 0;
+  for (const v of plan.views) {
+    busy = `Preparing picture ${++k} of ${plan.views.length}…`; note();
+    if (sheetNo !== v.page) { const p = await pdf.getPage(v.page + 1), b = p.getViewport({ scale: 1 }), z = p.getViewport({ scale: 3900 / Math.max(b.width, b.height) }); if (sheet) sheet.width = 0; sheet = el('canvas', { width: Math.round(z.width), height: Math.round(z.height) }); await p.render({ canvasContext: sheet.getContext('2d'), viewport: z }).promise; sheetNo = v.page; }
+    const f = sheet.width / pages[v.page].width, m = { ...(await put(sheet, v.caption, true, { x: v.box.x * f, y: v.box.y * f, w: v.box.w * f, h: v.box.h * f })), pins: v.pins, pd: v.pd };
+    const r = v.kind === 'photo' && doc.rooms.find((q) => norm(q.name) === norm(v.room)); (r ? r.media : doc.plan).push(m);
+  }
+  if (sheet) sheet.width = 0;
+  doc.plan.push(...full);
   if (plan.subtitle && (!doc.title || doc.title === 'Plant plan')) { doc.title = plan.title; doc.subtitle = plan.subtitle; }
   const need = plan.items.filter((x) => x.price == null).length;
-  alert(plan.items.length ? `Added ${plan.items.length} pieces in ${doc.rooms.length} rooms. ${linked} matched your listings. ${need} still need a price.\n\nEvery plan page is hidden from your client until you tick "Show client".` : 'I couldn\'t find a numbered plant list in this PDF, so only its pages were added (hidden). Add the rooms and pieces below.');
+  alert(plan.items.length ? `Added ${plan.items.length} pieces in ${doc.rooms.length} rooms. ${linked} matched your listings. ${need} still need a price.\n\n${plan.views.length ? `${plan.views.length} clean floor plans and room photos are ready for your client. ` : ''}The full PDF pages are hidden because they can carry private notes.` : 'I couldn\'t find a numbered plant list in this PDF, so only its pages were added (hidden). Add the rooms and pieces below.');
 }
 
 // ---------- screen ----------
@@ -144,10 +154,10 @@ function sendCard() {
 function draw() {
   const y = scrollY;
   root.replaceChildren(
-    card('Start from a plan', el('p', { class: 'a-muted' }, 'Import a plant design plan (PDF). It fills in the rooms, pieces, sizes and any prices. Every page stays hidden from your client until you tick it.'), el('label', { class: 'a-btn a-file' }, busy || 'Import plan PDF', el('input', { type: 'file', accept: 'application/pdf,.pdf', disabled: !!busy, onchange: (e) => { const f = e.target.files[0]; if (f) work('Reading the plan…', () => importPdf(f)); } }))),
+    card('Start from a plan', el('p', { class: 'a-muted' }, 'Import a plant design plan (PDF). It fills in the rooms, pieces, sizes and any prices, and turns the drawings and photos into pictures your client can tap.'), el('label', { class: 'a-btn a-file' }, busy || 'Import plan PDF', el('input', { type: 'file', accept: 'application/pdf,.pdf', disabled: !!busy, onchange: (e) => { const f = e.target.files[0]; if (f) work('Reading the plan…', () => importPdf(f)); } }))),
     card('Client', row(field(cust, 'name', 'Name'), field(cust, 'city', 'City')), row(field(cust, 'phone', 'Mobile', { type: 'tel' }), field(cust, 'email', 'Email', { type: 'email' }))),
     card('Introduction', field(doc, 'title', 'Title'), field(doc, 'subtitle', 'Subtitle'), field(doc, 'intro', 'Message', { rows: 4, placeholder: 'A few words about the idea behind the plan' })),
-    card('Layout plans', el('p', { class: 'a-muted' }, 'Check each page for private notes, like where a plant comes from, before showing it. Use Crop to share only part of a page.'), doc.plan.length > 0 && gallery(doc.plan), adder(doc.plan, '+ Add images')),
+    card('Layout plans', el('p', { class: 'a-muted' }, 'Full PDF pages stay hidden because they can carry private notes, like where a plant comes from. Use Crop to share part of one.'), doc.plan.length > 0 && gallery(doc.plan), adder(doc.plan, '+ Add images')),
     ...doc.rooms.map(roomCard),
     el('div', { class: 'es-ctl', style: 'margin-bottom:14px' }, btn('+ Add room', () => { doc.rooms.push({ id: id(), level: '', name: '', note: '', media: [], items: [] }); touch(true); }), btn('+ Add services section', () => { doc.rooms.push({ id: id(), level: '', name: 'Styling and care', note: '', media: [], items: [blank({ kind: 'service', name: 'Delivery day placement and styling' }), blank({ kind: 'service', billing: 'month', name: 'Plant care visits' })] }); touch(true); })),
     card('Pricing', row(field(doc, 'discount_pct', 'Discount (%)', { inputmode: 'decimal', placeholder: '0' }), money(doc, 'discount', 'Or a set discount ($)', { placeholder: 'If no %' })), row(money(doc, 'delivery_fee', 'Delivery ($)'), field(doc, 'tax_rate', 'Sales tax (%)', { inputmode: 'decimal' })), row(field(doc, 'deposit_pct', 'Deposit (%)', { inputmode: 'decimal' }), money(doc, 'deposit_amount', 'Or a set deposit ($)', { placeholder: 'Uses the %' })), el('label', {}, 'Valid until', el('input', { type: 'date', value: until, oninput: (e) => { until = e.target.value; touch(); } })),
