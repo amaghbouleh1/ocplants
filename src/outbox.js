@@ -5,6 +5,7 @@
 import { googleToken } from './insights.js';
 import { pushAlert } from './push.js';
 
+export const PICTURE = /^[a-z0-9][a-z0-9-]*\.jpg$/;
 export const SCOPE = 'https://www.googleapis.com/auth/gmail.send'; // send only: it cannot read mail
 const MAILBOX = 'arash@ocplants.com', FROM = '"OC Plants | Statement Plants" <hello@ocplants.com>';
 const FIRST_DAY = '2027-01-04', PAUSE_KEY = 'outreach_paused';
@@ -48,26 +49,33 @@ function b64(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000)
 const lines = (s) => s.replace(/.{76}/g, '$&\r\n');
 const header = (s) => { const x = String(s).replace(/[\r\n]+/g, ' ').trim(); return /^[\x20-\x7E]*$/.test(x) ? x : `=?UTF-8?B?${b64(enc.encode(x))}?=`; };
 
-// The whole email as text (RFC 822). images: [{ name, type, bytes }], shown in the HTML as cid:att0, cid:att1...
+// The whole email as text (RFC 822). images: [{ cid, name, type, bytes }], shown in the HTML as cid:<cid>
 export function buildMime(row, images = []) {
   const id = crypto.randomUUID().replace(/-/g, ''), alt = 'alt' + id, rel = 'rel' + id;
   const part = (type, body) => `Content-Type: ${type}; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${lines(b64(enc.encode(body)))}\r\n`;
-  const html = row.html && row.html.replace(/cid:att(\d+)/g, (m, n) => `cid:att${n}.${id}@ocplants.com`);
+  const html = row.html && row.html.replace(/cid:([\w.-]+)/g, (m, n) => `cid:${n}.${id}@ocplants.com`);
   let body = part('text/plain', row.text);
   if (html) body = `Content-Type: multipart/alternative; boundary="${alt}"\r\n\r\n--${alt}\r\n${body}--${alt}\r\n${part('text/html', html)}--${alt}--\r\n`;
-  if (images.length) body = `Content-Type: multipart/related; boundary="${rel}"\r\n\r\n--${rel}\r\n${body}` + images.map((im, i) =>
-    `--${rel}\r\nContent-Type: ${im.type}; name="${im.name}"\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <att${i}.${id}@ocplants.com>\r\nContent-Disposition: inline; filename="${im.name}"\r\n\r\n${lines(b64(im.bytes))}\r\n`).join('') + `--${rel}--\r\n`;
+  if (images.length) body = `Content-Type: multipart/related; boundary="${rel}"\r\n\r\n--${rel}\r\n${body}` + images.map((im) =>
+    `--${rel}\r\nContent-Type: ${im.type}; name="${im.name}"\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <${im.cid}.${id}@ocplants.com>\r\nContent-Disposition: inline; filename="${im.name}"\r\n\r\n${lines(b64(im.bytes))}\r\n`).join('') + `--${rel}--\r\n`;
   return `From: ${FROM}\r\nTo: ${header(row.to_email)}\r\nSubject: ${header(row.subject)}\r\nList-Unsubscribe: <mailto:hello@ocplants.com?subject=no%20thanks>\r\nMIME-Version: 1.0\r\n${body}`;
 }
 
-// The only picture an email may show is the logo, as cid:att0. It comes from public/logo.png.
+// Pictures an email shows: cid:att0 is the logo (public/logo.png); cid:<name>.jpg is a picture saved in R2 under outreach/
+// by the button on /admin/outreach. A missing picture stops the email, so nobody gets one with holes in it.
 async function loadPictures(env, row) {
-  const ids = new Set([...String(row.html || '').matchAll(/cid:([\w.@-]+)/g)].map((m) => m[1]));
-  if (!ids.size) return [];
-  if (ids.size > 1 || !ids.has('att0')) throw new Error('unknown picture in the email');
-  const res = await env.ASSETS.fetch(new Request('https://ocplants.com/logo.png'));
-  if (!res.ok) throw new Error('could not load the logo');
-  return [{ name: 'logo.png', type: 'image/png', bytes: new Uint8Array(await res.arrayBuffer()) }];
+  const cids = [...new Set([...String(row.html || '').matchAll(/cid:([\w.@-]+)/g)].map((m) => m[1]))];
+  if (cids.length > 12) throw new Error('too many pictures');
+  return Promise.all(cids.map(async (cid) => {
+    if (cid === 'att0') {
+      const res = await env.ASSETS.fetch(new Request('https://ocplants.com/logo.png'));
+      if (!res.ok) throw new Error('could not load the logo');
+      return { cid, name: 'logo.png', type: 'image/png', bytes: new Uint8Array(await res.arrayBuffer()) };
+    }
+    const obj = PICTURE.test(cid) && await env.PHOTOS.get('outreach/' + cid);
+    if (!obj) throw new Error('missing picture ' + cid);
+    return { cid, name: cid, type: 'image/jpeg', bytes: new Uint8Array(await obj.arrayBuffer()) };
+  }));
 }
 
 export const isPaused = async (db) => !!(await db.prepare('SELECT 1 FROM meta WHERE key=?').bind(PAUSE_KEY).first());
@@ -97,16 +105,20 @@ export async function outboxTick(env, now = new Date()) {
     await pushAlert(env, 'OC Plants: an outreach email did not go out', 'Tap to see why on the Outreach page.', { path: '/admin/outreach', tags: 'warning' });
     return status + ': ' + msg;
   };
-  let raw, token;
+  let mime, pics, token;
   try {
     const why = contentProblem(row);
     if (why) throw new Error(why);
-    raw = b64(enc.encode(buildMime(row, await loadPictures(env, row)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    pics = await loadPictures(env, row); mime = enc.encode(buildMime(row, pics));
     token = await googleToken(env, SCOPE, MAILBOX);
   } catch (e) { return fail('failed', e); }
   let res, j;
   try {
-    res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw }), signal: AbortSignal.timeout(30000) });
+    // Photo emails go through Gmail's upload address, which takes the email as it is and saves encoding it a second time.
+    const photos = pics.some((p) => p.cid !== 'att0');
+    res = await fetch(`https://gmail.googleapis.com/${photos ? 'upload/' : ''}gmail/v1/users/me/messages/send${photos ? '?uploadType=media' : ''}`, { method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': photos ? 'message/rfc822' : 'application/json' },
+      body: photos ? mime : JSON.stringify({ raw: b64(mime).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }), signal: AbortSignal.timeout(30000) });
     j = await res.json();
   } catch (e) { return fail('unknown', e); } // it may have gone out, so it is never tried again
   if (!res.ok) return fail(res.status >= 500 ? 'unknown' : 'failed', `Gmail ${res.status}: ${(j.error && j.error.message) || ''}`);
