@@ -1,0 +1,19 @@
+{
+  "pieces": {
+    "yucca-elephantipes-multi-trunk-stone-planter": {"photo": "4.jpg", "title": "Multi-Trunk Yucca", "size": "7 ft 3 in tall", "status": "available", "crop": 0.5, "pickupOnly": true},
+    "queensland-bottle-tree-concrete-planter": {"photo": "2.jpg", "title": "Queensland Bottle Tree", "size": "6 ft 1 in tall", "status": "sold", "crop": 0.5},
+    "ficus-audrey-cream-ceramic-pot": {"photo": "1.jpg", "title": "Ficus Audrey Tree", "size": "7 ft 6 in tall", "status": "sold", "crop": 0.5},
+    "money-tree-trio-16-inch-wood-vessel": {"photo": "e1.jpg", "title": "Money Tree Trio in Wood Vessel", "size": "16 in tall", "status": "sold", "crop": 0.5},
+    "money-tree-multi-trunk-lava-glaze-pot": {"photo": "1.jpg", "title": "Multi-Trunk Money Tree", "size": "28 in tall", "status": "available", "crop": 0.5},
+    "queensland-bottle-tree-caudex-charcoal-bowl": {"photo": "1.jpg", "title": "Bottle Tree with Sculptural Base", "size": "17 in tall", "status": "available", "crop": 0.6},
+    "ficus-audrey-single-trunk-speckled-pot": {"photo": "1.jpg", "title": "Single-Trunk Ficus Audrey", "size": "6 ft 2 in tall", "status": "available", "crop": 0.5},
+    "ponytail-palm-23-inch-five-head": {"photo": "e1.jpg", "title": "Five-Headed Ponytail Palm", "size": "23 in tall", "status": "available", "crop": 0.7}
+  },
+  "top": ["yucca-elephantipes-multi-trunk-stone-planter", "queensland-bottle-tree-concrete-planter", "ficus-audrey-cream-ceramic-pot"],
+  "row2": {
+    "designers": ["money-tree-trio-16-inch-wood-vessel", "money-tree-multi-trunk-lava-glaze-pot", "queensland-bottle-tree-caudex-charcoal-bowl"],
+    "stagers": ["money-tree-trio-16-inch-wood-vessel", "ficus-audrey-single-trunk-speckled-pot", "money-tree-multi-trunk-lava-glaze-pot"],
+    "offices": ["money-tree-multi-trunk-lava-glaze-pot", "queensland-bottle-tree-caudex-charcoal-bowl", "ponytail-palm-23-inch-five-head"],
+    "storefronts": ["money-tree-trio-16-inch-wood-vessel", "queensland-bottle-tree-caudex-charcoal-bowl", "ponytail-palm-23-inch-five-head"]
+  }
+}

@@ -1,7 +1,8 @@
 // Outreach list: businesses to email (designers, stagers, offices, storefronts). Admin only.
 // Rows are added by Claude from public business contact pages. Emails go out through src/outbox.js.
 import { html } from 'hono/html';
-import { outboxStatus, setPaused, ensureOutbox, SCOPE } from './outbox.js';
+import { outboxStatus, setPaused, ensureOutbox, PICTURE, SCOPE } from './outbox.js';
+import PIECES from './outreach-pieces.json';
 
 const CSVQ = (x) => `"${String(x == null ? '' : x).replace(/"/g, '""')}"`;
 const sendingCard = (o) => html`<section class="a-card"><h2>Sending</h2>
@@ -12,7 +13,10 @@ ${o.problem ? html`<p class="a-note" role="status">Not connected to Gmail yet. G
     : html`<p>Connected. Emails go out from hello@ocplants.com, one every 10 minutes, weekdays 10 AM to 4 PM Pacific.</p>`}
 <form method="post" action="/admin/outreach/pause"><input type="hidden" name="on" value="${o.paused ? '0' : '1'}"><button class="a-btn sm ghost">${o.paused ? 'Resume sending' : 'Pause sending'}</button></form>
 ${o.paused ? html`<p class="a-muted">Sending is paused.</p>` : ''}
-${o.rows.length ? html`<details><summary>Latest emails (${o.rows.length})</summary><ul>${o.rows.map((r) => html`<li>${r.send_on} · ${r.kind === 'test' ? 'Test to you' : r.name || 'removed'} · ${r.status}${r.error ? ': ' + r.error : ''}</li>`)}</ul></details>` : ''}</section>`;
+${o.rows.length ? html`<details><summary>Latest emails (${o.rows.length})</summary><ul>${o.rows.map((r) => html`<li>${r.send_on} · ${r.kind === 'test' ? 'Test to you' : r.name || 'removed'} · ${r.status}${r.error ? ': ' + r.error : ''}</li>`)}</ul></details>` : ''}
+<details><summary>Email pictures</summary><p class="a-muted">Draws the photo tiles for the photo version and saves them. Press it after changing a photo, title or size in src/outreach-pieces.json.</p>
+<button class="a-btn sm ghost" id="opic" data-pieces="${JSON.stringify(PIECES)}">Redraw email pictures</button> <span id="opicmsg" role="status"></span></details>
+<script src="/js/outreach-pictures.js?v=1" defer></script></section>`;
 export function registerOutreach(admin, shell) {
   admin.get('/outreach', async (c) => {
     const db = c.env.DB, cat = String(c.req.query('cat') || '');
@@ -36,6 +40,12 @@ ${sendingCard(o)}
 ${rows.results.length ? (t.n > rows.results.length && !cat ? html`<p class="a-muted">Showing the newest ${rows.results.length}. The CSV has all of them.</p>` : '') : html`<p class="a-muted">Nothing here yet.</p>`}`);
   });
   admin.post('/outreach/pause', async (c) => { await ensureOutbox(c.env.DB); await setPaused(c.env.DB, (await c.req.parseBody()).on === '1'); return c.redirect('/admin/outreach', 303); });
+  admin.post('/api/outreach-picture', async (c) => {
+    const name = c.req.query('name') || '', body = await c.req.arrayBuffer(), b = new Uint8Array(body);
+    if (!PICTURE.test(name) || b.length > 300000 || b[0] !== 0xff || b[1] !== 0xd8) return c.json({ error: 'not an email picture' }, 400);
+    await c.env.PHOTOS.put('outreach/' + name, body, { httpMetadata: { contentType: 'image/jpeg' } });
+    return c.json({ ok: true });
+  });
   admin.get('/outreach.csv', async (c) => {
     const { results } = await c.env.DB.prepare(`SELECT name, category, city, email, domain, instagram, source_url, status, added_on, sent_on, note FROM outreach ORDER BY id`).all();
     const cols = ['name', 'category', 'city', 'email', 'domain', 'instagram', 'source_url', 'status', 'added_on', 'sent_on', 'note'];
