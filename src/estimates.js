@@ -10,7 +10,7 @@ import { usd } from './receipts.js';
 import { SITE } from './config.js';
 import { calc, num, r2, cardUnit } from '../public/js/estimate-math.js';
 
-const V = 1; // bump when public/css/estimate.css, public/js/estimate.js, estimate-math.js or plan-parse.js change
+const V = 2; // bump when public/css/estimate.css, public/js/estimate.js, estimate-math.js or plan-parse.js change
 export const estNo = (e) => 'EST-' + (1000 + Number(e.id));
 const DEFAULT_TERMS = `This estimate covers only the pieces and services listed above.
 The deposit holds your pieces and lets us buy what we need to source. The rest is due on delivery day. Monthly services are billed at the start of each month.
@@ -64,7 +64,7 @@ function cleanDoc(d) {
   return {
     title: str(d.title, 120), subtitle: str(d.subtitle, 160), intro: str(d.intro, 2000), terms: str(d.terms, 6000), memo: str(d.memo, 4000),
     deposit_pct: Math.min(100, Math.max(0, num(d.deposit_pct))), deposit_amount: price(d.deposit_amount), card_on: d.card_on !== false, card_pct: Math.min(10, Math.max(0, num(d.card_pct))),
-    discount: price(d.discount), tax_rate: Math.min(20, Math.max(0, num(d.tax_rate))), delivery_fee: price(d.delivery_fee),
+    discount: price(d.discount), discount_pct: Math.min(100, Math.max(0, num(d.discount_pct))), tax_rate: Math.min(20, Math.max(0, num(d.tax_rate))), delivery_fee: price(d.delivery_fee),
     plan: cleanMedia(d.plan, 40),
     rooms: (Array.isArray(d.rooms) ? d.rooms : []).slice(0, 60).map((r) => ({
       id: uid(r.id), level: str(r.level, 60), name: str(r.name, 80), note: str(r.note, 1000), media: cleanMedia(r.media, 20),
@@ -81,7 +81,7 @@ export function clientDoc(doc, cardOn) {
   const media = (l) => (l || []).filter((m) => m.show).map(({ key, w, h, caption }) => ({ key, w, h, caption }));
   const t = calc(doc, { cardOn });
   return {
-    title: doc.title, subtitle: doc.subtitle, intro: doc.intro, terms: doc.terms, tax_rate: doc.tax_rate, deposit_pct: doc.deposit_amount > 0 ? null : doc.deposit_pct, plan: media(doc.plan),
+    title: doc.title, subtitle: doc.subtitle, intro: doc.intro, terms: doc.terms, tax_rate: doc.tax_rate, discount_pct: doc.discount_pct || null, deposit_pct: doc.deposit_amount > 0 ? null : doc.deposit_pct, plan: media(doc.plan),
     rooms: (doc.rooms || []).map((r, x) => ({ level: r.level, name: r.name, note: r.note, media: media(r.media), once: t.pct ? t.rooms[x].once : t.rooms[x].onceD, month: t.pct ? t.rooms[x].month : t.rooms[x].monthD,
       items: r.items.map((i) => { const u = cardUnit(i.price, t.pct); return { no: i.no, name: i.name, botanical: i.botanical, detail: i.detail, placement: i.placement, photo: i.photo, qty: i.qty, billing: i.billing, unit: u, line: r2(u * i.qty) }; }) }))
       .filter((r) => r.items.length || r.media.length),
@@ -133,7 +133,7 @@ ${r.items.length ? html`<ul class="e-items">${r.items.map((i) => html`<li>${i.ph
 <p class="e-roomsum"><span>${r.name} total</span><b>${r.once || !r.month ? usd(r.once) : ''}${r.month ? html`${r.once ? ' + ' : ''}${usd(r.month)} per month` : ''}</b></p>` : ''}</section>`; })}
 <section class="e-sum"><h2>Summary</h2><dl>
 ${d.rooms.filter((r) => r.once).map((r) => html`<div><dt>${r.name}</dt><dd>${usd(r.once)}</dd></div>`)}
-${t.shown.discount ? html`<div><dt>Discount</dt><dd>−${usd(t.shown.discount)}</dd></div>` : ''}${t.shown.tax ? html`<div><dt>Sales tax (${+d.tax_rate}%)</dt><dd>${usd(t.shown.tax)}</dd></div>` : ''}${t.shown.delivery ? html`<div><dt>Delivery</dt><dd>${usd(t.shown.delivery)}</dd></div>` : ''}
+${t.shown.discount ? html`<div><dt>Discount${d.discount_pct ? ` (${+d.discount_pct}%)` : ''}</dt><dd>−${usd(t.shown.discount)}</dd></div>` : ''}${t.shown.tax ? html`<div><dt>Sales tax (${+d.tax_rate}%)</dt><dd>${usd(t.shown.tax)}</dd></div>` : ''}${t.shown.delivery ? html`<div><dt>Delivery</dt><dd>${usd(t.shown.delivery)}</dd></div>` : ''}
 <div class="e-total"><dt>Total</dt><dd>${usd(t.shown.total)}</dd></div>
 ${t.saving > 0 ? html`<div class="e-save"><dt>Zelle, cash or bank transfer discount</dt><dd>−${usd(t.saving)}</dd></div><div class="e-total"><dt>Total by Zelle, cash or bank</dt><dd>${usd(t.direct.total)}</dd></div>` : ''}
 ${t.month ? html`<div class="e-month"><dt>Monthly services</dt><dd>${usd(t.month)} per month${t.monthDirect < t.month ? html`<small>${usd(t.monthDirect)} by Zelle, cash or bank</small>` : ''}</dd></div>` : ''}

@@ -22,7 +22,9 @@ export function calc(doc, { cardOn = false } = {}) {
   });
   const sum = (k) => r2(rooms.reduce((s, r) => s + r[k], 0));
   const side = (sub, taxable, delivery) => {
-    const discount = r2(Math.min(num(doc.discount), sub));
+    // A percentage wins over a dollar amount. Either comes off pieces and services, before tax and delivery.
+    const off = Math.min(100, Math.max(0, num(doc.discount_pct)));
+    const discount = r2(Math.min(off > 0 ? (sub * off) / 100 : num(doc.discount), sub));
     const taxBase = sub > 0 ? taxable - (discount * taxable) / sub : 0;
     const tax = r2((taxBase * Math.min(20, Math.max(0, num(doc.tax_rate)))) / 100);
     return { subtotal: sub, discount, tax, delivery, total: r2(sub - discount + tax + delivery) };

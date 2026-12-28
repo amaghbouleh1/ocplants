@@ -1,4 +1,4 @@
-import { calc, num } from './estimate-math.js?v=1';
+import { calc, num } from './estimate-math.js?v=2';
 const D = JSON.parse(document.getElementById('es-data').textContent), root = document.getElementById('es');
 const doc = Object.assign({ rooms: [], plan: [] }, D.doc), cust = D.customer;
 let until = D.valid_until, rev = D.rev, dirty = false, saving = null, open = new Set(), timer = 0, busy = '';
@@ -116,7 +116,7 @@ const tot = el('div'), bar = el('div', { class: 'es-save' }), state = el('span',
 function totals() {
   const t = calc(doc, { cardOn: D.stripe && doc.card_on !== false }), li = (a, b, c) => el('li', { class: c }, el('span', {}, a), el('b', {}, b));
   let cost = 0, unknown = 0; for (const r of doc.rooms) for (const i of r.items) if (i.billing !== 'month' && i.kind !== 'service') i.cost == null ? unknown++ : (cost += num(i.cost) * num(i.qty));
-  tot.replaceChildren(el('ul', { class: 'es-tot' }, li('Pieces and services', usd(t.direct.subtotal)), t.direct.discount > 0 && li('Discount', '−' + usd(t.direct.discount)), t.direct.tax > 0 && li('Sales tax', usd(t.direct.tax)), t.direct.delivery > 0 && li('Delivery', usd(t.direct.delivery)), li('Total you receive', usd(t.direct.total), 'big'),
+  tot.replaceChildren(el('ul', { class: 'es-tot' }, li('Pieces and services', usd(t.direct.subtotal)), t.direct.discount > 0 && li('Discount' + (num(doc.discount_pct) > 0 ? ` (${num(doc.discount_pct)}%)` : ''), '−' + usd(t.direct.discount)), t.direct.tax > 0 && li('Sales tax', usd(t.direct.tax)), t.direct.delivery > 0 && li('Delivery', usd(t.direct.delivery)), li('Total you receive', usd(t.direct.total), 'big'),
     t.pct > 0 && li('Client price by card', usd(t.card.total)), t.month.direct > 0 && li('Plus every month', usd(t.month.direct)), li('Deposit', usd(t.deposit.direct) + (t.pct > 0 ? ` (${usd(t.deposit.card)} by card)` : ''))),
     el('p', { class: 'a-muted' }, `Private: known plant and pot costs ${usd(cost)}${unknown ? `, ${unknown} without a cost yet` : ''}.`), t.missing > 0 && el('p', { class: 'a-err' }, `${t.missing} item${t.missing > 1 ? 's need' : ' needs'} a price before you can send this.`));
 }
@@ -150,7 +150,7 @@ function draw() {
     card('Layout plans', el('p', { class: 'a-muted' }, 'Check each page for private notes, like where a plant comes from, before showing it. Use Crop to share only part of a page.'), doc.plan.length > 0 && gallery(doc.plan), adder(doc.plan, '+ Add images')),
     ...doc.rooms.map(roomCard),
     el('div', { class: 'es-ctl', style: 'margin-bottom:14px' }, btn('+ Add room', () => { doc.rooms.push({ id: id(), level: '', name: '', note: '', media: [], items: [] }); touch(true); }), btn('+ Add services section', () => { doc.rooms.push({ id: id(), level: '', name: 'Styling and care', note: '', media: [], items: [blank({ kind: 'service', name: 'Delivery day placement and styling' }), blank({ kind: 'service', billing: 'month', name: 'Plant care visits' })] }); touch(true); })),
-    card('Pricing', row(money(doc, 'delivery_fee', 'Delivery ($)'), money(doc, 'discount', 'Discount ($)')), row(field(doc, 'deposit_pct', 'Deposit (%)', { inputmode: 'decimal' }), money(doc, 'deposit_amount', 'Or a set deposit ($)', { placeholder: 'Uses the %' })), row(field(doc, 'tax_rate', 'Sales tax (%)', { inputmode: 'decimal' }), el('label', {}, 'Valid until', el('input', { type: 'date', value: until, oninput: (e) => { until = e.target.value; touch(); } }))),
+    card('Pricing', row(field(doc, 'discount_pct', 'Discount (%)', { inputmode: 'decimal', placeholder: '0' }), money(doc, 'discount', 'Or a set discount ($)', { placeholder: 'If no %' })), row(money(doc, 'delivery_fee', 'Delivery ($)'), field(doc, 'tax_rate', 'Sales tax (%)', { inputmode: 'decimal' })), row(field(doc, 'deposit_pct', 'Deposit (%)', { inputmode: 'decimal' }), money(doc, 'deposit_amount', 'Or a set deposit ($)', { placeholder: 'Uses the %' })), el('label', {}, 'Valid until', el('input', { type: 'date', value: until, oninput: (e) => { until = e.target.value; touch(); } })),
       D.stripe && el('label', { class: 'a-check' }, el('input', { type: 'checkbox', checked: doc.card_on !== false, onchange: (e) => { doc.card_on = e.target.checked; touch(true); } }), 'Accept cards on this estimate'), D.stripe && doc.card_on !== false && field(doc, 'card_pct', 'Card pricing (%)', { inputmode: 'decimal' }), tot),
     card('Terms', field(doc, 'terms', 'One per line', { rows: 8 })), card('Private notes', field(doc, 'memo', 'Only you see this', { rows: 3 })), sendCard(), bar);
   bar.replaceChildren(btn('Save', () => save().then((ok) => ok && toast('Saved')), ''), state); totals(); note(); scrollTo(0, y);
