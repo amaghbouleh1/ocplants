@@ -19,8 +19,8 @@
   ],
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "ocplants-photos" }],
   "ai": { "binding": "AI" },
-  // Optional: email alerts for new inquiries (requires Cloudflare Email Routing on ocplants.com
-  // with CONTACT_EMAIL verified as a destination address). Uncomment after setup.
+  // Email alerts for new inquiries, sent out through Cloudflare (CONTACT_EMAIL must stay a verified destination
+  // address there). Incoming mail for ocplants.com goes to Google Workspace: never let Cloudflare replace the Google MX record.
   "send_email": [{ "name": "MAILER", "destination_address": "amaghbouleh1@gmail.com" }],
   "vars": {
     // Tracking: paste IDs here to switch each one on. Leave "" to keep it off.
@@ -42,7 +42,7 @@
     "PHONE_E164": "+17149059812",
     "PHONE_DISPLAY": "(714) 905-9812",
     "CONTACT_EMAIL": "amaghbouleh1@gmail.com", // where inquiry alerts are emailed (must match send_email destination)
-    "PUBLIC_EMAIL": "hello@ocplants.com",       // address shown on the site; Cloudflare Email Routing forwards it to CONTACT_EMAIL
+    "PUBLIC_EMAIL": "hello@ocplants.com",       // address shown on the site; delivered by Google Workspace to the ocplants.com inbox, not forwarded to CONTACT_EMAIL
     "MAIL_FROM": "website@ocplants.com",
     "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
   }

@@ -17,7 +17,8 @@ If you deploy an old copy, you undo the fixes below.
 - **City pages:** each `/areas/<city>` page has its own "Light and climate" section and three plant picks (`CITY_EXTRA` in `src/guides.js`).
   Before this, the city pages were about 55-60% identical, which Google can treat as thin content. **If you add a city, add a `CITY_EXTRA` entry for it too.**
 - **Public email:** the site now shows `hello@ocplants.com` (setting `PUBLIC_EMAIL` in `wrangler.jsonc`).
-  Cloudflare Email Routing forwards it to your Gmail. Inquiry alerts still go to `CONTACT_EMAIL`, unchanged.
+  Since December 2026 Google Workspace receives it, in the ocplants.com inbox. It is no longer forwarded by Cloudflare Email Routing.
+  Inquiry alerts still go to `CONTACT_EMAIL`, unchanged.
 - **/favicon.ico** added (some browsers and Google still ask for it).
 - **Search Console:** asked Google to recrawl the home, shop, plant guide, areas, installations and staging pages.
   The home page was "Discovered - currently not indexed", so it should appear within a few days to a few weeks.
