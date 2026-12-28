@@ -28,7 +28,8 @@ npx wrangler secret put SESSION_SECRET     # paste any long random text
 
 ## Optional alerts
 - Phone push: install the free **ntfy** app, subscribe to a hard-to-guess topic, then add `NTFY_TOPIC` as a **Secret** in Cloudflare (not in `wrangler.jsonc`: this repo is public). The alert carries no customer details; tapping it opens the admin Inbox.
-- Email (to amaghbouleh1@gmail.com): Cloudflare dashboard → ocplants.com → Email → Email Routing → Enable → add amaghbouleh1@gmail.com as a destination and click the verification link Gmail receives. Then remove the `//` before `"send_email"` in `wrangler.jsonc` and run `npx wrangler deploy` again.
+- Email (to amaghbouleh1@gmail.com): already on. The Worker sends alerts through Cloudflare (`send_email` in `wrangler.jsonc`), and the address must stay a verified destination under Cloudflare → ocplants.com → Email. To check it, press **Send a test email alert** in the admin Inbox.
+- **Don't replace the Google MX record.** Incoming mail for ocplants.com goes to Google Workspace (`smtp.google.com`). If Cloudflare offers to "enable", "fix" or "add missing records" for Email Routing, decline: accepting can replace that record and stop all incoming mail. Keep both the Google and Cloudflare entries in the SPF record.
 
 ## Local preview
 `npx wrangler d1 migrations apply ocplants --local && npx wrangler dev`
