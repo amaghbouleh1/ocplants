@@ -10,6 +10,7 @@ import * as G from './guides.js';
 import { INDEXNOW_KEY, dailyIndexNow } from './indexnow.js';
 import { publicReceipt } from './receipts.js';
 import { registerEstimatePublic } from './estimates.js';
+import { registerPlanPublic } from './plans.js';
 import { socialTick } from './social.js';
 import { countView, countTap, insightsTick } from './insights.js';
 import { estimateApi } from './delivery.js';
@@ -106,6 +107,7 @@ app.get('/shop', P.shop);
 app.get('/shop/:tag', P.shop);
 app.get('/plants/:slug', P.plant);
 registerEstimatePublic(app); // client estimates: /e/<token> (private link, noindex) and Stripe's payment messages
+registerPlanPublic(app); // client plant plans: /p/<token> (private link, noindex)
 app.get('/r/:token', publicReceipt); // customer receipt (private link, noindex)
 app.get('/collected', P.collected);
 app.get('/journal', P.journal);
