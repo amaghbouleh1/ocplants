@@ -1,6 +1,6 @@
 # Outreach email builder
 
-`build_email.py` builds one outreach email for the scheduled "OC Plants outreach emails" task: a plain-text
+`build_email.py` builds one outreach email for the scheduled "OC Plants outreach emails" task: a plain
 version, or the graphic version whose dark panel is made of pictures so mail apps cannot recolour it in dark mode.
 It uses only photos and fonts already in this repo. Copy changes are made here, in `AUDIENCES`.
 

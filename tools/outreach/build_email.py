@@ -9,11 +9,11 @@ Run from the repo root:
 
 It writes into --out:
   plain.txt     the plain-text body (always)
-  plain.html    the same words with a tidy signature and footer (plain version only)
+  plain.html    the same words with the logo signature and footer (plain version only)
   subject.txt   the subject line
   mail.html     the HTML body with cid:attN pictures (graphic version only)
-  att.json      the inline attachments for the mail tool, in order (graphic version only)
-  *.jpg         the pictures themselves (graphic version only)
+  att.json      the inline attachments in cid order (plain version: only the small logo)
+  *.jpg         the pictures themselves
 
 The dark panel is made of pictures on purpose: some mail apps recolour dark backgrounds in dark mode,
 and pictures are the only thing they leave alone. The footer needs a postal address (--address); it is passed in
@@ -86,7 +86,7 @@ def esc(s):
 
 
 def signature_html(footer, U, logo='', size=12):
-    """Signature and legal footer, shared by both versions. Text only, so it reads the same in light and dark mode.
+    """Signature and legal footer, shared by both versions. Live text, so it reads the same in light and dark mode.
     size is the legal text size: the graphic version is 600 px wide and shrinks on phones, so it passes a larger one."""
     F, INK, SOFTINK = 'font-family:Arial,Helvetica,sans-serif;', '#0E2419', '#5C6A5D'
     a = lambda href, text: f'<a href="{href}" style="color:{INK};text-decoration:underline;">{text}</a>'
@@ -114,6 +114,21 @@ def wrap(draw, text, fnt, width):
         else: lines.append(cur); cur = w
     if cur: lines.append(cur)
     return lines
+
+
+def save_logo(out):
+    Image.open(os.path.join(ROOT, 'public', 'logo.png')).convert('RGB').resize((128, 128), Image.LANCZOS).save(os.path.join(out, 'siglogo.jpg'), quality=90)
+
+
+def logo_cell(i, U):
+    """The small logo beside the name; i is its place in the list of attached pictures."""
+    return (f'<td valign="middle" style="padding:0 20px 0 0;font-size:0;line-height:0;"><a href="{SITE}/{U}"><img src="cid:att{i}" width="64" height="64" alt="OC Plants" '
+            'style="display:block;border:0;width:64px;height:64px;"></a></td>')
+
+
+def attachments(out, names):
+    return [{'filename': n, 'mimeType': 'image/jpeg', 'inline': True,
+             'content': 'sha256:' + hashlib.sha256(open(os.path.join(out, n), 'rb').read()).hexdigest() + ':' + os.path.abspath(os.path.join(out, n))} for n in names]
 
 
 def build_pictures(aud, status, out):
@@ -160,7 +175,7 @@ def build_pictures(aud, status, out):
     d.text((32 * S + 28 * S, 4 * S + bh // 2), text, font=sans_b, fill=NIGHT, anchor='lm')
     save(btn, 'btn.jpg', 600, 84)
     # small logo for the signature
-    Image.open(os.path.join(ROOT, 'public', 'logo.png')).convert('RGB').resize((128, 128), Image.LANCZOS).save(os.path.join(out, 'siglogo.jpg'), quality=90)
+    save_logo(out)
     parts.append(('siglogo.jpg', 64, 64))
     return parts
 
@@ -196,11 +211,13 @@ def main():
     open(os.path.join(a.out, 'plain.txt'), 'w').write(plain)
     open(os.path.join(a.out, 'subject.txt'), 'w').write(subject + '\n')
     if a.variant == 'plain':
-        # The same words as plain.txt with a tidy signature: no pictures, so it still reads as a personal note.
+        # The same words as plain.txt with a tidy signature: only the small logo, so it still reads as a personal note.
         T = 'font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;color:#0E2419;margin:0 0 16px 0;'
         body = ''.join(f'<p style="{T}">{esc(x)}</p>' for x in (greeting, p1, p2))
         body += f'<p style="{T}margin-bottom:28px;">You can see what\'s available at <a href="{SITE}/shop{U}" style="color:#0E2419;">ocplants.com/shop</a>.</p>'
-        open(os.path.join(a.out, 'plain.html'), 'w').write(f'<div style="max-width:600px;">{body}{signature_html(footer, U)}</div>')
+        open(os.path.join(a.out, 'plain.html'), 'w').write(f'<div style="max-width:600px;">{body}{signature_html(footer, U, logo_cell(0, U))}</div>')
+        save_logo(a.out)
+        json.dump(attachments(a.out, ['siglogo.jpg']), open(os.path.join(a.out, 'att.json'), 'w'))
     result = {'subject': subject, 'variant': a.variant, 'campaign': campaign, 'plain': os.path.join(a.out, 'plain.txt')}
 
     if a.variant == 'graphic':
@@ -227,11 +244,10 @@ def main():
                 + row(2, TOP) + row(5, aud['row2']) +
                 f'<tr><td style="{Z}"><a href="{SITE}/shop{U}">{img(8, "See what is available")}</a></td></tr>'
                 '<tr><td style="padding:32px 40px 28px 40px;">'
-                + signature_html(footer, U, f'<td valign="middle" style="padding:0 20px 0 0;{Z}"><a href="{SITE}/{U}">{img(9, "OC Plants")}</a></td>', 15) + '</td></tr>'
+                + signature_html(footer, U, logo_cell(9, U), 15) + '</td></tr>'
                 '</table></td></tr></table>')
         open(os.path.join(a.out, 'mail.html'), 'w').write(html)
-        att = [{'filename': n, 'mimeType': 'image/jpeg', 'inline': True,
-                'content': 'sha256:' + hashlib.sha256(open(os.path.join(a.out, n), 'rb').read()).hexdigest() + ':' + os.path.abspath(os.path.join(a.out, n))} for n, _, _ in parts]
+        att = attachments(a.out, [n for n, _, _ in parts])
         json.dump(att, open(os.path.join(a.out, 'att.json'), 'w'))
         result.update({'html': os.path.join(a.out, 'mail.html'), 'attachments': os.path.join(a.out, 'att.json'), 'pictures': len(att),
                        'bytes': sum(os.path.getsize(os.path.join(a.out, n)) for n, _, _ in parts)})
