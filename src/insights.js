@@ -433,11 +433,13 @@ function bars(title, days, values, fmt = n0) {
   </svg></figure>`;
 }
 
+// Marketplace and OfferUp buyers saved as leads are already counted in market_chats, so inquiry totals skip them.
+const NOT_MARKET = `COALESCE(lead_source,'') NOT IN ('Facebook Marketplace','OfferUp')`;
 async function sums(db, from, to) {
   const q = (sql, ...b) => db.prepare(sql).bind(...b);
   const [pv, inq, ads, ig, igF, gsc, ga, fb, mk, tp] = await db.batch([
     q(`SELECT COALESCE(SUM(views),0) v FROM page_views WHERE day>=? AND day<=?`, from, to),
-    q(`SELECT COUNT(*) v FROM inquiries WHERE spam IS NULL AND date(created_at,'-8 hours')>=? AND date(created_at,'-8 hours')<=?`, from, to),
+    q(`SELECT COUNT(*) v FROM inquiries WHERE spam IS NULL AND ${NOT_MARKET} AND date(created_at,'-8 hours')>=? AND date(created_at,'-8 hours')<=?`, from, to),
     q(`SELECT metric, SUM(value) v FROM metrics WHERE source='meta_ads' AND day>=? AND day<=? GROUP BY metric`, from, to),
     q(`SELECT metric, SUM(value) v FROM metrics WHERE source='instagram' AND entity='account' AND metric!='followers' AND metric!='media_count' AND day>=? AND day<=? GROUP BY metric`, from, to),
     q(`SELECT value v, day FROM metrics WHERE source='instagram' AND entity='account' AND metric='followers' AND day<=? ORDER BY day DESC LIMIT 1`, to),
@@ -456,7 +458,7 @@ async function plantBoard(db, from, to, period) {
   const [pl, pv, inq, ads, ig, gsc, ga, xp, mkc, mkl, tap] = await db.batch([
     q(`SELECT id, slug, name, price, status, photos, created_at, sold_at FROM plants WHERE status='available' OR (status='sold' AND sold_at>=?)`, addDays(to, -period)),
     q(`SELECT path, SUM(views) v FROM page_views WHERE path LIKE '/plants/%' AND day>=? AND day<=? GROUP BY path`, from, to),
-    q(`SELECT plant_id, COUNT(*) v FROM inquiries WHERE spam IS NULL AND plant_id IS NOT NULL AND date(created_at,'-8 hours')>=? AND date(created_at,'-8 hours')<=? GROUP BY plant_id`, from, to),
+    q(`SELECT plant_id, COUNT(*) v FROM inquiries WHERE spam IS NULL AND ${NOT_MARKET} AND plant_id IS NOT NULL AND date(created_at,'-8 hours')>=? AND date(created_at,'-8 hours')<=? GROUP BY plant_id`, from, to),
     q(`SELECT e.plant_slug slug, m.metric, SUM(m.value) v FROM metrics m JOIN entities e ON e.source='meta_ads' AND 'ad:'||e.id=m.entity
        WHERE m.source='meta_ads' AND e.plant_slug IS NOT NULL AND m.day>=? AND m.day<=? GROUP BY e.plant_slug, m.metric`, from, to),
     q(`SELECT e.plant_slug slug, m.metric, SUM(m.value) v FROM metrics m JOIN entities e ON e.source='ig_media' AND e.id=m.entity
@@ -562,7 +564,7 @@ export function registerInsights(admin, shell) {
 <section class="a-card"><h2>Overview</h2>
   <div class="p-stats i-stats">
     ${stat('Site views', n0(cur.views), delta(cur.views, prev.views))}
-    ${stat('Inquiries', n0(cur.inquiries), [delta(cur.inquiries, prev.inquiries), 'site messages, plus texts and calls you add'].filter(Boolean).join(' · '))}
+    ${stat('Inquiries', n0(cur.inquiries), [delta(cur.inquiries, prev.inquiries), 'site messages, texts and calls; marketplace buyers count as chats'].filter(Boolean).join(' · '))}
     ${stat('Taps on Text or Call', n0((cur.taps.tap_text || 0) + (cur.taps.tap_call || 0)), `${n0(cur.taps.tap_text)} text · ${n0(cur.taps.tap_call)} call · ${n0(cur.taps.tap_email)} email · counted from Dec 24`)}
     ${stat('Marketplace chats', n0(mkTot(cur)), `${n0(cur.mk.facebook)} Facebook · ${n0(cur.mk.offerup)} OfferUp · ${delta(mkTot(cur), mkTot(prev)) || 'vs ' + n0(mkTot(prev)) + ' before'}`)}
     ${stat('Ad spend', usd(spend), anyAds ? `${n0(clicks)} link clicks · ${clicks ? usd(spend / clicks) + ' per click' : 'no clicks'}` : 'not connected')}
@@ -594,7 +596,7 @@ export function registerInsights(admin, shell) {
 </section>
 
 <section class="a-card"><h2>Facebook Marketplace &amp; OfferUp</h2>
-  <p class="a-muted">Chats are counted from the Marketplace and OfferUp inboxes, dated by their latest message; clicks are Facebook's lifetime "clicks on listing". Counts only: no buyer names or messages are stored. Last read ${(mkMeta.results[0] || {}).captured || 'never'}; ask Claude to "top up the marketplace numbers" to refresh. "Lead:" rows are the general inventory listings that point people to the whole collection.</p>
+  <p class="a-muted">Chats are counted from the Marketplace and OfferUp inboxes, dated by their latest message; clicks are Facebook's lifetime "clicks on listing". These are counts only; buyers who showed real interest are also saved by name in the Inbox. Last read ${(mkMeta.results[0] || {}).captured || 'never'}; ask Claude to "top up the marketplace numbers" to refresh. "Lead:" rows are the general inventory listings that point people to the whole collection.</p>
   ${mkRows.results.length ? html`<div class="i-table"><table><thead><tr><th>Listing</th><th>Where</th><th>Price</th><th>Status</th><th>Clicks</th><th>Chats</th><th>Chats per 100 clicks</th></tr></thead><tbody>
     ${mkRows.results.map((r) => html`<tr><td>${r.plant_id ? html`<a href="/admin/plants/${r.plant_id}">${r.title}</a>` : r.title}${r.listed_on ? html`<small>listed ${r.listed_on}</small>` : ''}</td><td>${r.platform === 'facebook' ? 'Facebook' : 'OfferUp'}</td><td>${r.price ? usd(r.price) : '—'}</td><td>${r.status || '—'}</td><td>${r.clicks != null ? n0(r.clicks) : '—'}</td><td>${n0(r.chats)}</td><td>${r.clicks ? (100 * r.chats / r.clicks).toFixed(1) : '—'}</td></tr>`)}
   </tbody></table></div>` : html`<p class="a-muted">No marketplace data yet.</p>`}
