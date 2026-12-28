@@ -62,7 +62,7 @@ async function putEntities(db, rows) {
 }
 
 // ---------- First-party page views ----------
-const BOT = /bot|crawl|spider|slurp|preview|scrap|fetch|validator|phantom|selenium|puppeteer|playwright|google-inspectiontool|adsbot|mediapartners|feedfetcher|facebookexternalhit|meta-externalagent|headless|lighthouse|pagespeed|python|curl|wget|httpclient|okhttp|axios|monitor|uptime|gptbot|chatgpt|claude|anthropic|perplexity|bytespider|petalbot|semrush|ahrefs|mj12|dotbot|yandex|baidu|duckduck|applebot|bingpreview/i;
+export const BOT = /bot|crawl|spider|slurp|preview|scrap|fetch|validator|phantom|selenium|puppeteer|playwright|google-inspectiontool|adsbot|mediapartners|feedfetcher|facebookexternalhit|meta-externalagent|headless|lighthouse|pagespeed|python|curl|wget|httpclient|okhttp|axios|monitor|uptime|gptbot|chatgpt|claude|anthropic|perplexity|bytespider|petalbot|semrush|ahrefs|mj12|dotbot|yandex|baidu|duckduck|applebot|bingpreview/i;
 // Your own visits: signed in to the admin on this browser, or opted out with ?notrack=1.
 export const ownVisit = (c) => /(?:^|;\s*)(?:ocp_admin=|ocp_nt=1)/.test(c.req.header('cookie') || '');
 

@@ -15,17 +15,21 @@ export function trackingIds(env) {
   };
 }
 
+// Links in outreach emails carry a code (?r=) that says which email they came from (src/outreach-track.js). It is taken out of the
+// address before Google or Meta load, so it never reaches them and is not passed on when someone shares the page.
+const EMAIL_CODE = `<script>(function(){try{var u=new URL(location.href),q=u.searchParams,r=q.get('r');if(!/^[a-z0-9]{16}$/.test(r||''))return;window.OCP_R=r;q.delete('r');if(!q.get('utm_source')){q.set('utm_source','outreach');q.set('utm_medium','email')}history.replaceState(null,'',u)}catch(e){}})();</script>`;
+
 // Tags for <head>. `page` holds this page's event, e.g. { view_item: {...} } or { lead: 12 }.
 export function trackingHead(env, page, own = false) {
   const id = trackingIds(env);
   // Your own visits (admin signed in, or ?notrack=1): no Google/Meta tags and no view count.
-  if (own) return raw(`<script>window.OCP={own:1};</script>`);
+  if (own) return raw(EMAIL_CODE + `<script>window.OCP={own:1};</script>`);
   const any = id.ga || id.aw || id.px;
   const pageJson = page ? `window.OCP_PAGE=${JSON.stringify(page).replace(/</g, '\\u003c')};` : '';
-  if (!any) return raw(pageJson ? `<script>${pageJson}</script>` : '');
+  if (!any) return raw(EMAIL_CODE + (pageJson ? `<script>${pageJson}</script>` : ''));
   const cfg = JSON.stringify(id);
   const loader = id.ga || id.aw;
-  return raw(`<script>${pageJson}
+  return raw(EMAIL_CODE + `<script>${pageJson}
 window.OCP=${cfg};OCP.optout=/(?:^|;\\s*)ocp_ads=0/.test(document.cookie);OCP.gpc=navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1'||OCP.optout;
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
 if(OCP.ga||(OCP.aw&&!OCP.gpc)){var s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id=${loader}';document.head.appendChild(s);

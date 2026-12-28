@@ -2,6 +2,7 @@
 // Rows are added by Claude from public business contact pages. Emails go out through src/outbox.js.
 import { html } from 'hono/html';
 import { outboxStatus, setPaused, ensureOutbox, PICTURE, SCOPE } from './outbox.js';
+import { engagement, engagementCard, trackedCount } from './outreach-track.js';
 import PIECES from './outreach-pieces.json';
 
 const CSVQ = (x) => `"${String(x == null ? '' : x).replace(/"/g, '""')}"`;
@@ -27,11 +28,13 @@ export function registerOutreach(admin, shell) {
     ]).catch(() => [{ results: [{ n: 0, e: 0, s: 0 }] }, { results: [] }, { results: [] }]);
     const t = tot.results[0] || { n: 0, e: 0, s: 0 };
     const o = await outboxStatus(c.env).catch((e) => ({ problem: String(e.message || e), rows: [], paused: false, clientId: '', project: '' }));
+    const [eng, tracked] = await Promise.all([engagement(db), trackedCount(db)]).catch((e) => { console.error('engagement', e); return [[], 0]; });
     return shell(c, 'Outreach', html`
 <div class="a-head"><h1>Outreach list</h1>${t.n ? html`<a class="a-btn ghost" href="/admin/outreach.csv">Download CSV</a>` : ''}</div>
 <div class="a-card"><p><b>${t.n || 0}</b> businesses, ${t.e || 0} with an email address, ${t.s || 0} emailed so far.</p>
 <p class="a-muted">Businesses to introduce OC Plants to. Every email address here was published by the business itself on the page linked in each row.</p>
 <nav class="a-tabs" aria-label="Category"><a href="/admin/outreach" class="${cat ? '' : 'on'}">All</a>${cats.results.map((r) => html`<a href="/admin/outreach?cat=${encodeURIComponent(r.category)}" class="${cat === r.category ? 'on' : ''}">${r.category} (${r.n})</a>`)}</nav></div>
+${engagementCard(eng, tracked)}
 ${sendingCard(o)}
 <ul class="a-list">${rows.results.map((r) => html`<li><span class="a-item"><span><strong>${r.name}</strong>
   <small>${r.category}${r.city ? ' · ' + r.city : ''}${r.email ? ' · ' + r.email : ' · no email found'}${r.status !== 'new' ? ' · ' + r.status + (r.sent_on ? ' ' + r.sent_on : '') : ''}</small>
@@ -47,8 +50,10 @@ ${rows.results.length ? (t.n > rows.results.length && !cat ? html`<p class="a-mu
     return c.json({ ok: true });
   });
   admin.get('/outreach.csv', async (c) => {
-    const { results } = await c.env.DB.prepare(`SELECT name, category, city, email, domain, instagram, source_url, status, added_on, sent_on, note FROM outreach ORDER BY id`).all();
-    const cols = ['name', 'category', 'city', 'email', 'domain', 'instagram', 'source_url', 'status', 'added_on', 'sent_on', 'note'];
+    const { results } = await c.env.DB.prepare(`SELECT name, category, city, email, domain, instagram, source_url, status, added_on, sent_on, note, id FROM outreach ORDER BY id`).all();
+    const eng = new Map((await engagement(c.env.DB)).map((e) => [e.outreach_id, e]));
+    results.forEach((r) => { const e = eng.get(r.id); if (e) Object.assign(r, { engagement: e.level, clicks: e.clicks, opens: e.opens, last_activity_utc: e.last }); });
+    const cols = ['name', 'category', 'city', 'email', 'domain', 'instagram', 'source_url', 'status', 'added_on', 'sent_on', 'note', 'engagement', 'clicks', 'opens', 'last_activity_utc'];
     return c.body([cols.join(','), ...results.map((r) => cols.map((k) => CSVQ(r[k])).join(','))].join('\n') + '\n', 200,
       { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="oc-plants-outreach.csv"' });
   });

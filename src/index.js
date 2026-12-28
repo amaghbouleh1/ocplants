@@ -1,4 +1,5 @@
 import { outboxTick } from './outbox.js';
+import { openPixel, countEngagement } from './outreach-track.js';
 import { Hono } from 'hono';
 import { html } from 'hono/html';
 import admin from './admin.js';
@@ -96,6 +97,8 @@ app.use('*', async (c, next) => {
 
 app.post('/t/v', countView); // page-view beacon from /js/track.js
 app.post('/t/c', countTap);  // taps on Text, Call and Email links
+app.post('/t/o', countEngagement); // visits from an outreach email's own link
+app.get('/o/:file', openPixel); // the picture that shows an outreach email was opened
 app.route('/admin', admin);
 registerAgentRoutes(app);
 

@@ -18,7 +18,11 @@ export async function ensureOutbox(db) {
       to_email TEXT NOT NULL, send_on TEXT NOT NULL, variant TEXT, first_name TEXT, subject TEXT NOT NULL, text TEXT NOT NULL, html TEXT,
       status TEXT NOT NULL DEFAULT 'preview', error TEXT, message_id TEXT, thread_id TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')), sent_at TEXT)`),
     db.prepare('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)'),
+    db.prepare(`CREATE TABLE IF NOT EXISTS outreach_events (id INTEGER PRIMARY KEY AUTOINCREMENT, outbox_id INTEGER NOT NULL, kind TEXT NOT NULL, auto TEXT, at TEXT NOT NULL DEFAULT (datetime('now')))`),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_outreach_events ON outreach_events(outbox_id, kind)'),
   ]);
+  try { await db.prepare('ALTER TABLE outreach_outbox ADD COLUMN track TEXT').run(); } catch (e) { /* already there */ }
+  await db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_outbox_track ON outreach_outbox(track)').run();
   ready = true;
 }
 
@@ -43,6 +47,17 @@ export function contentProblem(row) {
   }
   return '';
 }
+
+// Adds this email's code to every ocplants.com link, and the 1-pixel picture that shows it was opened (src/outreach-track.js).
+// Done only on the copy that goes out, so the stored text still matches what Arash previewed.
+export function addTracking(row, code) {
+  const tag = (u) => u + (u.includes('?') ? '&' : '?') + 'r=' + code;
+  return { ...row,
+    text: row.text.replace(/https:\/\/ocplants\.com\/[^\s<>"]*/g, tag),
+    html: row.html && row.html.replace(/href="(https:\/\/ocplants\.com\/[^"#]*)"/g, (m, u) => `href="${tag(u)}"`)
+      + `<img src="https://ocplants.com/o/${code}.gif" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px;">` };
+}
+const newCode = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => (b % 36).toString(36)).join('');
 
 const enc = new TextEncoder();
 function b64(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); }
@@ -85,6 +100,7 @@ export const setPaused = (db, on) => (on ? db.prepare('INSERT OR REPLACE INTO me
 export async function outboxTick(env, now = new Date()) {
   const db = env.DB, t = pacific(now);
   await ensureOutbox(db);
+  await db.prepare(`DELETE FROM outreach_events WHERE at < datetime('now','-365 days')`).run();
   let row = await db.prepare(`SELECT * FROM outreach_outbox WHERE kind='test' AND status='queued' AND send_on=? AND to_email=? COLLATE NOCASE ORDER BY id LIMIT 1`).bind(t.date, env.CONTACT_EMAIL || '').first();
   if (!row) {
     if (!inWindow(t) || !dailyCap(t.date) || await isPaused(db)) return 'closed';
@@ -97,7 +113,8 @@ export async function outboxTick(env, now = new Date()) {
     if (!row) return 'nothing to send';
   }
   // Claim the row first, so two overlapping runs can never send the same email.
-  const claim = await db.prepare(`UPDATE outreach_outbox SET status='sending' WHERE id=? AND status='queued'`).bind(row.id).run();
+  const code = newCode();
+  const claim = await db.prepare(`UPDATE outreach_outbox SET status='sending', track=? WHERE id=? AND status='queued'`).bind(code, row.id).run();
   if (claim.meta.changes !== 1) return 'already claimed';
   const fail = async (status, e) => {
     const msg = String((e && e.message) || e).slice(0, 300);
@@ -109,7 +126,7 @@ export async function outboxTick(env, now = new Date()) {
   try {
     const why = contentProblem(row);
     if (why) throw new Error(why);
-    pics = await loadPictures(env, row); mime = enc.encode(buildMime(row, pics));
+    pics = await loadPictures(env, row); mime = enc.encode(buildMime(addTracking(row, code), pics));
     token = await googleToken(env, SCOPE, MAILBOX);
   } catch (e) { return fail('failed', e); }
   let res, j;
