@@ -7,7 +7,7 @@ import { registerCrosspost } from './crosspost.js';
 import { registerReceipts } from './receipts.js';
 import { registerProfit } from './profit.js';
 import { registerSocial } from './social.js';
-import { registerInsights } from './insights.js';
+import { registerInsights, recentTaps, pacificTime } from './insights.js';
 import { registerMedia } from './media.js';
 import { registerArrange } from './arrange.js';
 import { registerSubscribers } from './subscribers.js';
@@ -421,10 +421,16 @@ admin.get('/inquiries', async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT i.*, p.name plant_name, p.slug plant_slug FROM inquiries i LEFT JOIN plants p ON p.id=i.plant_id ORDER BY i.handled, i.created_at DESC LIMIT 200`
   ).all().catch(() => ({ results: [] }));
+  const taps = await recentTaps(c.env.DB).catch(() => []);
   const real = results.filter((r) => !r.spam), filtered = results.filter((r) => r.spam);
   return shell(c, 'Inbox', html`
 <div class="a-head"><h1>Inbox</h1><div style="display:flex;gap:8px;flex-wrap:wrap"><form method="post" action="/admin/inquiries/test-push"><button class="a-btn ghost">Send a test phone alert</button></form><form method="post" action="/admin/inquiries/test-email"><button class="a-btn ghost">Send a test email alert</button></form></div></div>
 ${c.req.query('push') ? html`<p class="a-note" role="status">${c.req.query('push') === 'push:ok' ? 'Test alert sent. Your phone should show "OC Plants: test alert" within a few seconds.' : c.req.query('push') === 'email:sent' ? 'Test email sent to your alert address. It should arrive within a minute.' : c.req.query('push') === 'email:not configured' ? 'Email alerts are not set up on this site.' : c.req.query('push') === 'push:not set up' ? 'Phone alerts are not set up: the NTFY_TOPIC secret is missing or empty.' : 'The test alert did not send (' + c.req.query('push') + ').'}</p>` : ''}
+<details class="a-card" open><summary>Taps on Text, Call and Email (latest ${taps.length})</summary>
+<p class="a-muted">Got a text or call out of the blue? Look for a tap a minute or so before it. Times are Pacific.</p>
+${taps.length ? taps.map((t) => html`<p style="border-top:1px solid #ddd6c8;padding-top:10px;margin:10px 0 0"><strong>${{ text: 'Text', call: 'Call', email: 'Email' }[t.method]}</strong> tapped ${pacificTime(t.at)} on ${t.path}${t.bot ? ' (likely a bot)' : ''}<br>
+Came from: ${t.source || 'unknown (typed in, saved or hidden)'}<br>
+<span class="a-muted">Phone alert: ${t.alert === 'push:ok' ? 'accepted by ntfy' + (t.tries > 1 ? ` on try ${t.tries}` : '') : t.alert ? `not sent (${t.alert.replace(/^push:/, '')})` : 'no result yet'}${t.first_touch ? html`<br>First visit: ${t.first_touch}` : ''}</span></p>`) : html`<p class="a-muted">No taps recorded yet.</p>`}</details>
 ${real.length ? '' : html`<p class="a-muted">No messages yet.</p>`}
 ${real.map(msgCard)}
 ${filtered.length ? html`<details class="a-card"><summary>Filtered (${filtered.length}): spam, sales pitches and your own tests. No alerts or ad conversions were sent for these.</summary>${filtered.map(msgCard)}</details>` : ''}`);
