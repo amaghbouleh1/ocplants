@@ -40,6 +40,22 @@
       else fetch('/t/v', { method: 'POST', body: body, keepalive: true });
     }
   } catch (e) {}
+  // Opened from an outreach email's own link: say so, and say again once the visitor really uses the page (scanners rarely do).
+  try {
+    if (window.OCP_R && !O.own && !navigator.webdriver) {
+      var tell = function (k) {
+        var m = JSON.stringify({ r: window.OCP_R, k: k });
+        if (!(navigator.sendBeacon && navigator.sendBeacon('/t/o', new Blob([m], { type: 'text/plain' })))) fetch('/t/o', { method: 'POST', body: m, keepalive: true });
+      };
+      tell('click');
+      var acts = ['pointerdown', 'touchmove', 'wheel', 'keydown'], used = function (e) {
+        if (!e.isTrusted) return;
+        acts.forEach(function (t) { document.removeEventListener(t, used, true); });
+        tell('engaged');
+      };
+      acts.forEach(function (t) { document.addEventListener(t, used, { capture: true, passive: true }); });
+    }
+  } catch (e) {}
   var g = function () { if (window.gtag && (O.ga || (O.aw && ads))) window.gtag.apply(null, arguments); };
   var f = function () { if (window.fbq && O.px && ads) window.fbq.apply(null, arguments); };
 

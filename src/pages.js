@@ -590,7 +590,7 @@ export async function notify(env, r) {
 }
 
 // ---------------- Privacy ----------------
-const POLICY_DATE = 'December 27, 2026';
+const POLICY_DATE = 'December 28, 2026';
 
 export function privacy(c) {
   const k = contact(c.env);
@@ -609,6 +609,7 @@ export function privacy(c) {
 <li><strong>Purchases.</strong> When you buy a plant we keep a receipt: your name, the phone number or email you want it sent to, your city, what you bought, the price, the payment method (such as cash or Zelle) and whether it was picked up or delivered. We never take card or bank details on this site.</li>
 <li><strong>Estimates.</strong> If we prepare an estimate for you, we keep the plan, any photos of your space used in it, notes you send us, and when it was opened. If you approve it, we keep your typed name, the date and time, and your IP address and browser type as a record of your signature.</li>
 <li><strong>Email updates.</strong> Your email address, if you join our list for new arrivals at the bottom of any page.</li>
+<li><strong>Emails we send to businesses.</strong> When we write to a business to introduce ourselves, we record whether that email was opened and whether its links were used, so we know who may be interested. The email contains a tiny picture and links made for that one email. We keep the time and what happened, not an IP address or location, for up to a year.</li>
 <li><strong>Use of the site.</strong> Pages you view, links you click, your browser and device type, approximate location from your IP address, and the page that sent you here. This comes from the analytics and advertising tools described below and from our hosting provider's security logs. We also keep our own count of page views and a record of taps on the Text, Call and Email buttons (the time, the page and how the visit reached us, with no name, phone number or IP address), and we get a phone alert when someone visits or taps one, showing only the page, the approximate city and how the visit reached us.</li>
 </ul>
 
