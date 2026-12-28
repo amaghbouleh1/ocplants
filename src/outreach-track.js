@@ -21,7 +21,8 @@ export function autoReason({ ua, net, kind, sinceSent }) {
     if (/^Mozilla\/5\.0$/.test(ua.trim())) return 'Apple Mail loads pictures by itself';
     if (/Chrome\/42\.0\.2311\.135 .*Edge\/12\.246/.test(ua)) return 'Gmail checking the email';
   }
-  if (sinceSent == null || sinceSent < EARLY) return 'within 2 minutes of sending';
+  // A tap or scroll on the page counts even this early: scanners rarely do that, and a business that answers this fast matters.
+  if (sinceSent == null || (sinceSent < EARLY && kind !== 'engaged')) return 'within 2 minutes of sending';
   // Gmail and Yahoo load pictures through their own servers when someone reads the email, so those networks are fine for opens.
   if (net.bot && !(kind === 'open' && /GoogleImageProxy|YahooMailProxy/i.test(ua))) return ('network: ' + net.org).slice(0, 60);
   return '';
