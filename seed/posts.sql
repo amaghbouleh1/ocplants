@@ -286,61 +286,102 @@ Usually a sudden change: a move, a cold draft, or inconsistent watering. Keep co
 ### Is a rubber plant safe for pets?
 
 No. The ASPCA lists Ficus species as toxic to dogs, cats and horses.','Variegated rubber plant (Ficus elastica) care — light for strong variegation, watering, leaf drop, pruning and pet safety.','variegated rubber plant care, ficus elastica care, rubber plant tineke, rubber plant leaf drop','photos/variegated-rubber-plant-12-inch/1.jpg','scheduled','2026-10-23');
-INSERT OR REPLACE INTO posts (slug,title,excerpt,body,meta_description,keywords,cover,status,publish_at) VALUES ('queensland-bottle-tree-indoor-care','The Queensland Bottle Tree: Care for the Sculptural Indoor Tree of the Moment','With its swollen trunk and fine, airy canopy, the bottle tree looks like living sculpture. Here is how to keep one thriving indoors and out.','> **Quick answer:** Queensland bottle trees (Brachychiton rupestris) are sculptural indoor trees with a swollen, water-storing trunk. They need bright light with some direct sun, a fast-draining gritty soil, and deep but infrequent watering — let the soil dry well between waterings, especially in winter. They are frost-tender and thrive on Southern California patios.
+INSERT OR REPLACE INTO posts (slug,title,excerpt,body,meta_description,keywords,cover,status,publish_at) VALUES ('queensland-bottle-tree-indoor-care','Queensland Bottle Tree Care: How to Grow Brachychiton rupestris Indoors','Yes, a Queensland bottle tree can live indoors if it gets enough sun. Here is how to light, water, pot and troubleshoot one, inside or on a patio.','> **Quick answer:** Yes, a Queensland bottle tree (*Brachychiton rupestris*) can grow indoors if you keep it right beside a bright window with some direct sun. Water deeply, then let the soil dry out before you water again. Use a fast-draining mix and a pot with a drainage hole. Too much water is a bigger risk than too little, because the trunk stores its own supply.
 
-Few plants look as much like sculpture as the Queensland bottle tree (*Brachychiton rupestris*). A thick, swollen trunk rises from the soil and tapers into slender branches with fine, narrow leaves. In the wild in Australia it becomes a large tree; in a pot it stays a compact, architectural specimen that draws the eye in any room.
+The Queensland bottle tree, also called the Australian bottle tree or narrow-leaved bottle tree, is grown for its swollen trunk. In the ground in Australia it can reach [18 to 20 meters](https://anbg.gov.au/gnp/interns-2005/brachychiton-rupestris.html), about 60 feet. In a pot it grows slowly and stays small enough for a table or a corner. The ones we have potted in our North Tustin studio have ranged from 17 inches to just over 6 feet tall.
 
-Bottle trees have become one of the most sought-after statement plants for modern interiors. Here is how to care for one.
+## Bottle tree care at a glance
 
-## Why the trunk swells
+| | What it needs |
+|---|---|
+| Light | The brightest window you have, with some direct sun |
+| Water | Deeply, only after the soil has dried out |
+| Soil | Fast-draining cactus or succulent mix |
+| Pot | Any shape with a drainage hole |
+| Cold | Established trees take brief dips to about 25°F; protect potted and young ones from frost |
+| Humidity | Normal household air is fine |
+| Feeding | Monthly in spring and summer, none in fall and winter |
+| Growth | Slow |
 
-The bottle tree comes from dry inland Queensland, where it survives long droughts by storing water in its trunk. That swollen base is a water tank. It''s also the most important thing to understand about its care: this plant is built for dry spells, not wet soil.
+## Can a Queensland bottle tree grow indoors?
 
-## Light: as much as you can give it
+Yes, but light decides how well it does. This is a full-sun tree in the ground, so an indoor spot has to come as close to that as possible. Put it within a couple of feet of a south- or west-facing window, where it gets some direct sun every day.
 
-Bottle trees need **bright light**, and they do best with some direct sun each day. A spot right beside a south- or west-facing window is ideal, as is a sunny patio.
+In weaker light it can hold on, but it grows slowly and the new growth stretches, with wider gaps between the leaves. If you don''t have a sunny window, keep it on a patio or choose a plant that suits the room, such as a [ZZ plant](/journal/zz-plant-care-guide).
 
-In lower light, a bottle tree will survive but grow slowly, and its new leaves may change shape and become more stretched. If your plant looks sparse, more light is almost always the answer.
+## How often to water a bottle tree
 
-## Watering
+Check the soil, not the calendar. Push a finger or a wooden skewer deep into the pot, and water only when it comes out dry. Then water until it runs from the drainage hole, and empty the saucer.
 
-Water deeply, then let the soil **dry out well** before watering again. In bright, warm conditions that may be every week or two; in winter or lower light, much less often. Overwatering, especially in cool months, is the main way bottle trees are lost, because wet soil can lead to root rot.
+As a starting point, that often means every two to three weeks in spring and summer, and once a month or less in winter. A small, shallow bowl in full sun dries faster than a deep pot indoors, so yours may differ.
 
-A firm trunk is a good sign. A soft or wrinkling trunk is a signal to check the roots and adjust watering.
+The trunk helps you judge:
 
-## Soil and pot
+- **Firm trunk:** the tree has enough water.
+- **Slightly wrinkled trunk, dry soil:** it''s thirsty. Water it deeply.
+- **Soft trunk, damp soil:** it may be rotting. Stop watering and check the roots.
 
-Use a **fast-draining, gritty mix** — cactus or succulent mix blended with some potting soil works well. A pot with a drainage hole is essential. Bottle trees are often grown in shallow, wide bowls with the upper roots and trunk raised above the soil, which shows off the sculptural base.
+## Soil, pots and exposed roots
+
+<img src="/photos/queensland-bottle-tree-caudex-charcoal-bowl/3-sm.jpg" alt="Swollen golden base and exposed roots of a young Queensland bottle tree in a shallow charcoal bowl" width="400" height="600" loading="lazy" decoding="async">
+
+Use a cactus or succulent mix, with extra perlite or pumice if it feels heavy. The soil matters less than how quickly it drains.
+
+Bottle trees suit shallow bowls, and they are often grown [bonsai-style](/journal/bonsai-style-indoor-trees-living-sculpture) with the thick upper roots lifted above the soil. If your bowl has no drainage hole, keep the tree in a plastic pot inside it and take it out to water.
+
+Repot every two or three years in spring, or when roots fill the pot. Go up only one size, because extra soil stays wet longer.
 
 ## Outdoors in Southern California
 
-Bottle trees are frost-tender but love heat and sun, which makes much of coastal and inland Southern California a good fit for growing them on a patio or terrace. If temperatures dip near freezing on a rare cold night inland, move the plant to a protected spot or indoors.
+A sunny patio is the easiest place to keep one here. [Pacific Horticulture](https://pacifichorticulture.org/articles/flame-trees-kurrajongs-and-bottle-trees/) lists the species as hardy to around 25°F. Potted roots get colder than roots in the ground, so move the tree under cover when frost is forecast.
 
-When moving a bottle tree from indoors to full outdoor sun, do it gradually over a couple of weeks so the leaves don''t scorch.
+If yours has been living indoors, move it into full sun gradually over a couple of weeks so the leaves don''t scorch.
 
-## Seasonal leaf drop
+## Why is my bottle tree dropping leaves?
 
-Bottle trees can drop some leaves in response to drought, cold or a change in location. Fresh growth usually follows once conditions are stable. Don''t respond to leaf drop by watering more; check the soil first.
+It may be normal. In Australia, bottle trees usually lose their leaves in the dry season before flowering. In California they are mostly evergreen, but can [drop everything for a short time in late spring](https://pacifichorticulture.org/articles/flame-trees-kurrajongs-and-bottle-trees/), especially when dry. A move, a cold draft or a sudden change in light can also set it off.
 
-## Where it looks best
+Check the trunk and the soil before you do anything:
 
-A bottle tree is a centerpiece plant. Give it space on its own — in an entry, beside a sunny window, on a console, or as the focal point of a patio. A simple stone, concrete or handmade ceramic vessel lets the trunk be the star.
+- **Firm trunk, dry soil:** water as usual and wait for new growth.
+- **Firm trunk, damp soil:** let it dry out, and give it more light.
+- **Soft trunk, damp soil:** slide it out of the pot, cut away brown, mushy roots, and repot in dry, gritty mix.
 
-See our [indoor trees](/shop/trees) and [statement plants](/shop/statement), or [ask us to source a bottle tree](/contact?kind=custom) in the size you want.
+Don''t water more just because leaves are falling.
+
+## Why the leaves change shape
+
+Two bottle trees can look like different plants. Young trees have deeply divided leaves with thin, finger-like segments, while [mature trees have simple, narrow ones](https://www.dendrology.org/publications/dendrology/brachychiton/). You may see both on the same tree. It''s a sign of age, not a problem.
+
+## Are Queensland bottle trees safe for cats and dogs?
+
+[Gardenia](https://www.gardenia.net/plant/brachychiton-rupestris) lists the tree as having no known toxicity to cats, dogs or horses. We haven''t found a veterinary source that confirms it, so we don''t call it pet-safe, and we''d keep it away from a pet that chews plants. The seeds have [irritating hairs](https://anbg.gov.au/gnp/interns-2005/brachychiton-rupestris.html), so wear gloves if you ever handle them. For plants with clearer evidence, see our [pet-safe guide](/journal/pet-safe-houseplants-guide).
+
+## Feeding and pruning
+
+Feed with a balanced liquid fertilizer at half strength once a month in spring and summer, and stop in fall and winter. Prune in late winter or early spring. Taking off a few lower branches shows more of the trunk.
+
+## Looking for a bottle tree?
+
+See [Queensland bottle trees in Orange County](/orange-county/queensland-bottle-tree) for the ones we have now, with sizes and prices. If you want a particular height or pot, [ask us to find one](/contact?kind=custom).
 
 ## Frequently asked questions
 
 ### How much light does a Queensland bottle tree need indoors?
 
-Bright light with some direct sun each day — right beside a south- or west-facing window, or on a sunny patio.
+As much as you can give it. Keep it right beside a south- or west-facing window with some direct sun each day.
 
-### How often do you water a bottle tree?
+### How fast does a Queensland bottle tree grow?
 
-Water deeply, then let the soil dry out well. That may be every week or two in warm, bright conditions and much less in winter.
+Slowly, especially in a pot. The Australian National Botanic Gardens says the bottle shape develops in about five to eight years.
 
-### Where can I buy a Queensland bottle tree in Orange County?
+### Can you grow a Queensland bottle tree as a bonsai?
 
-OC Plants in North Tustin sources sculptural bottle trees with exposed, curving trunks, potted in limestone-style and ceramic vessels, with hand delivery across Southern California.','Queensland bottle tree (Brachychiton rupestris) care indoors — light, watering, soil and Southern California outdoor tips.','queensland bottle tree indoor, brachychiton rupestris care, bottle tree houseplant, australian bottle tree','photos/queensland-bottle-tree-33-inch-beige-ceramic-bowl/1.jpg','scheduled','2026-11-10');
+Yes. It is often grown in a shallow bowl with its thick roots exposed. It needs more sun and less water than most indoor bonsai.
+
+### Is a bottle tree the same as a bottlebrush or a ponytail palm?
+
+No. Bottlebrush is Callistemon, a shrub with brush-shaped flowers. The ponytail palm is Beaucarnea recurvata, which also has a swollen base but long, strappy leaves.','Can a Queensland bottle tree grow indoors? Yes, with strong light and dry spells between waterings. Care for Brachychiton rupestris, leaf drop and more.','queensland bottle tree indoor care, brachychiton rupestris care, can queensland bottle trees grow indoors, australian bottle tree care, bottle tree houseplant','photos/queensland-bottle-tree-33-inch-beige-ceramic-bowl/e1.jpg','scheduled','2026-11-10');
 INSERT OR REPLACE INTO posts (slug,title,excerpt,body,meta_description,keywords,cover,status,publish_at) VALUES ('plants-for-real-estate-staging','Plants for Real Estate Staging: How Greenery Helps a Listing Show and Photograph Better','Plants make staged rooms feel lived-in and finished. A guide for agents, stagers and sellers on choosing and placing them.','> **Quick answer:** Plants make staged homes look finished in listing photos and at open houses. The best staging plants are sculptural, tolerant species — dracaenas, ZZ plants, bottle trees, rubber plants — scaled to the room, placed in corners diagonal to the camera, and potted in neutral stone or ceramic vessels. OC Plants stages listings across Orange County, quoted per property.
 
 Staging exists to help buyers picture themselves living in a home. Furniture shows how a room works; plants show how it feels. A staged room without greenery can look sterile in photos, while a well-placed plant makes the same room look warm, cared for and complete.
