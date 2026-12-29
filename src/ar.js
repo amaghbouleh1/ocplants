@@ -25,6 +25,7 @@ export function arPage(c) {
   const m = MODELS[c.req.param('slug')];
   if (!m) return c.notFound();
   const src = '/img/models/' + m.file, url = contact(c.env).url + '/ar/' + c.req.param('slug');
+  const embed = c.req.query('embed') === '1'; // shown inside the dialog on a listing page (public/js/ar.js)
   c.header('X-Robots-Tag', 'noindex, nofollow');
   return c.html(html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
@@ -48,7 +49,7 @@ export function arPage(c) {
 </style>
 <script type="module" src="/vendor/model-viewer-4.4.0.min.js"></script></head>
 <body class="light"><main class="ar">
-<h1>${m.name}</h1><p>${m.size}</p>
+${embed ? '' : html`<h1>${m.name}</h1><p>${m.size}</p>`}
 <model-viewer id="mv" src="${src}.glb" ios-src="${src}.usdz" alt="${m.alt}" ar ar-modes="scene-viewer quick-look" ar-scale="fixed" ar-placement="floor"
   camera-controls touch-action="pan-y" camera-orbit="0deg 78deg 105%" shadow-intensity="1" shadow-softness=".9">
   <img slot="poster" class="ar-poster" src="${src}.jpg" alt="${m.alt}">
@@ -60,7 +61,7 @@ export function arPage(c) {
   <p id="how" hidden></p>
   <div class="ar-acts" id="acts" hidden><a id="chrome" href="#" hidden>Open in Chrome</a><button type="button" id="copy">Copy link</button><input id="link" value="${url}" readonly aria-label="Link to this page" hidden></div>
 </div>
-<small>Test page. The scan is a draft, so leaves and colors are rougher than the real plant.</small>
+${embed ? '' : html`<small>Test page. The scan is a draft, so leaves and colors are rougher than the real plant.</small>`}
 <noscript><p>The 3D view needs JavaScript. You can still see a picture of the plant above.</p></noscript>
 </main>
 <script>
@@ -96,4 +97,44 @@ export function arPage(c) {
   setTimeout(() => { if (!customElements.get('model-viewer')) tip.textContent = 'This browser can’t show the 3D view, so here is a picture.'; }, 15000);
 })();
 </script></body></html>`);
+}
+
+// /ar/<slug>/listing: a real listing page as it would look with the AR button, for review only. Shop pages are not changed.
+// It is the live listing's own HTML with the button added and everything that reaches the business or the stats taken out:
+// no analytics, ad tags, view counts or product data; forms can't be used; text, call and email links do nothing.
+const LISTING_PREVIEWS = { 'money-tree-test': 'money-tree-multi-trunk-lava-glaze-pot' };
+const CUBE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>';
+const PREVIEW_CSS = `<style>
+.pdp-gallery{position:relative}
+.ar-btn{position:absolute;right:14px;top:14px;z-index:2;display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 18px 0 15px;border-radius:999px;background:var(--ivory);color:var(--night);font:600 .92rem/1 var(--sans);text-decoration:none;box-shadow:0 4px 18px rgba(0,0,0,.28)}
+.ar-line{font-size:.95rem;color:var(--ink-2);margin:18px 0 0}.ar-line a{color:var(--accent)}
+.ar-dlg{width:min(720px,100vw);height:min(820px,100dvh);max-width:none;max-height:none;margin:auto;padding:0;border:0;border-radius:14px;overflow:hidden}
+.ar-dlg::backdrop{background:rgba(8,21,15,.72)}
+.ar-dlg iframe{width:100%;height:100%;border:0;display:block}
+.ar-x{position:absolute;right:12px;top:12px;z-index:1;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font:600 .9rem/1 var(--sans);cursor:pointer}
+@media(max-width:600px){.ar-dlg{width:100vw;height:100dvh;border-radius:0}}
+.ar-note{background:var(--ivory);color:var(--night);font:400 .9rem/1.45 var(--sans);padding:12px var(--pad);text-align:center}.ar-note strong{font-weight:600}
+.ar-off{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;width:max-content;max-width:calc(100vw - 32px);background:var(--ivory);color:var(--night);font:500 .92rem/1.35 var(--sans);padding:12px 18px;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+</style>`;
+const PREVIEW_JS = `<div class="ar-off" id="ar-off" role="status" hidden></div><script>(()=>{const o=document.getElementById('ar-off');let t;document.addEventListener('click',(e)=>{const a=e.target.closest('a[data-off]');if(!a)return;e.preventDefault();o.textContent='This button is off in the preview.';o.hidden=false;clearTimeout(t);t=setTimeout(()=>{o.hidden=true},2600)});document.addEventListener('submit',(e)=>e.preventDefault(),true)})()</script><script src="/js/ar.js?v=1" defer></script>`;
+
+export async function arListing(c, getPage) {
+  const slug = c.req.param('slug'), m = MODELS[slug], plant = LISTING_PREVIEWS[slug];
+  if (!m || !plant) return c.notFound();
+  const page = await getPage('/plants/' + plant);
+  if (!page.ok) return c.notFound();
+  const link = (cls, text) => `<a ${cls} href="/ar/${slug}" data-ar="${m.file}">${text}</a>`, asHtml = { html: true };
+  const drop = { element(e) { e.remove(); } };
+  const out = new HTMLRewriter()
+    .on('head script', drop).on('script[src^="/js/track.js"]', drop)
+    .on('link[rel="canonical"]', drop).on('meta[name="robots"]', drop).on('meta[property="og:url"]', drop)
+    .on('head', { element(e) { e.append(`<meta name="robots" content="noindex,nofollow"><script>document.documentElement.classList.add('js')</script>` + PREVIEW_CSS, asHtml); } })
+    .on('main', { element(e) { e.prepend('<p class="ar-note"><strong>Preview, not a real listing.</strong> Reserve and message buttons are off. The 3D plant is a test scan, not the plant shown here.</p>', asHtml); } })
+    .on('form', { element(e) { e.setAttribute('inert', ''); e.setAttribute('action', '#'); e.setAttribute('method', 'get'); } })
+    .on('a', { element(e) { if (/^(sms|tel|mailto):|\/cdn-cgi\/l\/email-protection/.test(e.getAttribute('href') || '')) { e.setAttribute('href', '#'); e.setAttribute('data-off', ''); } } })
+    .on('.pdp-gallery', { element(e) { e.append(link('class="ar-btn"', CUBE + 'View in your room'), asHtml); } })
+    .on('[data-bar-anchor]', { element(e) { e.after('<p class="ar-line">Not sure it fits? ' + link('', 'See it in your room at real size') + '</p>', asHtml); } })
+    .on('body', { element(e) { e.append(PREVIEW_JS, asHtml); } })
+    .transform(page);
+  return new Response(out.body, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'private, no-store' } });
 }
