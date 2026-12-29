@@ -20,7 +20,18 @@ function topicProblem(t) {
   if (t.length > 64) why.push('is longer than 64 characters');
   return (why.join(' and ') || 'is not valid') + '. Use only letters, numbers, - and _';
 }
+// Sends the phone alert. If ntfy refuses it or does not answer, the same alert goes out as an email instead, so none is lost.
+// Returns 'push:ok', 'email:ok (push:...)' when the email stood in, or 'push:...' with the reason. opts.email === false: no email.
 export async function pushAlert(env, title, body, opts = {}) {
+  const r = await pushOnly(env, title, body, opts);
+  if (r === 'push:ok' || r === 'push:not set up' || opts.email === false || !env.MAILER || !env.CONTACT_EMAIL) return r;
+  try {
+    await env.MAILER.send({ from: { email: env.MAIL_FROM || 'website@ocplants.com', name: 'OC Plants Website' }, to: env.CONTACT_EMAIL, subject: pushText(title),
+      text: `${pushText(body, 300)}\n\n${base(env)}${opts.path || '/admin/inquiries'}\n\nSent by email because the phone alert did not go through (${r.replace(/^push:/, '')}).` });
+    return `email:ok (${r})`;
+  } catch (e) { console.error('alert email failed', e); return r; }
+}
+async function pushOnly(env, title, body, opts) {
   const topic = topicOf(env);
   if (!topic) return 'push:not set up';
   if (!/^[-_A-Za-z0-9]{1,64}$/.test(topic)) return 'push:the saved topic name ' + topicProblem(topic);

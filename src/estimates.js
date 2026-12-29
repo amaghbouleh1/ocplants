@@ -203,7 +203,7 @@ export function registerEstimatePublic(app) {
     const r = await c.env.DB.prepare(`UPDATE estimates SET status='approved', approved=?, approved_name=?, approved_at=?, approved_ip=?, approved_ua=?, approved_hash=?, change_request=NULL, updated_at=datetime('now') WHERE id=? AND status='sent' AND rev=?`)
       .bind(text, name, at, str(c.req.header('cf-connecting-ip'), 60), str(c.req.header('user-agent'), 300), hash, e.id, e.rev).run();
     if (!r.meta.changes) return back(c, '?m=updated');
-    alert(c, `${estNo(e)} approved`, `Total ${usd(snap.totals.shown.total)}. Deposit ${usd(snap.totals.deposit.direct)}.`, e.id, { tags: 'white_check_mark' });
+    alert(c, `${estNo(e)} approved`, `Total ${usd(snap.totals.shown.total)}. Deposit ${usd(snap.totals.deposit.direct)}.`, e.id, { tags: 'white_check_mark', email: false });
     mailMe(c, `${estNo(e)} approved by ${name}`, `${name} approved ${estNo(e)} (${snap.title || 'plant plan'}) on ${longTime(at)}.\n\nTotal: ${usd(snap.totals.shown.total)}${snap.totals.saving > 0 ? ` (${usd(snap.totals.direct.total)} by Zelle, cash or bank)` : ''}\nDeposit: ${usd(snap.totals.deposit.direct)}\nRecord: ${hash}\n\n${contact(c.env).url}/admin/estimates/${e.id}`);
     return back(c, '', '#deposit');
   });
@@ -212,7 +212,7 @@ export function registerEstimatePublic(app) {
     const e = await load(c.env.DB, 'token', c.req.param('token')), text = str((await c.req.parseBody()).text, 2000);
     if (!e || e.status !== 'sent' || !text) return back(c);
     const r = await c.env.DB.prepare(`UPDATE estimates SET change_request=?, change_requested_at=datetime('now') WHERE id=? AND (change_requested_at IS NULL OR change_requested_at < datetime('now','-1 minute'))`).bind(text, e.id).run();
-    if (r.meta.changes) { alert(c, `${estNo(e)}: changes requested`, 'Your client sent notes on the plan. Tap to read them.', e.id, { tags: 'pencil2' }); mailMe(c, `${estNo(e)}: changes requested`, `${text}\n\n${contact(c.env).url}/admin/estimates/${e.id}`); }
+    if (r.meta.changes) { alert(c, `${estNo(e)}: changes requested`, 'Your client sent notes on the plan. Tap to read them.', e.id, { tags: 'pencil2', email: false }); mailMe(c, `${estNo(e)}: changes requested`, `${text}\n\n${contact(c.env).url}/admin/estimates/${e.id}`); }
     return back(c, '?m=changes');
   });
   app.post('/e/:token/zelle', async (c) => {
