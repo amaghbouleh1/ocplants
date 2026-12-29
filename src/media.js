@@ -1,11 +1,13 @@
 // New site photos and videos live in Cloudflare R2 (the PHOTOS bucket), not in the code folder.
 //   ig/<name>          Instagram/Facebook queue media   → served at /img/ig/<name>
 //   interiors/<name>   interior + homepage photos       → served at /img/interiors/<name>(-sm).jpg
+//   models/<name>      3D plant models for /ar pages    → served at /img/models/<name>.glb, .usdz, .jpg
 // Upload at /admin/media (same storage and same /img/ address as plant photos).
 // Images already in public/ (photos/, ig/, ads-media/) stay where they are and keep working.
 import { html } from 'hono/html';
 
-const TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', mp4: 'video/mp4' };
+const TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', mp4: 'video/mp4',
+  usdz: 'model/vnd.usdz+zip', glb: 'model/gltf-binary' }; // 3D plant models (models/), see src/ar.js. iPhone AR needs exactly this usdz type.
 export const typeOf = (k) => TYPES[(k.split('.').pop() || '').toLowerCase()] || 'application/octet-stream';
 export const MEDIA_KEY = /^(ig|interiors)\/[a-z0-9][a-z0-9-]*\.(jpg|jpeg|png|webp|mp4)$/;
 
@@ -21,7 +23,7 @@ export async function serveImg(c) {
     'Cache-Control': obj.httpMetadata?.cacheControl || (key.startsWith('ig/') ? 'public, max-age=86400' : 'public, max-age=31536000, immutable'),
     ETag: obj.httpEtag, 'Accept-Ranges': 'bytes',
   });
-  if (key.startsWith('estimates/')) h.set('X-Robots-Tag', 'noindex'); // client renders and plans
+  if (/^(estimates|models)\//.test(key)) h.set('X-Robots-Tag', 'noindex'); // client renders and plans, 3D models
   if (c.req.method === 'HEAD') { h.set('Content-Length', String(obj.size)); return new Response(null, { headers: h }); }
   if (range && obj.range) {
     const off = obj.range.offset ?? obj.size - obj.range.suffix, len = obj.range.length ?? obj.size - off;

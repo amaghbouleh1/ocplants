@@ -17,6 +17,7 @@ import { socialTick } from './social.js';
 import { countView, countTap, insightsTick, retryTapAlerts } from './insights.js';
 import { estimateApi } from './delivery.js';
 import { serveImg } from './media.js';
+import { arPage } from './ar.js';
 import { subscribe, unsubscribe } from './subscribers.js';
 import STARTER_POSTS from './starter-posts.js';
 import STARTER_PLANTS, { EXISTING_PHOTOS } from './starter-plants.js';
@@ -163,6 +164,7 @@ app.get('/unsubscribe', unsubscribe);
 // Photos in R2: plant photos (plants/, posts/) plus new Instagram and interior media (ig/, interiors/). See src/media.js.
 app.get('/img/:folder/:file', serveImg);
 app.on('HEAD', '/img/:folder/:file', serveImg);
+app.get('/ar/:slug', arPage); // unlisted AR test pages, see src/ar.js
 
 app.get(`/${INDEXNOW_KEY}.txt`, (c) => c.text(INDEXNOW_KEY));
 
