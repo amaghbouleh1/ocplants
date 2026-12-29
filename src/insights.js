@@ -22,6 +22,7 @@ import { getAuth } from './social.js';
 import { photosOf, img } from './lib.js';
 import { ensureLead } from './leads.js';
 import { estimateValue } from './profit.js';
+import { estimate } from './delivery.js';
 import { pushAlert, pushText, placeOf, netOf, hasPush } from './push.js';
 
 const DAY = 864e5;
@@ -45,6 +46,7 @@ export async function ensureInsights(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS contact_taps (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL DEFAULT (datetime('now')), path TEXT NOT NULL, method TEXT NOT NULL, source TEXT, first_touch TEXT, bot TEXT, alert TEXT, tries INTEGER NOT NULL DEFAULT 0)`),
   ]);
   try { await db.prepare('ALTER TABLE social_posts ADD COLUMN plant_id INTEGER').run(); } catch (e) { /* already there */ }
+  try { await db.prepare('ALTER TABLE contact_taps ADD COLUMN detail TEXT').run(); } catch (e) { /* already there */ }
   ready = true;
 }
 
@@ -102,7 +104,7 @@ async function underCap(db, kind, max) {
   return !r || r.value <= max;
 }
 
-// Taps on Text, Call and Email links, counted per page (same rules as page views: real browsers, not your own visits).
+// Taps on Text, Call and Email links, delivery estimates (a ZIP was entered) and "View in your room", counted per page (same rules as page views: real browsers, not your own visits).
 export async function countTap(c) {
   try {
     const ua = c.req.header('user-agent') || '';
@@ -112,27 +114,42 @@ export async function countTap(c) {
     let b = {};
     try { b = JSON.parse(await c.req.text()) || {}; } catch (e) { return c.body(null, 204); }
     const p = String(b.p || ''), m = String(b.m || '');
-    if (!p.startsWith('/') || p.startsWith('/admin') || p.startsWith('/r/') || !['text', 'call', 'email'].includes(m)) return c.body(null, 204);
+    if (!p.startsWith('/') || p.startsWith('/admin') || p.startsWith('/r/') || !['text', 'call', 'email', 'delivery', 'room'].includes(m)) return c.body(null, 204);
     const path = (p.replace(/\/+$/, '') || '/').toLowerCase().replace(/[^a-z0-9/_.-]/g, '').slice(0, 200);
+    // The fee is worked out here again, so the alert never repeats text sent by a browser.
+    const est = m === 'delivery' ? estimate(b.z) : null;
+    if (est && est.reason === 'invalid') return c.body(null, 204);
+    const detail = est ? `${est.zip}: ${est.ok ? 'about $' + est.fee : 'outside the usual area'}` : null;
     const db = c.env.DB, place = placeOf(c), net = netOf(c);
     c.executionCtx.waitUntil((async () => {
       await ensureInsights(db);
-      await db.prepare(`INSERT INTO metrics (day, source, entity, metric, value) VALUES (?, 'site', ?, ?, 1) ON CONFLICT(day, source, entity, metric) DO UPDATE SET value=value+1`).bind(pacificDay(), 'page:' + path, 'tap_' + m).run();
+      // The unlisted /ar/ test pages send alerts but stay out of the stats.
+      if (!path.startsWith('/ar/')) await db.prepare(`INSERT INTO metrics (day, source, entity, metric, value) VALUES (?, 'site', ?, ?, 1) ON CONFLICT(day, source, entity, metric) DO UPDATE SET value=value+1`).bind(pacificDay(), 'page:' + path, 'tap_' + m).run();
       // One row per tap: when, which page, where the visit came from, and what happened to the phone alert.
       // Saved before the alert goes out, so a lost alert still leaves a trace. No city, IP address or device is stored.
-      const tap = { path, method: m, source: pushText(b.s, 60), bot: net.bot ? net.org || 'hosting network' : null };
-      const { id } = await db.prepare(`INSERT INTO contact_taps (path, method, source, first_touch, bot) VALUES (?,?,?,?,?) RETURNING id`)
-        .bind(path, m, tap.source || null, pushText(b.f, 300) || null, tap.bot).first();
+      const tap = { path, method: m, detail, source: pushText(b.s, 60), bot: net.bot ? net.org || 'hosting network' : null };
+      const { id } = await db.prepare(`INSERT INTO contact_taps (path, method, source, first_touch, bot, detail) VALUES (?,?,?,?,?,?) RETURNING id`)
+        .bind(path, m, tap.source || null, pushText(b.f, 300) || null, tap.bot, detail).first();
       if (!hasPush(c.env)) return setAlert(db, id, 'push:not set up');
-      if (!(await underCap(db, 'tap', 100))) return setAlert(db, id, 'skipped: over 100 tap alerts that day');
+      // Estimates and room previews have their own daily limits, so they can never use up the Text/Call/Email alerts.
+      if (!(await underCap(db, est || m === 'room' ? m : 'tap', 100))) return setAlert(db, id, 'skipped: over 100 of these alerts that day');
       await setAlert(db, id, await pushTap(c.env, tap, place ? 'Someone in ' + place : 'Someone'));
     })().catch((e) => console.error('countTap', e)));
   } catch (e) { /* never break a page over analytics */ }
   return c.body(null, 204);
 }
 
+const QUIET = {
+  delivery: { title: 'delivery estimate', did: 'checked delivery', tags: 'truck' },
+  room: { title: 'room preview', did: 'tapped View in your room', tags: 'house' },
+};
 // Phone alert: they opened a text, call or email to you. Whether they sent it shows up in your own messages.
 function pushTap(env, t, who, late = '') {
+  const q = QUIET[t.method];
+  if (q) {
+    const body = `${who} ${q.did}${t.detail ? ' to ' + t.detail + ',' : ''} on ${t.path}${late}${t.source ? ', came from ' + t.source : ''}.`;
+    return pushAlert(env, `OC Plants: ${q.title}${t.bot ? ' (likely a bot)' : ''}`, body + (t.bot ? ` Network: ${t.bot}.` : ''), { priority: t.bot ? 'low' : 'high', tags: t.bot ? 'robot' : q.tags, path: t.path });
+  }
   const what = { text: 'Text', call: 'Call', email: 'Email' }[t.method], where = `${who} tapped ${what} on ${t.path}${late}${t.source ? ', came from ' + t.source : ''}.`;
   if (t.bot) return pushAlert(env, `OC Plants: ${what} tapped (likely a bot)`, `${where} Network: ${t.bot}.`, { priority: 'low', tags: 'robot', path: t.path });
   return pushAlert(env, `OC Plants: ${what} tapped`, `${where} Watch your ${t.method === 'email' ? 'inbox' : 'phone'}.`, { tags: { text: 'speech_balloon', call: 'telephone_receiver', email: 'email' }[t.method], path: t.path });

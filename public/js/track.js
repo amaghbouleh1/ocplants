@@ -134,19 +134,23 @@
     }
   }
 
+  // Tells the site about a tap (counted, and sent as a phone alert). Also used by site.js (delivery estimate) and ar.js (room preview).
+  var sendTap = window.OCPTap = function (method, zip) {
+    try {
+      if (O.own || navigator.webdriver) return;
+      var vs = ''; try { vs = sessionStorage.getItem('ocp_vsrc') || ''; } catch (y) {}
+      var tb = JSON.stringify({ p: location.pathname, m: method, s: vs, f: firstTouch, z: zip });
+      // sendBeacon returns false when the browser would not queue it; then send it the ordinary way.
+      if (!(navigator.sendBeacon && navigator.sendBeacon('/t/c', new Blob([tb], { type: 'text/plain' })))) fetch('/t/c', { method: 'POST', body: tb, keepalive: true });
+    } catch (x) {}
+  };
+
   // Taps on text, call and email links.
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href^="sms:"],a[href^="tel:"],a[href^="mailto:"]');
     if (!a) return;
     var method = a.href.slice(0, 4) === 'sms:' ? 'text' : a.href.slice(0, 4) === 'tel:' ? 'call' : 'email';
-    try {
-      if (!O.own && !navigator.webdriver) {
-        var vs = ''; try { vs = sessionStorage.getItem('ocp_vsrc') || ''; } catch (y) {}
-        var tb = JSON.stringify({ p: location.pathname, m: method, s: vs, f: firstTouch });
-        // sendBeacon returns false when the browser would not queue it; then send it the ordinary way.
-        if (!(navigator.sendBeacon && navigator.sendBeacon('/t/c', new Blob([tb], { type: 'text/plain' })))) fetch('/t/c', { method: 'POST', body: tb, keepalive: true });
-      }
-    } catch (x) {}
+    sendTap(method);
     g('event', 'contact', { method: method, page: location.pathname });
     if (ads && O.aw && O.awContact) g('event', 'conversion', { send_to: O.aw + '/' + O.awContact });
     f('track', 'Contact', { content_category: method });
