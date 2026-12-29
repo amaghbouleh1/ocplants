@@ -85,6 +85,9 @@ ${embed ? '' : html`<small>Test page. The scan is a draft, so leaves and colors 
     if (ios) return help(can ? 'Button not working? Open this page in Safari.' : 'This browser can’t show it in your room. Copy the link and open it in Safari.');
     help(can ? 'Button not working? ' + (inApp ? inApp + '’s built-in browser may block it. ' : '') + 'Open this page in Chrome.' : 'This browser can’t show it in your room. Chrome can, on most newer Android phones.', { chrome: true });
   };
+  // Phone alert for the studio, once per page. Inside a listing's dialog the listing already sent it (public/js/ar.js).
+  let told = ${embed ? 'true' : 'false'};
+  document.querySelector('.ar-go').addEventListener('click', () => { if (told) return; told = true; try { navigator.webdriver || navigator.sendBeacon('/t/c', new Blob([JSON.stringify({ p: location.pathname, m: 'room' })], { type: 'text/plain' })); } catch {} });
   $('copy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(url); $('copy').textContent = 'Link copied'; }
     catch { $('link').hidden = false; $('link').focus(); $('link').select(); $('copy').textContent = 'Copy the link below'; }
@@ -116,7 +119,7 @@ const PREVIEW_CSS = `<style>
 .ar-note{background:var(--ivory);color:var(--night);font:400 .9rem/1.45 var(--sans);padding:12px var(--pad);text-align:center}.ar-note strong{font-weight:600}
 .ar-off{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;width:max-content;max-width:calc(100vw - 32px);background:var(--ivory);color:var(--night);font:500 .92rem/1.35 var(--sans);padding:12px 18px;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
 </style>`;
-const PREVIEW_JS = `<div class="ar-off" id="ar-off" role="status" hidden></div><script>(()=>{const o=document.getElementById('ar-off');let t;document.addEventListener('click',(e)=>{const a=e.target.closest('a[data-off]');if(!a)return;e.preventDefault();o.textContent='This button is off in the preview.';o.hidden=false;clearTimeout(t);t=setTimeout(()=>{o.hidden=true},2600)});document.addEventListener('submit',(e)=>e.preventDefault(),true)})()</script><script src="/js/ar.js?v=1" defer></script>`;
+const PREVIEW_JS = `<div class="ar-off" id="ar-off" role="status" hidden></div><script>(()=>{const o=document.getElementById('ar-off');let t;document.addEventListener('click',(e)=>{const a=e.target.closest('a[data-off]');if(!a)return;e.preventDefault();o.textContent='This button is off in the preview.';o.hidden=false;clearTimeout(t);t=setTimeout(()=>{o.hidden=true},2600)});document.addEventListener('submit',(e)=>e.preventDefault(),true)})()</script><script src="/js/ar.js?v=2" defer></script>`;
 
 export async function arListing(c, getPage) {
   const slug = c.req.param('slug'), m = MODELS[slug], plant = LISTING_PREVIEWS[slug];

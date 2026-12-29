@@ -438,11 +438,11 @@ ${c.req.query('push') ? html`<p class="a-note" role="status">${c.req.query('push
 <label>What they want (optional)<textarea name="message" rows="2"></textarea></label>
 ${leadFields(tapAd ? { lead_source: /instagram/i.test(tap.source || '') ? 'Instagram ad' : 'Facebook ad', ad_id: tapAd.id, lead_detail: 'Matched by timing to a tap on ' + tap.path } : {}, ads)}
 <button class="a-btn">Save lead</button></form></details>
-<details class="a-card" open><summary>Taps on Text, Call and Email (latest ${taps.length})</summary>
+<details class="a-card" open><summary>Taps, delivery estimates and room previews (latest ${taps.length})</summary>
 <p class="a-muted">Got a text or call out of the blue? Look for a tap a minute or so before it. Times are Pacific.</p>
-${taps.length ? taps.map((t) => html`<p style="border-top:1px solid #ddd6c8;padding-top:10px;margin:10px 0 0"><strong>${{ text: 'Text', call: 'Call', email: 'Email' }[t.method]}</strong> tapped ${pacificTime(t.at)} on ${t.path}${t.bot ? ' (likely a bot)' : ''}<br>
+${taps.length ? taps.map((t) => html`<p style="border-top:1px solid #ddd6c8;padding-top:10px;margin:10px 0 0"><strong>${{ text: 'Text tapped', call: 'Call tapped', email: 'Email tapped', delivery: 'Delivery estimate', room: 'Room preview' }[t.method]}</strong>${t.detail ? ' ' + t.detail + ',' : ''} ${pacificTime(t.at)} on ${t.path}${t.bot ? ' (likely a bot)' : ''}<br>
 Came from: ${t.source || 'unknown (typed in, saved or hidden)'}<br>
-<span class="a-muted">Phone alert: ${t.alert === 'push:ok' ? 'accepted by ntfy' + (t.tries > 1 ? ` on try ${t.tries}` : '') : t.alert ? `not sent (${t.alert.replace(/^push:/, '')})` : 'no result yet'}${t.first_touch ? html`<br>First visit: ${t.first_touch}` : ''}</span><br><a class="a-link" href="?tap=${t.id}#add-lead">Save as a lead</a></p>`) : html`<p class="a-muted">No taps recorded yet.</p>`}</details>
+<span class="a-muted">Phone alert: ${t.alert === 'push:ok' ? 'accepted by ntfy' + (t.tries > 1 ? ` on try ${t.tries}` : '') : t.alert ? `not sent (${t.alert.replace(/^push:/, '')})` : 'no result yet'}${t.first_touch ? html`<br>First visit: ${t.first_touch}` : ''}</span>${['delivery', 'room'].includes(t.method) ? '' : html`<br><a class="a-link" href="?tap=${t.id}#add-lead">Save as a lead</a>`}</p>`) : html`<p class="a-muted">No taps recorded yet.</p>`}</details>
 ${real.length ? '' : html`<p class="a-muted">No messages yet.</p>`}
 ${real.map((r) => msgCard(r, ads))}
 ${filtered.length ? html`<details class="a-card"><summary>Filtered (${filtered.length}): spam, sales pitches and your own tests. No alerts or ad conversions were sent for these.</summary>${filtered.map((r) => msgCard(r, ads))}</details>` : ''}`);
