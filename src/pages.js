@@ -568,7 +568,7 @@ export async function notify(env, r) {
   if (hasPush(env)) {
     // Phone alert through ntfy. It carries no name, phone number or message: tapping it opens the admin Inbox, where the inquiry is.
     const ascii = (x) => h(x).replace(/[^\x20-\x7E]/g, '').slice(0, 60);
-    out.push(await pushAlert(env, 'OC Plants: new inquiry', `New ${ascii(r.kind) || 'website'} inquiry${r.city ? ' from ' + ascii(r.city) : ''}. Tap to open your Inbox.`));
+    out.push(await pushAlert(env, 'OC Plants: new inquiry', `New ${ascii(r.kind) || 'website'} inquiry${r.city ? ' from ' + ascii(r.city) : ''}. Tap to open your Inbox.`, { email: false })); // the inquiry gets its own email below
   }
   if (env.MAILER && env.CONTACT_EMAIL) {
     try {
@@ -619,7 +619,7 @@ export function privacy(c) {
 <h2>Who receives it</h2>
 <ul>
 <li><strong>Cloudflare</strong> hosts the site and stores messages and receipts. It also processes visit logs to block abuse.</li>
-<li><strong>Google</strong> receives the email alert we get for each new message (our inbox is Gmail). Google Analytics and the Google Ads tag measure visits and ads.</li>
+<li><strong>Google</strong> receives the email alert we get for each new message, and any phone alert that we receive by email instead (our inbox is Gmail). Google Analytics and the Google Ads tag measure visits and ads.</li>
 <li><strong>Meta</strong> (Facebook and Instagram) receives visit data through the Meta Pixel. When you send a message, Meta may also receive a scrambled (hashed) copy of your email and phone number through its Conversions API, so it can match the message to an ad. Meta never receives what you wrote.</li>
 <li><strong>Stripe</strong> handles the payment if you choose to pay a project deposit by card or bank transfer. We see that you paid, not your card or account number.</li>
 <li><strong>Your receipt or estimate link</strong> is private and is not listed in search engines, but anyone you forward it to can open it.</li>

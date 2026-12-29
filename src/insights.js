@@ -158,14 +158,14 @@ const setAlert = (db, id, status) => db.prepare(`UPDATE contact_taps SET alert=?
 
 export const pacificTime = (at) => new Date(at.replace(' ', 'T') + 'Z').toLocaleString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-// Every 10 minutes: resend tap alerts that did not go through (up to 4 tries in all, for 2 hours), and drop taps older than a year.
+// Every 10 minutes: resend tap alerts that went out neither to the phone nor by email (up to 4 tries in all, for 2 hours), and drop taps older than a year.
 export async function retryTapAlerts(env) {
   try {
     const db = env.DB;
     await ensureInsights(db);
     await db.prepare(`DELETE FROM contact_taps WHERE at < datetime('now','-365 days')`).run();
     if (!hasPush(env)) return;
-    const { results } = await db.prepare(`SELECT * FROM contact_taps WHERE (alert IS NULL OR (alert!='push:ok' AND alert NOT LIKE 'skipped%')) AND tries<4
+    const { results } = await db.prepare(`SELECT * FROM contact_taps WHERE (alert IS NULL OR (alert!='push:ok' AND alert NOT LIKE 'skipped%' AND alert NOT LIKE 'email:ok%')) AND tries<4
       AND at BETWEEN datetime('now','-2 hours') AND datetime('now','-1 minutes') ORDER BY id LIMIT 10`).all();
     for (const t of results) await setAlert(db, t.id, await pushTap(env, t, 'Someone', ` at ${pacificTime(t.at)} (late alert)`));
   } catch (e) { console.error('retryTapAlerts', e); }

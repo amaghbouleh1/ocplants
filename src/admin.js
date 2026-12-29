@@ -442,7 +442,7 @@ ${leadFields(tapAd ? { lead_source: /instagram/i.test(tap.source || '') ? 'Insta
 <p class="a-muted">Got a text or call out of the blue? Look for a tap a minute or so before it. Times are Pacific.</p>
 ${taps.length ? taps.map((t) => html`<p style="border-top:1px solid #ddd6c8;padding-top:10px;margin:10px 0 0"><strong>${{ text: 'Text tapped', call: 'Call tapped', email: 'Email tapped', delivery: 'Delivery estimate', room: 'Room preview' }[t.method]}</strong>${t.detail ? ' ' + t.detail + ',' : ''} ${pacificTime(t.at)} on ${t.path}${t.bot ? ' (likely a bot)' : ''}<br>
 Came from: ${t.source || 'unknown (typed in, saved or hidden)'}<br>
-<span class="a-muted">Phone alert: ${t.alert === 'push:ok' ? 'accepted by ntfy' + (t.tries > 1 ? ` on try ${t.tries}` : '') : t.alert ? `not sent (${t.alert.replace(/^push:/, '')})` : 'no result yet'}${t.first_touch ? html`<br>First visit: ${t.first_touch}` : ''}</span>${['delivery', 'room'].includes(t.method) ? '' : html`<br><a class="a-link" href="?tap=${t.id}#add-lead">Save as a lead</a>`}</p>`) : html`<p class="a-muted">No taps recorded yet.</p>`}</details>
+<span class="a-muted">Phone alert: ${t.alert === 'push:ok' ? 'accepted by ntfy' + (t.tries > 1 ? ` on try ${t.tries}` : '') : /^email:ok/.test(t.alert || '') ? 'emailed instead, ntfy did not take it' : t.alert ? `not sent (${t.alert.replace(/^push:/, '')})` : 'no result yet'}${t.first_touch ? html`<br>First visit: ${t.first_touch}` : ''}</span>${['delivery', 'room'].includes(t.method) ? '' : html`<br><a class="a-link" href="?tap=${t.id}#add-lead">Save as a lead</a>`}</p>`) : html`<p class="a-muted">No taps recorded yet.</p>`}</details>
 ${real.length ? '' : html`<p class="a-muted">No messages yet.</p>`}
 ${real.map((r) => msgCard(r, ads))}
 ${filtered.length ? html`<details class="a-card"><summary>Filtered (${filtered.length}): spam, sales pitches and your own tests. No alerts or ad conversions were sent for these.</summary>${filtered.map((r) => msgCard(r, ads))}</details>` : ''}`);
@@ -462,7 +462,7 @@ admin.post('/inquiries/:id/lead', async (c) => {
   return c.redirect('/admin/inquiries?saved=1', 303);
 });
 admin.post('/inquiries/test-push', async (c) => {
-  const r = await pushAlert(c.env, 'OC Plants: test alert', 'Phone alerts are working. Tap to open your Inbox.');
+  const r = await pushAlert(c.env, 'OC Plants: test alert', 'Phone alerts are working. Tap to open your Inbox.', { email: false });
   return c.redirect('/admin/inquiries?push=' + encodeURIComponent(r), 303);
 });
 // Sends the same kind of email a new inquiry sends, so a mail-provider change can be checked without a fake inquiry.
