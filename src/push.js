@@ -1,4 +1,6 @@
 // Phone alerts through ntfy. NTFY_TOPIC (a Cloudflare secret) is the topic name; a pasted ntfy.sh link works too.
+// NTFY_TOKEN (optional Cloudflare secret) is an ntfy access token. Free ntfy use is limited by internet address, which this site shares with
+// others, so alerts can be refused (429). Only a paid ntfy plan is limited by account, and the token is what ties alerts to it.
 // Alerts never carry a customer's name, phone number, email or message.
 const base = (env) => (env.SITE_URL || 'https://ocplants.com').replace(/\/$/, '');
 export const pushText = (x, n = 80) => String(x || '').replace(/[^\x20-\x7E]/g, '').replace(/[<>"]/g, '').trim().slice(0, n);
@@ -23,9 +25,18 @@ export async function pushAlert(env, title, body, opts = {}) {
   if (!topic) return 'push:not set up';
   if (!/^[-_A-Za-z0-9]{1,64}$/.test(topic)) return 'push:the saved topic name ' + topicProblem(topic);
   try {
-    const res = await fetch(`https://ntfy.sh/${topic}`, { method: 'POST', body: pushText(body, 300),
-      headers: { Title: pushText(title), Tags: opts.tags || 'potted_plant', Priority: opts.priority || 'high', Click: base(env) + (opts.path || '/admin/inquiries') }, signal: AbortSignal.timeout(8000) });
-    return res.ok ? 'push:ok' : 'push:failed ' + res.status;
+    const token = String(env.NTFY_TOKEN || '').trim().replace(/^Bearer\s+/i, '');
+    const send = (auth) => fetch(`https://ntfy.sh/${topic}`, { method: 'POST', body: pushText(body, 300),
+      headers: { Title: pushText(title), Tags: opts.tags || 'potted_plant', Priority: opts.priority || 'high', Click: base(env) + (opts.path || '/admin/inquiries'), ...auth }, signal: AbortSignal.timeout(8000) });
+    if (!token) { const res = await send(); return res.ok ? 'push:ok' : 'push:failed ' + res.status; }
+    if (!/^tk_[A-Za-z0-9]+$/.test(token)) console.error('NTFY_TOKEN does not look like an ntfy token (tk_...)');
+    else {
+      const res = await send({ Authorization: 'Bearer ' + token });
+      if (res.status !== 401 && res.status !== 403) return res.ok ? 'push:ok' : 'push:failed ' + res.status;
+      console.error('ntfy refused NTFY_TOKEN', res.status);
+    }
+    // A wrong or expired token must not stop alerts: send without it.
+    const res = await send(); return res.ok ? 'push:ok' : 'push:failed ' + res.status;
   } catch (e) { return 'push:' + e.message; }
 }
 
