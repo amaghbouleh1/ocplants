@@ -2,7 +2,20 @@
 // Unlisted test pages for now (noindex, no links from the site). Models live in R2 under models/ and are served at /img/models/<file>:
 //   <file>.glb  3D view + Android AR      <file>.usdz  iPhone AR (Quick Look)      <file>.jpg  poster shown while loading
 // Models are true to size (1 unit = 1 meter), so ar-scale stays "fixed". New version of a model = new file name (cached for a year).
-import { html } from 'hono/html';
+// Every browser gets the 3D view. What sits under it depends on what the phone can do (checked Dec 2026):
+//   iPhone Safari, Chrome, Edge, Firefox, DuckDuckGo and most Android browsers: AR button.
+//   Instagram, Facebook and Threads on iPhone: Apple's AR does not open there and no link can leave the app reliably, so we show the menu step.
+//   Computers: a QR code that opens this page on a phone.
+import { html, raw } from 'hono/html';
+import qrcode from 'qrcode-generator';
+import { contact } from './layout.js';
+
+function qrSvg(url) {
+  const q = qrcode(0, 'M'); q.addData(url); q.make();
+  const n = q.getModuleCount(); let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+  return raw(`<svg viewBox="-4 -4 ${n + 8} ${n + 8}" width="132" height="132" role="img" aria-label="QR code for this page" shape-rendering="crispEdges"><path fill="#fff" d="M-4-4h${n + 8}v${n + 8}h-${n + 8}z"/><path fill="#0E2419" d="${d}"/></svg>`);
+}
 
 const MODELS = {
   'money-tree-test': { name: 'Money tree', file: 'money-tree-test-v1', size: 'About 15½ inches tall in its pot', alt: 'Money tree with glossy green leaves in a round ribbed pot' },
@@ -11,7 +24,7 @@ const MODELS = {
 export function arPage(c) {
   const m = MODELS[c.req.param('slug')];
   if (!m) return c.notFound();
-  const src = '/img/models/' + m.file;
+  const src = '/img/models/' + m.file, url = contact(c.env).url + '/ar/' + c.req.param('slug');
   c.header('X-Robots-Tag', 'noindex, nofollow');
   return c.html(html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
@@ -23,26 +36,64 @@ export function arPage(c) {
 .ar p{margin:6px 0 0;color:var(--ink-2)}
 .ar model-viewer{flex:1;width:100%;min-height:340px;margin:12px 0;background:transparent;--poster-color:transparent;--progress-bar-color:var(--accent)}
 .ar-go{position:absolute;left:0;right:0;bottom:0;width:100%;min-height:54px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font:600 1rem/1.2 var(--sans);cursor:pointer}
-.ar small{color:var(--muted);font-size:.875rem}
+.ar-poster{width:100%;height:100%;object-fit:contain}
+.ar [hidden]{display:none!important}
+.ar-help{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.ar-help strong{font-weight:600;color:var(--ink)}
+.ar-help .ar-qr{display:flex;gap:18px;align-items:center}.ar-qr svg{flex:none;border-radius:8px}.ar-qr p{margin:0}
+.ar-acts{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 0}
+.ar-acts a,.ar-acts button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border:1px solid var(--ink);border-radius:999px;background:none;color:var(--ink);font:600 .95rem/1.2 var(--sans);text-decoration:none;cursor:pointer}
+.ar-acts input{flex:1 1 100%;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:400 16px var(--sans)}
+.ar small{display:block;margin-top:14px;color:var(--muted);font-size:.875rem}
 </style>
 <script type="module" src="/vendor/model-viewer-4.4.0.min.js"></script></head>
 <body class="light"><main class="ar">
 <h1>${m.name}</h1><p>${m.size}</p>
-<model-viewer id="mv" src="${src}.glb" ios-src="${src}.usdz" poster="${src}.jpg" alt="${m.alt}" ar ar-modes="scene-viewer quick-look" ar-scale="fixed" ar-placement="floor"
+<model-viewer id="mv" src="${src}.glb" ios-src="${src}.usdz" alt="${m.alt}" ar ar-modes="scene-viewer quick-look" ar-scale="fixed" ar-placement="floor"
   camera-controls touch-action="pan-y" camera-orbit="0deg 78deg 105%" shadow-intensity="1" shadow-softness=".9">
+  <img slot="poster" class="ar-poster" src="${src}.jpg" alt="${m.alt}">
   <button slot="ar-button" class="ar-go">View in your room</button>
 </model-viewer>
 <p id="tip" role="status">Drag to turn the plant.</p>
+<div class="ar-help" id="help" hidden>
+  <div class="ar-qr" id="qr" hidden>${qrSvg(url)}<p><strong>See it in your room.</strong> Point your phone's camera at this code to open the page there.</p></div>
+  <p id="how" hidden></p>
+  <div class="ar-acts" id="acts" hidden><a id="chrome" href="#" hidden>Open in Chrome</a><button type="button" id="copy">Copy link</button><input id="link" value="${url}" readonly aria-label="Link to this page" hidden></div>
+</div>
 <small>Test page. The scan is a draft, so leaves and colors are rougher than the real plant.</small>
+<noscript><p>The 3D view needs JavaScript. You can still see a picture of the plant above.</p></noscript>
 </main>
-<script type="module">
-const mv = document.getElementById('mv'), tip = document.getElementById('tip');
-await customElements.whenDefined('model-viewer');
-const say = () => { tip.textContent = mv.canActivateAR
-  ? 'Drag to turn it, or tap the button and point your camera at a table or the floor.'
-  : 'Drag to turn it. To see it in your room, open this page in Safari on an iPhone or iPad, or Chrome on an Android phone.'; };
-mv.addEventListener('load', say); if (mv.loaded) say();
-mv.addEventListener('error', (e) => { if (e.detail.type === 'loadfailure') tip.textContent = 'The 3D plant did not load. Check your connection and reload the page.'; });
-mv.addEventListener('ar-status', (e) => { if (e.detail.status === 'failed') tip.textContent = 'AR could not start on this phone. You can still turn the plant here.'; });
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id), mv = $('mv'), tip = $('tip'), url = $('link').value, ua = navigator.userAgent;
+  const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/i.test(ua);
+  const inApp = /Barcelona/.test(ua) ? 'Threads' : /Instagram/.test(ua) ? 'Instagram' : /FBAN|FBAV|FB_IAB|FBIOS|FB4A|IABMV/.test(ua) ? 'Facebook' : '';
+  const help = (text, o = {}) => {
+    $('help').hidden = false; $('how').hidden = !text; $('how').textContent = text || '';
+    $('qr').hidden = !o.qr; $('acts').hidden = !!o.qr; $('chrome').hidden = !o.chrome;
+  };
+  $('chrome').href = 'intent://' + url.split('://')[1] + '#Intent;scheme=https;package=com.android.chrome;end';
+  // Runs once the 3D viewer knows whether this browser can open AR.
+  const say = () => {
+    const can = mv.canActivateAR && !(ios && inApp);
+    if (ios && inApp) mv.removeAttribute('ar'); // the button would do nothing inside these apps
+    tip.textContent = can ? 'Drag to turn it, or tap the button and point your camera at a table or the floor.' : 'Drag to turn the plant.';
+    if (!ios && !android) return help('', { qr: true });
+    if (ios && inApp) return help('To see it in your room, leave ' + inApp + '’s built-in browser: tap the ••• menu at the top, then choose “Open in browser” (it may say “external browser”).');
+    if (ios && can && !/CriOS|EdgiOS|FxiOS|GSA|DuckDuckGo/.test(ua)) return; // Safari itself: nothing to add
+    if (ios) return help(can ? 'Button not working? Open this page in Safari.' : 'This browser can’t show it in your room. Copy the link and open it in Safari.');
+    help(can ? 'Button not working? ' + (inApp ? inApp + '’s built-in browser may block it. ' : '') + 'Open this page in Chrome.' : 'This browser can’t show it in your room. Chrome can, on most newer Android phones.', { chrome: true });
+  };
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(url); $('copy').textContent = 'Link copied'; }
+    catch { $('link').hidden = false; $('link').focus(); $('link').select(); $('copy').textContent = 'Copy the link below'; }
+  });
+  // canActivateAR settles just after the viewer starts, so check then and again once the plant has loaded.
+  customElements.whenDefined('model-viewer').then(async () => { await mv.updateComplete; setTimeout(say, 300); });
+  mv.addEventListener('load', say);
+  mv.addEventListener('error', (e) => { if (e.detail && e.detail.type === 'loadfailure') tip.textContent = 'The 3D plant did not load. Check your connection and reload the page.'; });
+  mv.addEventListener('ar-status', (e) => { if (e.detail.status === 'failed') tip.textContent = 'AR could not start on this phone. You can still turn the plant here.'; });
+  setTimeout(() => { if (!customElements.get('model-viewer')) tip.textContent = 'This browser can’t show the 3D view, so here is a picture.'; }, 15000);
+})();
 </script></body></html>`);
 }
