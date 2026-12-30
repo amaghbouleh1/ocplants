@@ -116,7 +116,7 @@ ${strip.length > 3 ? html`<section class="marquee" aria-label="The collection">
 </section>
 
 ${film()}
-${roomsGallery({ heading: 'In real rooms', items: pickInteriors('yucca-dining', 'audrey-column', 'bottle-tree-corner'), more: ['/installations', 'Installations'] })}
+${roomsGallery({ heading: 'In real rooms', items: pickInteriors('china-doll-lounge', 'bottle-tree-steps', 'yucca-dining'), more: ['/installations', 'Installations'] })}
 
 <section class="section services">
   <div class="wrap">
@@ -188,7 +188,7 @@ export async function shop(c) {
 </section>
 <section class="wrap">${tagChips(SHOP_TABS, tag?.slug)}${SITE.bundleOffer && results.length > 1 ? html`<p class="bundle">${SITE.bundleOffer}</p>` : ''}</section>
 <section class="section tight" aria-labelledby="results-h"><div class="wrap"><h2 class="sr-only" id="results-h">Plants</h2>${grid(results)}</div></section>
-${!tag || tag.slug === 'statement' || tag.slug === 'tall' ? roomsGallery({ heading: 'Statement plants in real rooms', intro: 'One sculptural plant gives a whole room a focal point. Pieces from our collection, photographed at golden hour.', items: pickInteriors('yucca-sunlit-wall', 'bottle-tree-corner', 'audrey-piano'), more: ['/installations', 'More interiors'] }) : ''}
+${!tag || tag.slug === 'statement' || tag.slug === 'tall' ? roomsGallery({ heading: 'Statement plants in real rooms', intro: 'One sculptural plant gives a whole room a focal point. Pieces from our collection, photographed at golden hour.', items: pickInteriors('china-doll-dining', 'bottle-tree-steps', 'yucca-sunlit-wall'), more: ['/installations', 'More interiors'] }) : ''}
 ${ctaBand(c.env)}`,
   });
 }
@@ -416,7 +416,7 @@ export const custom = (c) => svcPage(c, {
 
 export const installations = (c) => svcPage(c, {
   path: '/installations', kind: 'installation', eyebrow: 'Installations', showFilm: true,
-  gallery: { heading: 'Recent interiors', intro: 'Plants from our collection, styled and photographed in a client home.', items: pickInteriors('yucca-dining', 'audrey-column', 'bottle-tree-corner', 'money-tree-lounge', 'yucca-lounge', 'audrey-piano', 'bottle-tree-dining', 'yucca-sunlit-wall', 'bottle-tree-living', 'audrey-dining', 'bottle-tree-living-room', 'money-tree-sunset') },
+  gallery: { heading: 'Recent interiors and patios', intro: 'Plants from our collection, styled and photographed in a client home.', items: pickInteriors('china-doll-lounge', 'bottle-tree-steps', 'yucca-dining', 'philodendron-pool', 'china-doll-dining', 'audrey-column', 'money-tree-lounge', 'ponytail-pool', 'bottle-tree-corner', 'majesty-palm-patio', 'china-doll-reflection', 'yucca-lounge') },
   title: 'Plant Installation for Homes & Offices — Orange County',
   description: 'Plant design and installation for homes and offices in Orange County, LA and San Diego: statement plants, indoor trees and vessels, plus maintenance.',
   h1: 'Plant installations for homes & offices',
@@ -428,7 +428,7 @@ export const installations = (c) => svcPage(c, {
 
 export const staging = (c) => svcPage(c, {
   path: '/staging', kind: 'staging', eyebrow: 'Real estate staging',
-  gallery: { heading: 'How it reads on camera', intro: 'A single sculptural plant gives a room a focal point in wide listing photos.', items: pickInteriors('yucca-dining-room', 'bottle-tree-dining', 'audrey-dining') },
+  gallery: { heading: 'How it reads on camera', intro: 'A single sculptural plant gives a room a focal point in wide listing photos.', items: pickInteriors('yucca-dining-room', 'china-doll-dining', 'bottle-tree-steps') },
   title: 'Plant Staging for Real Estate — Orange County',
   description: 'Plants and greenery for real estate staging in Orange County and Southern California, so listings photograph and show beautifully. Quoted per property.',
   h1: 'Plant staging for real estate',
