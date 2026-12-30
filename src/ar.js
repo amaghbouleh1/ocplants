@@ -20,7 +20,7 @@ function qrSvg(url) {
 const MODELS = {
   'money-tree-test': { name: 'Money tree', file: 'money-tree-test-v1', size: 'About 15½ inches tall in its pot', alt: 'Money tree with glossy green leaves in a round ribbed pot', test: true },
   // Scans of Dec 29. `scan` is the note shown on /ar/new-scans; remove it once a model is good enough for its listing.
-  'philodendron-selloum': { name: 'Philodendron Selloum', file: 'philodendron-selloum-v1', size: 'About 30 inches tall in its pot', alt: 'Philodendron selloum with deeply cut green leaves in a ridged terracotta-colored pot', scan: 'Looks good. Some leaf undersides are gray, and a few leaves float free of their stems.' },
+  'philodendron-selloum': { name: 'Philodendron Selloum', file: 'philodendron-selloum-v1', size: 'About 30 inches tall in its pot', alt: 'Philodendron selloum with deeply cut green leaves in a ridged terracotta-colored pot' },
   'ponytail-palm-textured-bowl': { name: 'Ponytail Palm in Textured White Bowl', file: 'ponytail-palm-textured-bowl-v1', size: 'About 36 inches tall in its pot (the real one is 40)', alt: 'Ponytail palm with a swollen base and arching leaves in a textured off-white bowl', scan: 'Looks good. The long leaf tips are cut short, and one side of the bowl is dark.' },
   'china-doll-curved-trunk': { name: 'China Doll Tree with Curved Trunk', file: 'china-doll-curved-trunk-v1', size: 'About 73½ inches tall in its pot', alt: 'China doll tree with a curved trunk in a smooth pale gray pot', scan: 'Rough. The leaves run together into sheets, and the pot has a dent.' },
   'bottle-tree-exposed-roots': { name: 'Floor-Standing Bottle Tree with Exposed Roots', file: 'bottle-tree-exposed-roots-v1', size: 'About 61 inches tall in its pot', alt: 'Queensland bottle tree with exposed orange roots in a rounded tan pot', scan: 'Rough. The pot, roots and trunk are good, but the leaves came out as one lumpy shape.' },
@@ -30,6 +30,7 @@ const MODELS = {
 
 // Listing slug -> model above. A listing with an entry here shows "View in your room" until it sells (src/pages.js).
 const LISTINGS = {
+  'philodendron-selloum-31-inch': 'philodendron-selloum',
 };
 export const arFor = (plantSlug) => { const k = LISTINGS[plantSlug]; return k ? { href: '/ar/' + k, file: MODELS[k].file } : null; };
 export const CUBE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>';
