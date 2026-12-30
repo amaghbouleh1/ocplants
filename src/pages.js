@@ -416,7 +416,7 @@ export const custom = (c) => svcPage(c, {
 
 export const installations = (c) => svcPage(c, {
   path: '/installations', kind: 'installation', eyebrow: 'Installations', showFilm: true,
-  gallery: { heading: 'Recent interiors and patios', intro: 'Plants from our collection, styled and photographed in a client home.', items: pickInteriors('china-doll-lounge', 'bottle-tree-steps', 'yucca-dining', 'philodendron-pool', 'china-doll-dining', 'audrey-column', 'money-tree-lounge', 'ponytail-pool', 'bottle-tree-corner', 'majesty-palm-patio', 'china-doll-reflection', 'yucca-lounge') },
+  gallery: { heading: 'Recent interiors and patios', intro: 'Plants from our collection, styled and photographed in real rooms and patios.', items: pickInteriors('china-doll-lounge', 'bottle-tree-steps', 'yucca-dining', 'philodendron-pool', 'china-doll-dining', 'audrey-column', 'money-tree-lounge', 'ponytail-pool', 'bottle-tree-corner', 'majesty-palm-patio', 'china-doll-reflection', 'yucca-lounge') },
   title: 'Plant Installation for Homes & Offices — Orange County',
   description: 'Plant design and installation for homes and offices in Orange County, LA and San Diego: statement plants, indoor trees and vessels, plus maintenance.',
   h1: 'Plant installations for homes & offices',
