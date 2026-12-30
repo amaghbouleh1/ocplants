@@ -16,7 +16,7 @@ import { registerEstimates } from './estimates.js';
 import { registerPlans } from './plans.js';
 import { pushAlert } from './push.js';
 import { ensureLead, leadFields, readLead, leadLine, listAds, adByTag, tagOf, pacificToUtc, pacificInput, LEAD_COLS } from './leads.js';
-import { slugify, money, photosOf, img, parseTags, makeSession, checkSession, safeEqual, today, plantCost } from './lib.js';
+import { slugify, money, photosOf, photoFiles, img, parseTags, makeSession, checkSession, safeEqual, today, plantCost } from './lib.js';
 
 const admin = new Hono();
 const COOKIE = 'ocp_admin';
@@ -33,7 +33,7 @@ const shell = (c, title, body, { nav = true } = {}) => c.html(html`<!doctype htm
 ${nav ? html`<header class="a-top"><a class="a-brand" href="/admin">OC Plants</a>
 <nav aria-label="Admin"><a href="/admin">Plants</a><a href="/admin/plans">Plan studio</a><a href="/admin/estimates">Estimates</a><a href="/admin/receipts">Receipts</a><a href="/admin/profit">Profit</a><a href="/admin/insights">Insights</a><a href="/admin/crosspost">Crosspost</a><a href="/admin/social">Social</a><a href="/admin/posts">Journal</a><a href="/admin/media">Media</a><a href="/admin/inquiries">Inbox</a><a href="/admin/subscribers">Email list</a><a href="/admin/outreach">Outreach</a><a href="/" target="_blank">Site ↗</a></nav></header>` : ''}
 <main class="a-main">${String(body).includes('<h1') ? '' : html`<h1 class="sr-only">${title}</h1>`}${body}</main>
-<script src="/js/admin.js?v=3" defer></script>
+<script src="/js/admin.js?v=4" defer></script>
 </body></html>`);
 
 // ---------- Auth ----------
@@ -267,7 +267,7 @@ admin.post('/plants/:id', async (c) => {
   await c.env.DB.prepare(`UPDATE plants SET slug=?, ${FIELDS.map((k) => `${k}=?`).join(',')}, sold_at=?, updated_at=datetime('now') WHERE id=?`)
     .bind(slug, ...FIELDS.map((k) => d[k]), soldAt, id).run();
   const removed = photosOf(old).filter((k) => k.startsWith('plants/') && !JSON.parse(d.photos).includes(k));
-  if (removed.length) c.executionCtx.waitUntil(c.env.PHOTOS.delete(removed.flatMap((k) => [k, k.replace('.jpg', '-sm.jpg')])));
+  if (removed.length) c.executionCtx.waitUntil(c.env.PHOTOS.delete(removed.flatMap(photoFiles)));
   if (d.status !== 'hidden') c.executionCtx.waitUntil(pingIndexNow(c.env, ['/plants/' + slug, '/', '/shop', '/collected']));
   return c.redirect(`/admin/plants/${id}?saved=1`, 303);
 });
@@ -294,7 +294,7 @@ admin.post('/plants/:id/duplicate', async (c) => {
 admin.post('/plants/:id/delete', async (c) => {
   const p = await c.env.DB.prepare('SELECT photos FROM plants WHERE id=?').bind(c.req.param('id')).first();
   if (p) {
-    const keys = photosOf(p).filter((k) => k.startsWith('plants/')).flatMap((k) => [k, k.replace('.jpg', '-sm.jpg')]);
+    const keys = photosOf(p).filter((k) => k.startsWith('plants/')).flatMap(photoFiles);
     if (keys.length) await c.env.PHOTOS.delete(keys);
     await c.env.DB.prepare('DELETE FROM plants WHERE id=?').bind(c.req.param('id')).run();
   }
@@ -304,7 +304,7 @@ admin.post('/plants/:id/delete', async (c) => {
 // ---------- Photo upload (already resized in the browser) ----------
 admin.post('/api/upload', async (c) => {
   const key = c.req.query('key') || '';
-  if (!/^(plants|posts)\/[a-z0-9-]+(-sm)?\.jpg$/.test(key)) return c.json({ error: 'bad key' }, 400);
+  if (!/^(plants|posts)\/[a-z0-9-]+(-sm|-md)?\.jpg$/.test(key)) return c.json({ error: 'bad key' }, 400);
   const body = await c.req.arrayBuffer();
   if (body.byteLength > 6 * 1024 * 1024) return c.json({ error: 'too large' }, 413);
   await c.env.PHOTOS.put(key, body, { httpMetadata: { contentType: 'image/jpeg', cacheControl: 'public, max-age=31536000, immutable' } });

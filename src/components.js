@@ -1,11 +1,14 @@
 import { html, raw } from 'hono/html';
-import { money, photosOf, img, tagLabel, parseTags, botanicalHtml } from './lib.js';
+import { money, photosOf, img, thumbSet, tagLabel, parseTags, botanicalHtml } from './lib.js';
 import { contact, fronds } from './layout.js';
+
+// Displayed width of a card photo in .grid (see site.css), so the browser can pick a file.
+const CARD_SIZES = '(min-width: 1600px) min(17vw, 373px), (min-width: 1100px) min(22vw, 273px), (min-width: 760px) 30vw, 45vw';
 
 export function picture(p, size = 'sm', { eager = false, cls = '' } = {}) {
   const key = photosOf(p)[0];
   if (!key) return html`<div class="ph ${cls}" role="img" aria-label="${p.name}"><span>${p.botanical || p.name}</span></div>`;
-  return html`<img class="${cls}" src="${img(key, size)}" alt="${p.name}${p.vessel ? ' in ' + p.vessel.toLowerCase() : ''}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="800" height="1200">`;
+  return html`<img class="${cls}" src="${img(key, size)}"${size === 'sm' ? html` srcset="${thumbSet(key)}" sizes="${CARD_SIZES}"` : ''} alt="${p.name}${p.vessel ? ' in ' + p.vessel.toLowerCase() : ''}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="800" height="1200">`;
 }
 
 export const plantCard = (p, i = 0) => html`

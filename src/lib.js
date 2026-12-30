@@ -19,6 +19,13 @@ export const img = (key, size = 'lg') => {
   return key.startsWith('photos/') ? `/${k}` : `/img/${k}`; // photos/ = bundled with the site, plants/ = uploaded via admin (R2)
 };
 
+// Every stored size of an uploaded photo, for deletes. -md is 800 px wide (2:3 photo), see mdPath.
+export const photoFiles = (k) => [k, k.replace('.jpg', '-md.jpg'), k.replace('.jpg', '-sm.jpg')];
+// The 800 px copy of a photo bundled in public/photos/<slug>/<name>.jpg lives in R2 as covers/<slug>__<name>-md.jpg.
+export const mdPath = (key) => '/img/' + (key.startsWith('photos/') ? 'covers/' + key.slice(7).replace('/', '__') : key).replace(/\.jpg$/, '-md.jpg');
+// Card thumbnails: high-density screens get the 800 px copy, others keep the 467 px one.
+export const thumbSet = (key) => `${img(key, 'sm')} 467w, ${mdPath(key)} 800w`;
+
 export const LIGHT = { low: 'Low to medium light', medium: 'Medium, indirect light', bright: 'Bright, indirect light' };
 export const CARE = { easy: 'Easy care', moderate: 'Moderate care', attentive: 'Attentive care' };
 export const PET = { safe: 'Generally pet-safe', toxic: 'Not pet-safe (toxic if eaten)', unknown: '' };
