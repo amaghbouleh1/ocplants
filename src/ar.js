@@ -1,5 +1,5 @@
 // "View in your room": /ar/<slug>, a 3D view of a scanned plant with an AR button.
-// Unlisted test pages for now (noindex, no links from the site). Models live in R2 under models/ and are served at /img/models/<file>:
+// These pages are noindex. A plant's own listing links here through LISTINGS below. Models live in R2 under models/ and are served at /img/models/<file>:
 //   <file>.glb  3D view + Android AR      <file>.usdz  iPhone AR (Quick Look)      <file>.jpg  poster shown while loading
 // Models are true to size (1 unit = 1 meter), so ar-scale stays "fixed". New version of a model = new file name (cached for a year).
 // Every browser gets the 3D view. What sits under it depends on what the phone can do (checked Dec 2026):
@@ -18,10 +18,54 @@ function qrSvg(url) {
 }
 
 const MODELS = {
-  'money-tree-test': { name: 'Money tree', file: 'money-tree-test-v1', size: 'About 15½ inches tall in its pot', alt: 'Money tree with glossy green leaves in a round ribbed pot' },
+  'money-tree-test': { name: 'Money tree', file: 'money-tree-test-v1', size: 'About 15½ inches tall in its pot', alt: 'Money tree with glossy green leaves in a round ribbed pot', test: true },
+  // Scans of Dec 29. `scan` is the note shown on /ar/new-scans; remove it once a model is good enough for its listing.
+  'philodendron-selloum': { name: 'Philodendron Selloum', file: 'philodendron-selloum-v1', size: 'About 30 inches tall in its pot', alt: 'Philodendron selloum with deeply cut green leaves in a ridged terracotta-colored pot', scan: 'Looks good. Some leaf undersides are gray, and a few leaves float free of their stems.' },
+  'ponytail-palm-textured-bowl': { name: 'Ponytail Palm in Textured White Bowl', file: 'ponytail-palm-textured-bowl-v1', size: 'About 36 inches tall in its pot (the real one is 40)', alt: 'Ponytail palm with a swollen base and arching leaves in a textured off-white bowl', scan: 'Looks good. The long leaf tips are cut short, and one side of the bowl is dark.' },
+  'china-doll-curved-trunk': { name: 'China Doll Tree with Curved Trunk', file: 'china-doll-curved-trunk-v1', size: 'About 73½ inches tall in its pot', alt: 'China doll tree with a curved trunk in a smooth pale gray pot', scan: 'Rough. The leaves run together into sheets, and the pot has a dent.' },
+  'bottle-tree-exposed-roots': { name: 'Floor-Standing Bottle Tree with Exposed Roots', file: 'bottle-tree-exposed-roots-v1', size: 'About 61 inches tall in its pot', alt: 'Queensland bottle tree with exposed orange roots in a rounded tan pot', scan: 'Rough. The pot, roots and trunk are good, but the leaves came out as one lumpy shape.' },
+  'china-doll-forked-trunk': { name: 'China Doll Tree with Forked Trunk', file: 'china-doll-forked-trunk-v1', size: 'About 66 inches tall in its pot', alt: 'China doll tree with a forked trunk in a speckled cream urn', scan: 'Not usable yet. One side of the leaves is cut off flat.' },
+  'bottle-tree-glazed-bowl': { name: 'Queensland Bottle Tree in Glazed Bowl', file: 'bottle-tree-glazed-bowl-v1', size: 'About 25 inches tall in its pot (the real one is 39)', alt: 'Bare trunk of a Queensland bottle tree in a glossy reddish-brown bowl', scan: 'Not usable yet. The branches and leaves are missing.' },
+};
+
+// Listing slug -> model above. A listing with an entry here shows "View in your room" until it sells (src/pages.js).
+const LISTINGS = {
+};
+export const arFor = (plantSlug) => { const k = LISTINGS[plantSlug]; return k ? { href: '/ar/' + k, file: MODELS[k].file } : null; };
+export const CUBE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>';
+
+// /ar/new-scans: every new scan on one unlisted page, for the studio to try on a phone before any of them goes on a listing.
+const scansPage = (c) => {
+  c.header('X-Robots-Tag', 'noindex, nofollow');
+  return c.html(html`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
+<title>New plant scans · OC Plants</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/css/site.css?v=36">
+<style>
+.sc{max-width:1080px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) var(--pad) 48px}
+.sc h1{font:400 clamp(1.9rem,7vw,2.6rem)/1.1 var(--serif);margin:0}
+.sc-lede{margin:10px 0 0;color:var(--ink-2);max-width:60ch}
+.sc-grid{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:36px 28px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.sc-grid li{display:flex;flex-direction:column}
+.sc-grid img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;display:block;border-radius:10px}
+.sc-grid h2{font:400 1.45rem/1.2 var(--serif);margin:14px 0 0}
+.sc-grid p{margin:6px 0 0;color:var(--ink-2);font-size:.95rem}
+.sc-grid .btns{margin-top:auto;padding-top:14px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.sc-go{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 20px 0 16px;border-radius:999px;background:var(--ink);color:var(--bg);font:600 .95rem/1 var(--sans);text-decoration:none}
+.sc-3d{display:inline-flex;align-items:center;min-height:48px;color:var(--accent);font-size:.95rem}
+</style></head>
+<body class="light" data-ar-quiet><main class="sc">
+<h1>New plant scans</h1>
+<p class="sc-lede">Unlisted preview. Tap “View in your room” on your phone, then compare the size and look with the real plant.</p>
+<ul class="sc-grid">${Object.entries(MODELS).filter(([, m]) => m.scan).map(([k, m], i) => html`<li>
+<img src="/img/models/${m.file}.jpg" alt="${m.alt}" width="720" height="900" ${i > 1 ? raw('loading="lazy"') : ''}>
+<h2>${m.name}</h2><p>${m.size}</p><p>${m.scan}</p>
+<div class="btns"><a class="sc-go" href="/ar/${k}" data-ar="${m.file}">${raw(CUBE)}View in your room</a><a class="sc-3d" href="/ar/${k}">Open in 3D</a></div></li>`)}</ul>
+</main><script src="/js/ar.js?v=3" defer></script></body></html>`);
 };
 
 export function arPage(c) {
+  if (c.req.param('slug') === 'new-scans') return scansPage(c);
   const m = MODELS[c.req.param('slug')];
   if (!m) return c.notFound();
   const src = '/img/models/' + m.file, url = contact(c.env).url + '/ar/' + c.req.param('slug');
@@ -30,7 +74,7 @@ export function arPage(c) {
   return c.html(html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
 <title>${m.name} in your room · OC Plants</title>
-<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/css/site.css?v=34">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/css/site.css?v=36">
 <style>
 .ar{min-height:100svh;display:flex;flex-direction:column;max-width:720px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) var(--pad) max(20px,env(safe-area-inset-bottom))}
 .ar h1{font:400 clamp(1.9rem,7vw,2.6rem)/1.1 var(--serif);margin:0}
@@ -61,7 +105,7 @@ ${embed ? '' : html`<h1>${m.name}</h1><p>${m.size}</p>`}
   <p id="how" hidden></p>
   <div class="ar-acts" id="acts" hidden><a id="chrome" href="#" hidden>Open in Chrome</a><button type="button" id="copy">Copy link</button><input id="link" value="${url}" readonly aria-label="Link to this page" hidden></div>
 </div>
-${embed ? '' : html`<small>Test page. The scan is a draft, so leaves and colors are rougher than the real plant.</small>`}
+${embed ? '' : html`<small>${m.test || m.scan ? 'Test page. The scan is a draft, so leaves' : 'Made from a 3D scan of this plant. Leaves'} and colors are rougher than the real plant.</small>`}
 <noscript><p>The 3D view needs JavaScript. You can still see a picture of the plant above.</p></noscript>
 </main>
 <script>
@@ -85,8 +129,8 @@ ${embed ? '' : html`<small>Test page. The scan is a draft, so leaves and colors 
     if (ios) return help(can ? 'Button not working? Open this page in Safari.' : 'This browser can’t show it in your room. Copy the link and open it in Safari.');
     help(can ? 'Button not working? ' + (inApp ? inApp + '’s built-in browser may block it. ' : '') + 'Open this page in Chrome.' : 'This browser can’t show it in your room. Chrome can, on most newer Android phones.', { chrome: true });
   };
-  // Phone alert for the studio, once per page. Inside a listing's dialog the listing already sent it (public/js/ar.js).
-  let told = ${embed ? 'true' : 'false'};
+  // Phone alert for the studio, once per page (not while a scan is on the preview page). Inside a listing's dialog the listing already sent it (public/js/ar.js).
+  let told = ${embed || m.scan ? 'true' : 'false'};
   document.querySelector('.ar-go').addEventListener('click', () => { if (told) return; told = true; try { navigator.webdriver || navigator.sendBeacon('/t/c', new Blob([JSON.stringify({ p: location.pathname, m: 'room' })], { type: 'text/plain' })); } catch {} });
   $('copy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(url); $('copy').textContent = 'Link copied'; }
@@ -106,20 +150,11 @@ ${embed ? '' : html`<small>Test page. The scan is a draft, so leaves and colors 
 // It is the live listing's own HTML with the button added and everything that reaches the business or the stats taken out:
 // no analytics, ad tags, view counts or product data; forms can't be used; text, call and email links do nothing.
 const LISTING_PREVIEWS = { 'money-tree-test': 'money-tree-multi-trunk-lava-glaze-pot' };
-const CUBE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>';
 const PREVIEW_CSS = `<style>
-.pdp-gallery{position:relative}
-.ar-btn{position:absolute;right:14px;top:14px;z-index:2;display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 18px 0 15px;border-radius:999px;background:var(--ivory);color:var(--night);font:600 .92rem/1 var(--sans);text-decoration:none;box-shadow:0 4px 18px rgba(0,0,0,.28)}
-.ar-line{font-size:.95rem;color:var(--ink-2);margin:18px 0 0}.ar-line a{color:var(--accent)}
-.ar-dlg{width:min(720px,100vw);height:min(820px,100dvh);max-width:none;max-height:none;margin:auto;padding:0;border:0;border-radius:14px;overflow:hidden}
-.ar-dlg::backdrop{background:rgba(8,21,15,.72)}
-.ar-dlg iframe{width:100%;height:100%;border:0;display:block}
-.ar-x{position:absolute;right:12px;top:12px;z-index:1;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font:600 .9rem/1 var(--sans);cursor:pointer}
-@media(max-width:600px){.ar-dlg{width:100vw;height:100dvh;border-radius:0}}
 .ar-note{background:var(--ivory);color:var(--night);font:400 .9rem/1.45 var(--sans);padding:12px var(--pad);text-align:center}.ar-note strong{font-weight:600}
 .ar-off{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;width:max-content;max-width:calc(100vw - 32px);background:var(--ivory);color:var(--night);font:500 .92rem/1.35 var(--sans);padding:12px 18px;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
 </style>`;
-const PREVIEW_JS = `<div class="ar-off" id="ar-off" role="status" hidden></div><script>(()=>{const o=document.getElementById('ar-off');let t;document.addEventListener('click',(e)=>{const a=e.target.closest('a[data-off]');if(!a)return;e.preventDefault();o.textContent='This button is off in the preview.';o.hidden=false;clearTimeout(t);t=setTimeout(()=>{o.hidden=true},2600)});document.addEventListener('submit',(e)=>e.preventDefault(),true)})()</script><script src="/js/ar.js?v=2" defer></script>`;
+const PREVIEW_JS = `<div class="ar-off" id="ar-off" role="status" hidden></div><script>(()=>{const o=document.getElementById('ar-off');let t;document.addEventListener('click',(e)=>{const a=e.target.closest('a[data-off]');if(!a)return;e.preventDefault();o.textContent='This button is off in the preview.';o.hidden=false;clearTimeout(t);t=setTimeout(()=>{o.hidden=true},2600)});document.addEventListener('submit',(e)=>e.preventDefault(),true)})()</script><script src="/js/ar.js?v=3" defer></script>`;
 
 export async function arListing(c, getPage) {
   const slug = c.req.param('slug'), m = MODELS[slug], plant = LISTING_PREVIEWS[slug];

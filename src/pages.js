@@ -9,6 +9,7 @@ import { estimate, zipForm, DELIVERY, feeFor } from './delivery.js';
 import { pushAlert, hasPush } from './push.js';
 import { ensureLead, listAds, adByTag, tagOf } from './leads.js';
 import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today, botanicalHtml, plantTitle, SHOP_ORDER, HOME_COUNT } from './lib.js';
+import { arFor, CUBE } from './ar.js';
 
 const PLANT_COLS = 'id, slug, name, botanical, price, status, height_in, vessel, photos, tags, featured';
 
@@ -213,6 +214,7 @@ export async function plant(c) {
     p.pet_safety && PET[p.pet_safety] && ['Pets', PET[p.pet_safety]],
   ].filter(Boolean);
   const clipKey = PLANT_CLIPS[p.slug];
+  const ar = sold ? null : arFor(p.slug);
   const productLd = {
     '@context': 'https://schema.org', '@type': 'Product',
     name: p.name, ...(p.botanical ? { alternateName: p.botanical } : {}), sku: 'OCP-' + p.id, description: desc,
@@ -241,6 +243,7 @@ export async function plant(c) {
       ? html`<div class="gallery" tabindex="0" role="region" aria-label="Photos of ${p.name}">${photos.map((x, i) => html`<img src="${img(x)}" alt="${p.name}${p.botanical ? ' (' + p.botanical + ')' : ''}, photo ${i + 1} of ${photos.length}" ${i ? raw('loading="lazy"') : raw('fetchpriority="high"')} width="800" height="1200">${clipKey && i === 0 ? html`<div class="g-clip" data-video="/img/interiors/${clipKey}.mp4"><img src="/img/interiors/${clipKey}-sm.jpg" srcset="/img/interiors/${clipKey}-sm.jpg 600w, /img/interiors/${clipKey}.jpg 720w" sizes="(min-width:900px) 26vw, 100vw" alt="Video: ${p.name} in a living room at golden hour" loading="lazy" width="720" height="1280"></div>` : ''}`)}</div>
          ${photos.length > 1 || clipKey ? html`<p class="gallery-hint">${photos.length} photos${clipKey ? ' and a video' : ''}, swipe to see more</p>` : ''}`
       : picture(p, 'lg', { cls: 'pdp-ph' })}
+    ${ar ? html`<a class="ar-btn" href="${ar.href}" data-ar="${ar.file}">${raw(CUBE)}View in your room</a>` : ''}
   </div>
   <div class="pdp-info">
     <nav class="crumbs"><a href="/">Home</a> / <a href="${sold ? '/collected' : '/shop'}">${sold ? 'Collected' : 'Shop'}</a></nav>
@@ -263,6 +266,7 @@ export async function plant(c) {
                <a class="btn" href="${smsHref(c.env, smsText)}">Text to reserve</a>
                <a class="btn ghost" href="#inquire">Send a message</a>
              </div>
+             ${ar ? html`<p class="ar-line">Not sure it fits? <a href="${ar.href}" data-ar="${ar.file}">See it in your room at real size</a></p>` : ''}
              <p class="fine">${/pickup only/i.test(p.description || '') ? 'Pickup only, in North Tustin.' : 'Pickup in North Tustin. Hand delivery available.'} Zelle or cash. Please look the plant over before paying: sales are final once it goes home (<a href="/returns">returns</a>).</p>
              ${/pickup only/i.test(p.description || '') ? '' : zipForm('zip-pdp')}
              ${SITE.bundleOffer ? html`<p class="fine bundle-note">${SITE.bundleOffer} <a href="/shop">See what else is available</a>.</p>` : ''}`}
@@ -273,7 +277,8 @@ export async function plant(c) {
 </article>
 ${sold ? '' : html`<div class="pdp-bar"><p><strong>${p.name}</strong><span>${money(p.price)}</span></p><a class="btn" href="${smsHref(c.env, smsText)}">Text to reserve</a></div>`}
 ${related.length ? html`<section class="section"><div class="wrap"><h2 class="h2">You may also like</h2>${grid(related)}</div></section>` : ''}
-<section class="section" id="inquire"><div class="wrap narrow">${inquiryForm({ kind: sold ? 'custom' : 'purchase', plant: p, heading: sold ? 'Request something similar' : 'Ask about this piece' })}</div></section>`,
+<section class="section" id="inquire"><div class="wrap narrow">${inquiryForm({ kind: sold ? 'custom' : 'purchase', plant: p, heading: sold ? 'Request something similar' : 'Ask about this piece' })}</div></section>
+${ar ? raw('<script src="/js/ar.js?v=3" defer></script>') : ''}`,
   });
 }
 
