@@ -34,7 +34,7 @@ If you deploy an old copy, you undo the fixes below.
    Put the Instagram and Facebook URLs in `src/config.js` (`instagram`, `facebook`): they feed the `sameAs` links Google reads.
 4. **Bing Webmaster Tools:** sign in at bing.com/webmasters and choose "Import from Google Search Console". Takes two minutes.
 5. **Check the claims on the site are still true:** the service area (LA, Inland Empire, North San Diego County), delivery pricing,
-   maintenance plan details, and "5.0 from 21 Facebook Marketplace reviews".
+   maintenance plan details, and the review count (`reviewSummary` in `src/config.js`).
 6. **Read the new city sections** (`CITY_EXTRA` in `src/guides.js`) and change anything that doesn't match what you know about those areas.
 7. **Speed (optional):** Google PageSpeed scores the home page 77 on mobile, and 100 for accessibility, best practices and SEO.
    Most of the slowdown (730 ms of blocking time) is the Google tag and Meta Pixel loading right away.

@@ -218,9 +218,13 @@ body:has(.nav-mobile[open]){overflow:hidden}
 .rating{font:400 clamp(5rem,16vw,10rem)/.9 var(--serif);margin:0;letter-spacing:-.03em}
 .stars{font-size:1.1rem;letter-spacing:.5em;color:var(--accent);margin:18px 0 8px;padding-left:.5em}
 .reviews .lede{margin-inline:auto}
-.quotes{display:grid;gap:32px;margin-top:44px;text-align:left}
-@media(min-width:900px){.quotes{grid-template-columns:repeat(3,1fr)}}
-.quotes blockquote{font:italic 400 1.35rem/1.35 var(--serif);margin:0 0 10px}
+.quotes{display:grid;gap:36px 48px;margin-top:44px;text-align:left}
+.quotes figure{margin:0;padding-top:24px;border-top:1px solid var(--line)}
+/* Phones and small tablets: one swipeable row, so eight reviews don't make the page long. */
+@media(max-width:899px){.quotes{grid-auto-flow:column;grid-auto-columns:min(82%,400px);gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:14px}.quotes figure{scroll-snap-align:start}}
+@media(min-width:900px){.quotes{grid-template-columns:repeat(12,1fr);column-gap:0;margin-inline:-20px}.quotes figure{grid-column:span 3;margin-inline:20px}.quotes figure:nth-child(-n+2){grid-column:span 6}.quotes figure:nth-child(3){grid-column:span 8}.quotes figure:nth-child(4){grid-column:span 4}}
+.quotes blockquote{font:italic 400 1.1rem/1.5 var(--serif);margin:0 0 12px}
+@media(min-width:900px){.quotes figure:nth-child(-n+2) blockquote{font-size:1.35rem;line-height:1.42}}
 .quotes figcaption{font-size:.85rem;color:var(--muted)}
 .faq details{border-top:1px solid var(--line)}
 .faq details:last-child{border-bottom:1px solid var(--line)}
