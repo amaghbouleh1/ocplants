@@ -89,7 +89,7 @@ export async function countView(c) {
       if ((b.v === 'new' || b.v === 'back') && hasPush(c.env) && await underCap(db, 'visitor', 200)) {
         const from = pushText(b.s, 60), who = place ? 'Someone in ' + place : 'Someone';
         // Visits from hosting networks are probably automated: still shown, but labelled and silent.
-        const flag = net.bot ? ' (likely a bot)' : '', why = net.bot ? ` Network: ${net.org}.` : '', o = { priority: net.bot ? 'low' : 'default', tags: net.bot ? 'robot' : b.v === 'new' ? 'wave' : 'repeat', path };
+        const flag = net.bot ? ' (likely a bot)' : '', why = net.bot ? ` Network: ${net.org}.` : '', o = { priority: net.bot ? 'low' : 'default', tags: net.bot ? 'robot' : b.v === 'new' ? 'wave' : 'repeat', path, email: false };
         if (b.v === 'new') await pushAlert(c.env, 'OC Plants: new visitor' + flag, `${who} landed on ${path}${from ? ', from ' + from : ''}.${why}`, o);
         else await pushAlert(c.env, 'OC Plants: returning visitor' + flag, `${who} is back, on ${path}${/^[0-9a-z ]{1,24}$/.test(String(b.a || '')) ? '. Last visit ' + b.a + ' ago' : ''}${from ? ', from ' + from : ''}.${why}`, o);
       }
@@ -148,10 +148,10 @@ function pushTap(env, t, who, late = '') {
   const q = QUIET[t.method];
   if (q) {
     const body = `${who} ${q.did}${t.detail ? ' to ' + t.detail + ',' : ''} on ${t.path}${late}${t.source ? ', came from ' + t.source : ''}.`;
-    return pushAlert(env, `OC Plants: ${q.title}${t.bot ? ' (likely a bot)' : ''}`, body + (t.bot ? ` Network: ${t.bot}.` : ''), { priority: t.bot ? 'low' : 'high', tags: t.bot ? 'robot' : q.tags, path: t.path });
+    return pushAlert(env, `OC Plants: ${q.title}${t.bot ? ' (likely a bot)' : ''}`, body + (t.bot ? ` Network: ${t.bot}.` : ''), { priority: t.bot ? 'low' : 'high', tags: t.bot ? 'robot' : q.tags, path: t.path, email: !t.bot });
   }
   const what = { text: 'Text', call: 'Call', email: 'Email' }[t.method], where = `${who} tapped ${what} on ${t.path}${late}${t.source ? ', came from ' + t.source : ''}.`;
-  if (t.bot) return pushAlert(env, `OC Plants: ${what} tapped (likely a bot)`, `${where} Network: ${t.bot}.`, { priority: 'low', tags: 'robot', path: t.path });
+  if (t.bot) return pushAlert(env, `OC Plants: ${what} tapped (likely a bot)`, `${where} Network: ${t.bot}.`, { priority: 'low', tags: 'robot', path: t.path, email: false });
   return pushAlert(env, `OC Plants: ${what} tapped`, `${where} Watch your ${t.method === 'email' ? 'inbox' : 'phone'}.`, { tags: { text: 'speech_balloon', call: 'telephone_receiver', email: 'email' }[t.method], path: t.path });
 }
 const setAlert = (db, id, status) => db.prepare(`UPDATE contact_taps SET alert=?, tries=tries+1 WHERE id=?`).bind(String(status).slice(0, 200), id).run();
