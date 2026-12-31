@@ -3,7 +3,7 @@ import { html, raw } from 'hono/html';
 import { SITE, SHOP_TABS, SERVICE_AREAS, REVIEWS, FAQ, INTERIORS, PAIRINGS, ALSO_SOURCED, PLANT_CLIPS, pickInteriors } from './config.js';
 import { addToList } from './subscribers.js';
 import { layout, contact, fronds } from './layout.js';
-import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, breadcrumbs, tagLinks, roomsGallery } from './components.js';
+import { grid, tagChips, plantCard, picture, inquiryForm, ctaBand, smsHref, breadcrumbs, tagLinks, roomsGallery, photoPair } from './components.js';
 import { speciesLinks, cityLinks, arrow } from './guides.js';
 import { estimate, zipForm, DELIVERY, feeFor } from './delivery.js';
 import { pushAlert, hasPush } from './push.js';
@@ -13,7 +13,7 @@ import { arFor, CUBE } from './ar.js';
 
 const PLANT_COLS = 'id, slug, name, botanical, price, status, height_in, vessel, photos, tags, featured';
 
-// Wide silent film of the collection in a room (homepage and /installations).
+// Wide silent film of the collection in a room (homepage).
 const film = () => html`<section class="film" data-video="/img/interiors/film-evening-light.mp4"><img src="/img/interiors/film-evening-light-sm.jpg" srcset="/img/interiors/film-evening-light-sm.jpg 600w, /img/interiors/film-evening-light.jpg 1280w" sizes="100vw" alt="Yucca against a sunlit plaster wall in a dining room, at the end of the day" loading="lazy" decoding="async" width="1280" height="720"></section>`;
 
 const reviewsBlock = () => html`
@@ -375,18 +375,35 @@ ${g.caution ? html`<p class="pair-caution"><strong>Good to know.</strong> ${g.ca
 <p class="pair-more"><strong>Also on request:</strong> ${ALSO_SOURCED.join(', ')}. If it grows well indoors in Southern California, ask us.</p>
 </div></section>`;
 
-const svcPage = (c, { path, title, description, eyebrow, h1, lede, sections, steps, kind, faq = [], gallery = null, showFilm = false, pairings = false }) =>
+// Installations and staging: text on the left, photos on the right, then larger photos, then process and form side by side.
+const photoBody = ({ eyebrow, h1, lede, sections, steps, kind, faq, photos, gallery }) => html`
+<section class="duo-sec duo-head"><div class="wrap duo">
+  <div><p class="eyebrow">${eyebrow}</p><h1 class="h1">${h1}</h1><p class="lede">${lede}</p>
+  <div class="btns"><a class="btn" href="#inquire">Start a conversation</a></div></div>
+  ${photoPair(photos.head, true)}
+</div></section>
+<section class="duo-sec light"><div class="wrap duo">
+  <div class="prose">${raw(md(sections))}</div>
+  ${photoPair(photos.text)}
+</div></section>
+${roomsGallery({ ...gallery, large: true })}
+<section class="duo-sec duo-end" id="inquire"><div class="wrap duo">
+  <div><h2 class="h2">The process</h2><ol class="steps">${steps.map(([h, t]) => html`<li><h3>${h}</h3><p>${t}</p></li>`)}</ol>
+  ${faq.length ? html`<div class="faq"><h2 class="h2">Questions</h2>${faq.map((f) => html`<details><summary>${f.q}</summary><p>${f.a}</p></details>`)}</div>` : ''}</div>
+  <div>${inquiryForm({ kind, heading: 'Tell us about your space' })}</div>
+</div></section>`;
+
+const svcPage = (c, { path, title, description, eyebrow, h1, lede, sections, steps, kind, faq = [], gallery = null, photos = null, pairings = false }) =>
   layout(c, {
     title, description, path,
     schema: [
       { '@context': 'https://schema.org', '@type': 'Service', name: h1, serviceType: h1, provider: { '@id': contact(c.env).url + '/#business' }, areaServed: Object.keys(SERVICE_AREAS).map((n) => ({ '@type': 'AdministrativeArea', name: n })) },
       ...(faq.length ? [faqSchema(faq)] : []),
     ],
-    body: html`
+    body: photos ? photoBody({ eyebrow, h1, lede, sections, steps, kind, faq, photos, gallery }) : html`
 <section class="page-head wrap"><p class="eyebrow">${eyebrow}</p><h1 class="h1">${h1}</h1><p class="lede">${lede}</p>
 <div class="btns"><a class="btn" href="#inquire">Start a conversation</a></div></section>
 <section class="section light"><div class="wrap narrow prose">${raw(md(sections))}</div></section>
-${showFilm ? film() : ''}
 ${gallery ? roomsGallery(gallery) : ''}
 ${pairings ? pairingsBlock() : ''}
 ${steps ? html`<section class="section how"><div class="wrap"><h2 class="h2">The process</h2><ol class="steps">${steps.map(([h, t]) => html`<li><h3>${h}</h3><p>${t}</p></li>`)}</ol></div></section>` : ''}
@@ -411,8 +428,9 @@ export const custom = (c) => svcPage(c, {
 });
 
 export const installations = (c) => svcPage(c, {
-  path: '/installations', kind: 'installation', eyebrow: 'Installations', showFilm: true,
-  gallery: { heading: 'Recent interiors and patios', intro: 'Plants from our collection, styled and photographed in real rooms and patios.', items: pickInteriors('china-doll-lounge', 'bottle-tree-steps', 'yucca-dining', 'philodendron-pool', 'china-doll-dining', 'audrey-column', 'money-tree-lounge', 'ponytail-pool', 'bottle-tree-corner', 'majesty-palm-patio', 'china-doll-reflection', 'yucca-lounge') },
+  path: '/installations', kind: 'installation', eyebrow: 'Installations',
+  photos: { head: pickInteriors('china-doll-lounge', 'bottle-tree-steps'), text: pickInteriors('yucca-dining', 'china-doll-dining') },
+  gallery: { heading: 'Recent interiors and patios', intro: 'Plants from our collection, styled and photographed in real rooms and patios.', items: pickInteriors('audrey-column', 'philodendron-pool', 'bottle-tree-corner', 'majesty-palm-patio', 'money-tree-lounge', 'ponytail-pool') },
   title: 'Plant Installation for Homes & Offices — Orange County',
   description: 'Plant design and installation for homes and offices in Orange County, LA and San Diego: statement plants, indoor trees and vessels, plus maintenance.',
   h1: 'Plant installations for homes & offices',
@@ -424,7 +442,8 @@ export const installations = (c) => svcPage(c, {
 
 export const staging = (c) => svcPage(c, {
   path: '/staging', kind: 'staging', eyebrow: 'Real estate staging',
-  gallery: { heading: 'How it reads on camera', intro: 'A single sculptural plant gives a room a focal point in wide listing photos.', items: pickInteriors('yucca-dining-room', 'china-doll-dining', 'bottle-tree-steps') },
+  photos: { head: pickInteriors('yucca-dining-room', 'china-doll-dining'), text: pickInteriors('bottle-tree-steps', 'bottle-tree-living-room') },
+  gallery: { heading: 'How it reads on camera', intro: 'A single sculptural plant gives a room a focal point in wide listing photos.', items: pickInteriors('audrey-dining', 'china-doll-lounge', 'yucca-lounge', 'bottle-tree-dining', 'bottle-tree-corner', 'audrey-piano') },
   title: 'Plant Staging for Real Estate — Orange County',
   description: 'Plants and greenery for real estate staging in Orange County and Southern California, so listings photograph and show beautifully. Quoted per property.',
   h1: 'Plant staging for real estate',
@@ -495,15 +514,16 @@ export async function contactPage(c) {
     title: 'Contact OC Plants — Reserve a Plant or Request a Quote',
     description: 'Text, call or message OC Plants to reserve a plant, request a custom piece, or get a quote for installation, staging or maintenance in Orange County.',
     body: html`
-<section class="page-head wrap"><p class="eyebrow">Contact</p><h1 class="h1">Let's talk plants</h1>
-<p class="lede">The fastest way to reach us is by text. You can also call or send a message below.</p>
+<section class="duo-sec"><div class="wrap duo duo-top">
+<div class="duo-head"><p class="eyebrow">Contact</p><h1 class="h1">Let's talk plants</h1>
+<p class="lede">The fastest way to reach us is by text. You can also call or send a message here.</p>
 <div class="btns">
   ${k.tel ? html`<a class="btn" href="${smsHref(c.env, 'Hi! I found you on ocplants.com.')}">Text ${k.telDisplay}</a><a class="btn ghost" href="tel:${k.tel}">Call</a>` : ''}
   ${k.email ? html`<a class="btn ghost" href="mailto:${k.email}">Email</a>` : ''}
   ${SITE.instagram ? html`<a class="btn ghost" href="${SITE.instagram}" target="_blank" rel="noopener">Instagram ${SITE.instagramHandle}</a>` : ''}
-</div></section>
-<section class="section"><div class="wrap narrow">
-${sent ? html`<div class="notice" role="status">Thank you — your message was sent. We'll be in touch shortly.</div>` : inquiryForm({ kind: c.req.query('kind') || 'purchase', plant: p })}
+</div>
+${photoPair(pickInteriors('ponytail-pool', 'money-tree-lounge'))}</div>
+<div>${sent ? html`<div class="notice" role="status">Thank you — your message was sent. We'll be in touch shortly.</div>` : inquiryForm({ kind: c.req.query('kind') || 'purchase', plant: p })}</div>
 </div></section>`,
   });
 }
