@@ -64,8 +64,8 @@
         const im = await loadImage(f);
         const id = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)).toLowerCase();
         const key = `plants/${id}.jpg`;
-        const [lg, sm] = await Promise.all([resize(im, 1800, 0.84), resize(im, 700, 0.8)]);
-        await Promise.all([up(key, lg), up(key.replace('.jpg', '-sm.jpg'), sm)]);
+        const [lg, md, sm] = await Promise.all([resize(im, 1800, 0.84), resize(im, 1200, 0.8), resize(im, 700, 0.8)]);
+        await Promise.all([up(key, lg), up(key.replace('.jpg', '-md.jpg'), md), up(key.replace('.jpg', '-sm.jpg'), sm)]);
         photos.push(key);
       } catch (err) { alert('One photo could not be uploaded: ' + err.message); }
       pending--; render();

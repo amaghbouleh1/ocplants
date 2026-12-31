@@ -1,6 +1,7 @@
 // New site photos and videos live in Cloudflare R2 (the PHOTOS bucket), not in the code folder.
 //   ig/<name>          Instagram/Facebook queue media   → served at /img/ig/<name>
 //   interiors/<name>   interior + homepage photos       → served at /img/interiors/<name>(-sm).jpg
+//   covers/<slug>__<name>-md.jpg   800 px thumbnails of the photos bundled in public/photos/<slug>/<name>.jpg
 //   models/<name>      3D plant models for /ar pages    → served at /img/models/<name>.glb, .usdz, .jpg
 // Upload at /admin/media (same storage and same /img/ address as plant photos).
 // Images already in public/ (photos/, ig/, ads-media/) stay where they are and keep working.
@@ -13,14 +14,21 @@ export const MEDIA_KEY = /^(ig|interiors)\/[a-z0-9][a-z0-9-]*\.(jpg|jpeg|png|web
 
 // GET/HEAD /img/<folder>/<file> from R2, with byte ranges (Instagram and Facebook fetch Reels videos this way).
 export async function serveImg(c) {
-  const key = `${c.req.param('folder')}/${c.req.param('file')}`;
+  let key = `${c.req.param('folder')}/${c.req.param('file')}`;
   const range = c.req.header('range');
-  const obj = c.req.method === 'HEAD' ? await c.env.PHOTOS.head(key) : await c.env.PHOTOS.get(key, range ? { range: c.req.raw.headers } : undefined);
+  const read = (k) => (c.req.method === 'HEAD' ? c.env.PHOTOS.head(k) : c.env.PHOTOS.get(k, range ? { range: c.req.raw.headers } : undefined));
+  let obj = await read(key), standIn = false;
+  // A plant photo added without its 800 px copy shows the full photo instead, cached briefly so the copy takes over once it exists.
+  if (!obj && /^plants\/.+-md\.jpg$/.test(key)) { key = key.replace('-md.jpg', '.jpg'); obj = await read(key); standIn = true; }
+  if (!obj && /^covers\/.+__.+-md\.jpg$/.test(key)) {
+    const r = await c.env.ASSETS.fetch(new URL('/photos/' + key.slice(7).replace('__', '/').replace('-md.jpg', '.jpg'), c.req.url));
+    if (r.ok) return new Response(r.body, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=300' } });
+  }
   if (!obj) return c.notFound();
   const h = new Headers({
     'Content-Type': obj.httpMetadata?.contentType || typeOf(key),
     // Social queue media (ig/) can be replaced under the same name, so it is cached for a day unless the upload set its own value.
-    'Cache-Control': obj.httpMetadata?.cacheControl || (key.startsWith('ig/') ? 'public, max-age=86400' : 'public, max-age=31536000, immutable'),
+    'Cache-Control': standIn ? 'public, max-age=300' : obj.httpMetadata?.cacheControl || (key.startsWith('ig/') ? 'public, max-age=86400' : 'public, max-age=31536000, immutable'),
     ETag: obj.httpEtag, 'Accept-Ranges': 'bytes',
   });
   if (/^(estimates|models)\//.test(key)) h.set('X-Robots-Tag', 'noindex'); // client renders and plans, 3D models

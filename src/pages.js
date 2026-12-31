@@ -8,7 +8,7 @@ import { speciesLinks, cityLinks, arrow } from './guides.js';
 import { estimate, zipForm, DELIVERY, feeFor } from './delivery.js';
 import { pushAlert, hasPush } from './push.js';
 import { ensureLead, listAds, adByTag, tagOf } from './leads.js';
-import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today, botanicalHtml, plantTitle, SHOP_ORDER, HOME_COUNT } from './lib.js';
+import { money, md, photosOf, img, thumbSet, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today, botanicalHtml, plantTitle, SHOP_ORDER, HOME_COUNT } from './lib.js';
 import { arFor, CUBE } from './ar.js';
 
 const PLANT_COLS = 'id, slug, name, botanical, price, status, height_in, vessel, photos, tags, featured';
@@ -42,7 +42,7 @@ const faqSchema = (items) => ({
 // ---------------- Home ----------------
 const mqItem = (p, dup = false) => html`
 <a class="mq-item ${dup ? 'mq-dup' : ''}" href="/plants/${p.slug}" ${dup ? raw('aria-hidden="true" tabindex="-1"') : ''}>
-  <img src="${img(photosOf(p)[0], 'sm')}" alt="${dup ? '' : p.name}" loading="lazy" decoding="async" width="467" height="700">
+  <img src="${img(photosOf(p)[0], 'sm')}" srcset="${thumbSet(photosOf(p)[0])}" sizes="(min-width: 1600px) 300px, clamp(240px, 38.7vh, 413px)" alt="${dup ? '' : p.name}" loading="lazy" decoding="async" width="467" height="700">
   <span class="mq-cap"><b>${p.name}</b>${p.botanical ? html`<em lang="la">${raw(botanicalHtml(p.botanical))}</em>` : ''}<span>${p.status === 'sold' ? 'Collected' : money(p.price)}</span></span>
 </a>`;
 
