@@ -189,7 +189,7 @@ app.get('/llms.txt', async (c) => {
 - Delivery: hand delivery from $20 within 5 miles of North Tustin, plus $10 for each further 5 miles, $100 at most (ZIP estimate at /delivery); no shipping
 - Payment: Zelle or cash at pickup or delivery
 - Contact: ${k.telDisplay} (call or text)${k.email ? ', ' + k.email : ''}, ${k.url}/contact
-- Rating: 5.0 from 21 Facebook Marketplace reviews
+- Rating: ${SITE.reviewSummary.rating.toFixed(1)} from ${SITE.reviewSummary.count} reviews
 - Instagram: ${SITE.instagram} (${SITE.instagramHandle})
 - Google Business Profile: ${SITE.googleMaps} (reviews: ${SITE.googleReview})
 

@@ -35,7 +35,8 @@ export const SITE = {
   ],
   // Shown on the shop page and on every available plant.
   bundleOffer: 'Buy two pieces and take 10% off. Buy three and take 15% off.',
-  reviewSummary: { rating: 5.0, count: 21, source: 'Facebook Marketplace' },
+  // count: every five-star review received so far (21 from marketplace buyers + 8 on Google, read 2026-12-30). Raise it as new ones arrive.
+  reviewSummary: { rating: 5.0, count: 29 },
 };
 
 // Short silent clips of the real plant, shown after the first photo on its page. R2: interiors/<key>.mp4, with <key>.jpg and <key>-sm.jpg as the first frame.
@@ -82,9 +83,16 @@ export const SERVICE_AREAS = {
   'San Diego County': ['Oceanside', 'Carlsbad', 'Encinitas', 'Del Mar', 'La Jolla'],
 };
 
-// Add real review quotes here (with the buyer's OK). Leave empty to show only the rating summary.
+// Reviews posted publicly on our Google profile, word for word. Shown in this order; the first two are shown larger.
 export const REVIEWS = [
-  // { quote: 'Beautiful plant, exactly as pictured…', name: 'Jessica', place: 'Irvine' },
+  { name: 'Andrea Olson', quote: 'Absolutely beautiful bottle tree plants and an incredible experience from start to finish. Arash knowledge is fantastic, and he was so helpful, friendly, and responsive-not just at the time of purchase, but even weeks later when I had questions. OC plants truly went above and beyond and made a Christmas miracle happen! You can tell he genuinely cares about his plants and his customers. Highly recommend!' },
+  { name: 'Ulises Vega', quote: 'I had a great experience shopping at OC Plants! Arash was incredibly helpful and made the entire experience even better. He helped me choose the exact style I was looking for and made sure everything came together perfectly. His eye for detail, knowledge, and genuine attention to what I wanted really made a difference. The plants look amazing, and I couldn’t be happier with how everything turned out.' },
+  { name: 'Parsa Z', quote: 'I had an amazing experience purchasing plants from OC Plants. The quality of the plants is hands down the best I’ve ever seen. You can really tell how much care and attention goes into them. Arash, the owner, was an absolute pleasure to do business with, and it’s honestly refreshing to see someone who genuinely takes pride in what they do. I couldn’t be happier with my purchase and will definitely be coming back. If you’re looking for beautiful, high-quality plants, I can’t recommend OC Plants enough!' },
+  { name: 'DTG LBC', quote: 'Phenomenal selection, outstanding service. I got a split leaved philodendron in a striking ceramic vessel for an impeccable, unbeatable price. Highly recommend!' },
+  { name: 'Andrew A Aoun', quote: 'I would definitely recommend buying from OC Plants! Really good quality plants, and you can tell they put a lot of care into what they do. Highly recommend!' },
+  { name: 'Chris P', quote: 'Bought a bottle tree, I was struggling to find a someone who would process shipping carefully and get it on time. These guys set me up with a perfect order no issues.' },
+  { name: 'Bob Mag', quote: 'Arash was able to source me a large Ficus Audrey which ties together my living room' },
+  { name: 'Tre Rainwaters', quote: 'I was able to get a bottle tree for my wife, saved me a headache and the price was preferable compared to other choices.' },
 ];
 
 export const FAQ = [

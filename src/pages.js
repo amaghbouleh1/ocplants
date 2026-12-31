@@ -21,9 +21,9 @@ const reviewsBlock = () => html`
   <div class="wrap" data-reveal>
     <p class="rating" aria-label="${SITE.reviewSummary.rating} out of 5">${SITE.reviewSummary.rating.toFixed(1)}</p>
     <p class="stars" aria-hidden="true">★★★★★</p>
-    <p class="lede">Rated five stars by ${SITE.reviewSummary.count} buyers on ${SITE.reviewSummary.source}.</p>
+    <p class="lede">${SITE.reviewSummary.count} five-star reviews.</p>
     ${SITE.googleReview ? html`<p class="review-cta"><a href="${SITE.googleReview}" target="_blank" rel="noopener">Bought from us? Leave a Google review</a></p>` : ''}
-    ${REVIEWS.length ? html`<div class="quotes">${REVIEWS.slice(0, 3).map((r) => html`<figure><blockquote>“${r.quote}”</blockquote><figcaption>${r.name}${r.place ? ', ' + r.place : ''}</figcaption></figure>`)}</div>` : ''}
+    ${REVIEWS.length ? html`<div class="quotes" tabindex="0" role="group" aria-label="Customer reviews">${REVIEWS.map((r) => html`<figure><blockquote>“${r.quote}”</blockquote><figcaption>${r.name}${r.place ? ', ' + r.place : ''}</figcaption></figure>`)}</div>` : ''}
   </div>
 </section>`;
 
@@ -85,7 +85,7 @@ export async function home(c) {
     <h1>Statement plants, chosen like art.</h1>
     <p class="lede">Sculptural plants and indoor trees, each potted in a vessel picked to match. One of a kind, ready to pick up or hand deliver.</p>
     <div class="btns"><a class="btn" href="/shop">Shop the collection</a><a class="btn ghost" href="/contact?kind=custom">Commission a piece</a></div>
-    <p class="hero-proof"><span><b>★★★★★</b> ${SITE.reviewSummary.rating.toFixed(1)} from ${SITE.reviewSummary.count} buyers on ${SITE.reviewSummary.source}</span><span>Pickup in North Tustin or hand delivery</span></p>
+    <p class="hero-proof"><span><b>★★★★★</b> ${SITE.reviewSummary.rating.toFixed(1)} from ${SITE.reviewSummary.count} reviews</span><span>Pickup in North Tustin or hand delivery</span></p>
   </div>
 </section>
 
