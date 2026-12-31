@@ -1,5 +1,5 @@
 import { marked } from 'marked';
-import { TAGS } from './config.js';
+import { SITE, TAGS } from './config.js';
 
 export const slugify = (s) =>
   String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
@@ -38,6 +38,30 @@ export function dims(p) {
 const RANK = `CASE WHEN status='sold' THEN collected_rank ELSE shop_rank END`;
 export const SHOP_ORDER = `(${RANK}) IS NOT NULL, ${RANK}, sold_at DESC, featured DESC, created_at DESC, id`;
 export const HOME_COUNT = 8; // plants in "Available now" on the homepage
+export const STRIP_COUNT = 20; // plants in the scrolling "The collection" strip on the homepage
+
+// Every plant that can be in "The collection" strip, in strip order; the homepage shows the first STRIP_COUNT.
+// The order is set at /admin/arrange?s=strip (settings key strip_order, a JSON list of plant ids). A plant keeps its place when it sells.
+// Until an order is saved, the strip alternates the first available and sold plants.
+export async function stripPlants(db, cols) {
+  const [{ results }, row] = await Promise.all([
+    db.prepare(`SELECT ${cols} FROM plants WHERE status IN ('available','sold') ORDER BY ${SHOP_ORDER}`).all(),
+    db.prepare(`SELECT value FROM settings WHERE key='strip_order'`).first().catch(() => null), // no settings table yet
+  ]);
+  const all = results.filter((p) => photosOf(p).length && !(SITE.stripHide || []).includes(p.slug));
+  const avail = all.filter((p) => p.status === 'available'), sold = all.filter((p) => p.status === 'sold');
+  let ids = [];
+  try { ids = JSON.parse(row?.value || '[]'); } catch (e) { /* unreadable: use the automatic order */ }
+  if (Array.isArray(ids) && ids.length) {
+    const at = new Map(ids.map((id, i) => [id, i]));
+    const placed = all.filter((p) => at.has(p.id)).sort((a, b) => at.get(a.id) - at.get(b.id));
+    const isNew = (p) => !at.has(p.id);
+    return { custom: true, isNew, plants: [...avail.filter(isNew), ...placed, ...sold.filter(isNew)] };
+  }
+  const a = avail.slice(0, HOME_COUNT), s = sold.slice(0, STRIP_COUNT - HOME_COUNT), plants = [];
+  for (let i = 0; i < Math.max(a.length, s.length); i++) { if (a[i]) plants.push(a[i]); if (s[i]) plants.push(s[i]); }
+  return { custom: false, isNew: () => false, plants: [...plants, ...avail.slice(a.length), ...sold.slice(s.length)] };
+}
 
 export const today = () => new Date().toISOString().slice(0, 10);
 
