@@ -143,16 +143,18 @@ const QUIET = {
   delivery: { title: 'delivery estimate', did: 'checked delivery', tags: 'truck' },
   room: { title: 'room preview', did: 'tapped View in your room', tags: 'house' },
 };
+// Taps sent as high priority, which Arash chose; every other alert is regular. Add 'call' here to make Call taps urgent too.
+const URGENT = ['text', 'email'];
 // Phone alert: they opened a text, call or email to you. Whether they sent it shows up in your own messages.
 function pushTap(env, t, who, late = '') {
   const q = QUIET[t.method];
   if (q) {
     const body = `${who} ${q.did}${t.detail ? ' to ' + t.detail + ',' : ''} on ${t.path}${late}${t.source ? ', came from ' + t.source : ''}.`;
-    return pushAlert(env, `OC Plants: ${q.title}${t.bot ? ' (likely a bot)' : ''}`, body + (t.bot ? ` Network: ${t.bot}.` : ''), { priority: t.bot ? 'low' : 'high', tags: t.bot ? 'robot' : q.tags, path: t.path, email: !t.bot });
+    return pushAlert(env, `OC Plants: ${q.title}${t.bot ? ' (likely a bot)' : ''}`, body + (t.bot ? ` Network: ${t.bot}.` : ''), { priority: t.bot ? 'low' : 'default', tags: t.bot ? 'robot' : q.tags, path: t.path, email: !t.bot });
   }
   const what = { text: 'Text', call: 'Call', email: 'Email' }[t.method], where = `${who} tapped ${what} on ${t.path}${late}${t.source ? ', came from ' + t.source : ''}.`;
   if (t.bot) return pushAlert(env, `OC Plants: ${what} tapped (likely a bot)`, `${where} Network: ${t.bot}.`, { priority: 'low', tags: 'robot', path: t.path, email: false });
-  return pushAlert(env, `OC Plants: ${what} tapped`, `${where} Watch your ${t.method === 'email' ? 'inbox' : 'phone'}.`, { tags: { text: 'speech_balloon', call: 'telephone_receiver', email: 'email' }[t.method], path: t.path });
+  return pushAlert(env, `OC Plants: ${what} tapped`, `${where} Watch your ${t.method === 'email' ? 'inbox' : 'phone'}.`, { priority: URGENT.includes(t.method) ? 'high' : 'default', tags: { text: 'speech_balloon', call: 'telephone_receiver', email: 'email' }[t.method], path: t.path });
 }
 const setAlert = (db, id, status) => db.prepare(`UPDATE contact_taps SET alert=?, tries=tries+1 WHERE id=?`).bind(String(status).slice(0, 200), id).run();
 

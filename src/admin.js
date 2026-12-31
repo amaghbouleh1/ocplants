@@ -462,7 +462,7 @@ admin.post('/inquiries/:id/lead', async (c) => {
   return c.redirect('/admin/inquiries?saved=1', 303);
 });
 admin.post('/inquiries/test-push', async (c) => {
-  const r = await pushAlert(c.env, 'OC Plants: test alert', 'Phone alerts are working. Tap to open your Inbox.', { email: false, test: true });
+  const r = await pushAlert(c.env, 'OC Plants: test alert', 'Phone alerts are working. Tap to open your Inbox.', { priority: 'high', email: false, test: true });
   return c.redirect('/admin/inquiries?push=' + encodeURIComponent(r), 303);
 });
 // Sends the same kind of email a new inquiry sends, so a mail-provider change can be checked without a fake inquiry.
