@@ -126,7 +126,7 @@ function plantForm(c, p = {}) {
       <label>Status${sel('status', p.status || 'available', [['available', 'Available'], ['sold', 'Sold'], ['hidden', 'Draft (hidden)']])}</label>
     </div>
     ${p.featured ? html`<input type="hidden" name="featured" value="${p.featured}">` : ''}
-    <p class="a-muted">To move this plant up or down on the shop and home pages, use <a href="/admin/arrange">Reorder</a>. New listings show first until you place them. Sold plants have their own order for the Collected page.</p>
+    <p class="a-muted">To move this plant up or down on the shop and home pages, use <a href="/admin/arrange">Reorder</a>, which also has a tab for the scrolling homepage strip. New listings show first until you place them. Sold plants have their own order for the Collected page.</p>
   </section>
 
   <section class="a-card a-costs">

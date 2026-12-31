@@ -8,7 +8,7 @@ import { speciesLinks, cityLinks, arrow } from './guides.js';
 import { estimate, zipForm, DELIVERY, feeFor } from './delivery.js';
 import { pushAlert, hasPush } from './push.js';
 import { ensureLead, listAds, adByTag, tagOf } from './leads.js';
-import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today, botanicalHtml, plantTitle, SHOP_ORDER, HOME_COUNT } from './lib.js';
+import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today, botanicalHtml, plantTitle, SHOP_ORDER, HOME_COUNT, STRIP_COUNT, stripPlants } from './lib.js';
 import { arFor, CUBE } from './ar.js';
 
 const PLANT_COLS = 'id, slug, name, botanical, price, status, height_in, vessel, photos, tags, featured';
@@ -51,9 +51,9 @@ const heroBase = (h) => (h.r2 ? '/img/interiors/' : '/photos/hero/') + h.key;
 
 export async function home(c) {
   const db = c.env.DB;
-  const [{ results: avail }, { results: sold }, posts] = await Promise.all([
+  const [{ results: avail }, collection, posts] = await Promise.all([
     db.prepare(`SELECT ${PLANT_COLS} FROM plants WHERE status='available' ORDER BY ${SHOP_ORDER} LIMIT ${HOME_COUNT}`).all(),
-    db.prepare(`SELECT ${PLANT_COLS} FROM plants WHERE status='sold' ORDER BY ${SHOP_ORDER} LIMIT 12`).all(),
+    stripPlants(db, PLANT_COLS),
     livePosts(db, 3),
   ]);
   const hero = avail.find((p) => photosOf(p).length) || null;
@@ -66,11 +66,7 @@ export async function home(c) {
   const firstHero = heroList.find((h) => h.first);
   const heroPick = firstHero || (heroList.length ? heroList[Math.floor(Math.random() * heroList.length)] : null);
   const k = contact(c.env);
-  // Gallery strip: alternate available and collected pieces so the strip always feels full.
-  const strip = [];
-  const inStrip = (p) => photosOf(p).length && !(SITE.stripHide || []).includes(p.slug);
-  const a2 = avail.filter(inStrip), s2 = sold.filter(inStrip);
-  for (let i = 0; i < Math.max(a2.length, s2.length); i++) { if (a2[i]) strip.push(a2[i]); if (s2[i]) strip.push(s2[i]); }
+  const strip = collection.plants.slice(0, STRIP_COUNT);
   return layout(c, {
     title: 'OC Plants — Statement Plants & Indoor Trees in Orange County',
     description: 'One-of-a-kind statement plants and indoor trees in handmade vessels. Pickup in North Tustin or hand delivery across Orange County. Installs and staging.',
