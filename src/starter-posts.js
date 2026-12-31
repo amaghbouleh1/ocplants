@@ -23,7 +23,7 @@ export default [
 {
 "slug": "best-large-indoor-plants-southern-california",
 "title": "The Best Large Indoor Plants for Southern California Homes",
-"cover": "photos/large-zz-plant-34-inch/1.jpg",
+"cover": "journal/2-china-doll.jpg",
 "publish_at": "2026-11-16",
 "excerpt": "Tall, architectural plants that handle California light and dry indoor air — and how to choose the right one for your space.",
 "meta_description": "The best large indoor plants and indoor trees for Orange County and Southern California homes, with light and care notes for each.",
@@ -124,7 +124,7 @@ export default [
 {
 "slug": "best-indoor-trees-high-ceilings",
 "title": "The Best Indoor Trees for High Ceilings and Double-Height Living Rooms",
-"cover": "photos/dracaena-fragrans-multi-branch-42-inch/1.jpg",
+"cover": "journal/10-spineless-yucca.jpg",
 "publish_at": "2026-12-24",
 "excerpt": "Tall rooms need tall plants. The indoor trees that hold their own in double-height spaces, entry halls and great rooms — and how to choose by light.",
 "meta_description": "The best tall indoor trees for high ceilings and double-height living rooms — bird of paradise, bottle trees, dracaenas, olive trees, kentia palms — chosen by light.",
@@ -134,7 +134,7 @@ export default [
 {
 "slug": "statement-plants-newport-beach-laguna-beach-coastal-homes",
 "title": "Statement Plants for Newport Beach and Laguna Beach Coastal Homes",
-"cover": "photos/bonsai-money-tree-16-inch-ceramic-pot/1.jpg",
+"cover": "journal/11-philodendron-selloum.jpg",
 "publish_at": "2026-12-27",
 "excerpt": "Coastal light, ocean air and walls of glass. The statement plants that suit luxury homes from Corona del Mar to Laguna Beach and Dana Point.",
 "meta_description": "Statement plants for coastal luxury homes in Newport Beach, Corona del Mar, Laguna Beach and Dana Point — what thrives in coastal light and how to style it.",
@@ -184,7 +184,7 @@ export default [
 {
 "slug": "luxury-real-estate-staging-plants-orange-county",
 "title": "Plants for Luxury Listings: Staging Multimillion-Dollar Homes in Orange County",
-"cover": "photos/queensland-bottle-tree-33-inch-beige-ceramic-bowl/1.jpg",
+"cover": "journal/16-spineless-yucca-dining.jpg",
 "publish_at": "2027-01-11",
 "excerpt": "At the top of the market, every photo is scrutinized. How agents and stagers use sculptural plants to make luxury listings feel finished, warm and worth the price.",
 "meta_description": "How to use sculptural statement plants to stage luxury real estate listings in Orange County — placement for photos, plant choice, vessels and timing.",
@@ -194,7 +194,7 @@ export default [
 {
 "slug": "plants-for-mediterranean-spanish-modern-homes-orange-county",
 "title": "Statement Plants for Mediterranean, Spanish Revival and Modern Homes in Orange County",
-"cover": "photos/variegated-agave-kissho-kan-9-inch/1.jpg",
+"cover": "journal/17-china-doll-dining.jpg",
 "publish_at": "2027-01-14",
 "excerpt": "The right statement plant depends on the architecture. How to match sculptural plants and vessels to Mediterranean, Spanish Revival, modern and coastal contemporary homes.",
 "meta_description": "How to choose statement plants and planters that match Mediterranean, Spanish Revival, modern and coastal contemporary homes in Orange County.",
