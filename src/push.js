@@ -1,4 +1,6 @@
-// Phone alerts through ntfy. NTFY_TOPIC (a Cloudflare secret) is the topic name; a pasted ntfy.sh link works too.
+// Phone alerts through Pushover when both its keys are saved (Cloudflare secrets PUSHOVER_TOKEN, the application's API token, and
+// PUSHOVER_USER, the user key), otherwise through ntfy. Pushover's limit is per account, so other sites can't use it up.
+// ntfy: NTFY_TOPIC (a Cloudflare secret) is the topic name; a pasted ntfy.sh link works too.
 // NTFY_TOKEN (optional Cloudflare secret) is an ntfy access token. Free ntfy use is limited by internet address, which this site shares with
 // others, so alerts can be refused (429). Only a paid ntfy plan is limited by account, and the token is what ties alerts to it.
 // Alerts never carry a customer's name, phone number, email or message.
@@ -6,7 +8,14 @@ const base = (env) => (env.SITE_URL || 'https://ocplants.com').replace(/\/$/, ''
 export const pushText = (x, n = 80) => String(x || '').replace(/[^\x20-\x7E]/g, '').replace(/[<>"]/g, '').trim().slice(0, n);
 
 // The secret is NTFY_TOPIC; the common misspelling NFTY_TOPIC is accepted too.
-export const hasPush = (env) => !!(env.NTFY_TOPIC || env.NFTY_TOPIC);
+export const hasPush = (env) => !!(env.NTFY_TOPIC || env.NFTY_TOPIC || pushover(env).ok);
+// Both Pushover keys are 30 letters and numbers. problem: what to fix, never the key itself.
+function pushover(env) {
+  const clean = (v) => String(v || '').trim().replace(/^["'`]+|["'`]+$/g, '').trim(), token = clean(env.PUSHOVER_TOKEN), user = clean(env.PUSHOVER_USER);
+  if (!token && !user) return { ok: false };
+  const bad = [['PUSHOVER_TOKEN', token], ['PUSHOVER_USER', user]].filter(([, v]) => !/^[A-Za-z0-9]{30}$/.test(v)).map(([k, v]) => k + (v ? ' should be 30 letters and numbers' : ' is missing'));
+  return bad.length ? { ok: false, problem: bad.join(' and ') } : { ok: true, token, user };
+}
 // Tidy what was pasted: quotes, a link prefix (https://ntfy.sh/ or ntfy://ntfy.sh/), a ?query and trailing slashes.
 const topicOf = (env) => String(env.NTFY_TOPIC || env.NFTY_TOPIC || '').trim().replace(/^["'`]+|["'`]+$/g, '').trim()
   .replace(/^[a-z]+:\/\//i, '').replace(/^(www\.)?ntfy\.sh\//i, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
@@ -20,8 +29,9 @@ function topicProblem(t) {
   if (t.length > 64) why.push('is longer than 64 characters');
   return (why.join(' and ') || 'is not valid') + '. Use only letters, numbers, - and _';
 }
-// Sends the phone alert. If ntfy refuses it or does not answer, the same alert goes out as an email instead, so none is lost.
-// Returns 'push:ok', 'email:ok (push:...)' when the email stood in, or 'push:...' with the reason. opts.email === false: no email.
+// Sends the phone alert. If the alert service refuses it or does not answer, the same alert goes out as an email instead.
+// Visitor alerts, likely bots and alerts that already have their own email pass email: false.
+// Returns 'push:ok', 'email:ok (push:...)' when the email stood in, or 'push:...' with the reason. opts.test: say so when a saved Pushover key is unusable.
 export async function pushAlert(env, title, body, opts = {}) {
   const r = await pushOnly(env, title, body, opts);
   if (r === 'push:ok' || r === 'push:not set up' || opts.email === false || !env.MAILER || !env.CONTACT_EMAIL) return r;
@@ -32,6 +42,30 @@ export async function pushAlert(env, title, body, opts = {}) {
   } catch (e) { console.error('alert email failed', e); return r; }
 }
 async function pushOnly(env, title, body, opts) {
+  const po = pushover(env);
+  if (po.ok) return viaPushover(env, po, title, body, opts);
+  if (po.problem) { console.error('Pushover:', po.problem); if (opts.test) return 'push:' + po.problem; }
+  return viaNtfy(env, title, body, opts);
+}
+
+// Pushover may block an address that keeps sending refused requests, so after a 4xx (wrong key, or over the monthly limit) wait 10 minutes.
+let pausedUntil = 0, pausedWhy = '';
+async function viaPushover(env, po, title, body, opts) {
+  if (Date.now() < pausedUntil && !opts.test) return pausedWhy;
+  const form = new URLSearchParams({ token: po.token, user: po.user, title: pushText(title), message: pushText(body, 300), url: base(env) + (opts.path || '/admin/inquiries'), url_title: 'Open',
+    priority: { low: '-1', default: '0' }[opts.priority] || '1' });
+  const send = () => fetch('https://api.pushover.net/1/messages.json', { method: 'POST', body: form, signal: AbortSignal.timeout(8000) });
+  try {
+    let res = await send();
+    if (res.status >= 500) { await new Promise((r) => setTimeout(r, 5000)); res = await send(); } // their rule: wait at least 5 seconds
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j.status === 1) { pausedUntil = 0; return 'push:ok'; }
+    const why = `push:failed ${res.status}${Array.isArray(j.errors) && j.errors.length ? ' ' + pushText(j.errors.join(', '), 120) : ''}`;
+    if (res.status >= 400 && res.status < 500) { pausedUntil = Date.now() + 6e5; pausedWhy = why; }
+    return why;
+  } catch (e) { return 'push:' + e.message; }
+}
+async function viaNtfy(env, title, body, opts) {
   const topic = topicOf(env);
   if (!topic) return 'push:not set up';
   if (!/^[-_A-Za-z0-9]{1,64}$/.test(topic)) return 'push:the saved topic name ' + topicProblem(topic);
