@@ -589,7 +589,7 @@ export async function notify(env, r) {
   if (hasPush(env)) {
     // Phone alert (src/push.js). It carries no name, phone number or message: tapping it opens the admin Inbox, where the inquiry is.
     const ascii = (x) => h(x).replace(/[^\x20-\x7E]/g, '').slice(0, 60);
-    out.push(await pushAlert(env, 'OC Plants: new inquiry', `New ${ascii(r.kind) || 'website'} inquiry${r.city ? ' from ' + ascii(r.city) : ''}. Tap to open your Inbox.`, { email: false })); // the inquiry gets its own email below
+    out.push(await pushAlert(env, 'OC Plants: new inquiry', `New ${ascii(r.kind) || 'website'} inquiry${r.city ? ' from ' + ascii(r.city) : ''}. Tap to open your Inbox.`, { priority: 'high', email: false })); // the inquiry gets its own email below
   }
   if (env.MAILER && env.CONTACT_EMAIL) {
     try {

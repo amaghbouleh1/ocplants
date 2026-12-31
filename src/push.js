@@ -3,6 +3,7 @@
 // ntfy: NTFY_TOPIC (a Cloudflare secret) is the topic name; a pasted ntfy.sh link works too.
 // NTFY_TOKEN (optional Cloudflare secret) is an ntfy access token. Free ntfy use is limited by internet address, which this site shares with
 // others, so alerts can be refused (429). Only a paid ntfy plan is limited by account, and the token is what ties alerts to it.
+// opts.priority: 'high' only for a new inquiry and the taps in URGENT (src/insights.js); regular when left out; 'low' (silent) for likely bots.
 // Alerts never carry a customer's name, phone number, email or message.
 const base = (env) => (env.SITE_URL || 'https://ocplants.com').replace(/\/$/, '');
 export const pushText = (x, n = 80) => String(x || '').replace(/[^\x20-\x7E]/g, '').replace(/[<>"]/g, '').trim().slice(0, n);
@@ -53,7 +54,7 @@ let pausedUntil = 0, pausedWhy = '';
 async function viaPushover(env, po, title, body, opts) {
   if (Date.now() < pausedUntil && !opts.test) return pausedWhy;
   const form = new URLSearchParams({ token: po.token, user: po.user, title: pushText(title), message: pushText(body, 300), url: base(env) + (opts.path || '/admin/inquiries'), url_title: 'Open',
-    priority: { low: '-1', default: '0' }[opts.priority] || '1' });
+    priority: { low: '-1', high: '1' }[opts.priority] || '0' });
   const send = () => fetch('https://api.pushover.net/1/messages.json', { method: 'POST', body: form, signal: AbortSignal.timeout(8000) });
   try {
     let res = await send();
@@ -72,7 +73,7 @@ async function viaNtfy(env, title, body, opts) {
   try {
     const token = String(env.NTFY_TOKEN || '').trim().replace(/^Bearer\s+/i, '');
     const send = (auth) => fetch(`https://ntfy.sh/${topic}`, { method: 'POST', body: pushText(body, 300),
-      headers: { Title: pushText(title), Tags: opts.tags || 'potted_plant', Priority: opts.priority || 'high', Click: base(env) + (opts.path || '/admin/inquiries'), ...auth }, signal: AbortSignal.timeout(8000) });
+      headers: { Title: pushText(title), Tags: opts.tags || 'potted_plant', Priority: opts.priority || 'default', Click: base(env) + (opts.path || '/admin/inquiries'), ...auth }, signal: AbortSignal.timeout(8000) });
     if (!token) { const res = await send(); return res.ok ? 'push:ok' : 'push:failed ' + res.status; }
     if (!/^tk_[A-Za-z0-9]+$/.test(token)) console.error('NTFY_TOKEN does not look like an ntfy token (tk_...)');
     else {
