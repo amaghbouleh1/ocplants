@@ -95,13 +95,16 @@ export const tagLinks = (p) => html`${parseTags(p.tags).map((t) => html`<a href=
 export const interiorBase = (r) => (r.r2 ? '/img/interiors/' : '/photos/interiors/') + r.key;
 
 // "In real rooms" gallery of interior photos (portrait, 2:3).
-export function roomsGallery({ heading = 'In real rooms', intro = '', items = [], more = null, light = false } = {}) {
+// Two interior photos side by side, set beside a column of text.
+export const photoPair = (items, eager = false) => html`<div class="duo-photos">${items.map((r) => html`<a href="${r.href}"><img src="${interiorBase(r)}-sm.jpg" srcset="${interiorBase(r)}-sm.jpg 600w, ${interiorBase(r)}.jpg 1200w" sizes="(min-width: 900px) 25vw, 50vw" alt="${r.alt}" ${eager ? raw('fetchpriority="high"') : raw('loading="lazy"')} decoding="async" width="600" height="900"></a>`)}</div>`;
+
+export function roomsGallery({ heading = 'In real rooms', intro = '', items = [], more = null, light = false, large = false } = {}) {
   if (!items.length) return '';
-  return html`<section class="section rooms${light ? ' light' : ''}"><div class="wrap">
+  return html`<section class="section rooms${light ? ' light' : ''}${large ? ' rooms-large' : ''}"><div class="wrap">
   <div class="section-head" data-reveal><h2 class="h2">${heading}</h2>${more ? html`<a class="more" href="${more[0]}">${more[1]}</a>` : ''}</div>
   ${intro ? html`<p class="rooms-intro">${intro}</p>` : ''}
   <div class="rooms-grid rooms-${items.length}">${items.map((r, i) => html`<figure data-reveal>
-    <a href="${r.href}"><img src="${interiorBase(r)}-sm.jpg" srcset="${interiorBase(r)}-sm.jpg 600w, ${interiorBase(r)}.jpg 1200w" sizes="(min-width: 960px) 30vw, 50vw" alt="${r.alt}" loading="lazy" decoding="async" width="600" height="900"></a>
+    <a href="${r.href}"><img src="${interiorBase(r)}-sm.jpg" srcset="${interiorBase(r)}-sm.jpg 600w, ${interiorBase(r)}.jpg 1200w" sizes="${large ? '(min-width: 1600px) 27vw, (min-width: 700px) 46vw, 100vw' : '(min-width: 960px) 30vw, 50vw'}" alt="${r.alt}" loading="lazy" decoding="async" width="600" height="900"></a>
     <figcaption>${r.caption}</figcaption></figure>`)}</div>
 </div></section>`;
 }
