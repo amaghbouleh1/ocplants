@@ -208,6 +208,10 @@ export async function socialTick(env) {
   await env.DB.prepare(`UPDATE social_posts SET status='paused', note='Missed its time slot; resume or publish now in /admin/social', updated_at=datetime('now') WHERE status='queued' AND publish_at < ?`).bind(late).run();
   const { results } = await env.DB.prepare(`SELECT * FROM social_posts WHERE status IN ('queued','processing') AND publish_at <= ? ORDER BY publish_at LIMIT 2`).bind(nowIso()).all();
   for (const row of results) {
+    // Claim the post first, so "Publish now" and the 10-minute check can never post it twice at the same time.
+    // Every step refreshes updated_at; a run that has been silent for 3 minutes has stopped and is picked up again.
+    const claim = await env.DB.prepare(`UPDATE social_posts SET status='processing', updated_at=datetime('now') WHERE id=? AND (status='queued' OR (status='processing' AND updated_at < datetime('now','-3 minutes')))`).bind(row.id).run();
+    if (!claim.meta.changes) continue;
     try { await publishOne(env, row); }
     catch (e) {
       const attempts = (row.attempts || 0) + 1;
@@ -221,27 +225,117 @@ export async function socialTick(env) {
 const pt = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const PILL = { queued: '#e7efe9', processing: '#fdf1d6', published: '#d9eedd', failed: '#f6dada', paused: '#eee' };
 
+// "Today, 5:30 PM", "Tomorrow, 11:30 AM" or "Sat, Jan 2, 11:30 AM", in Pacific time.
+const dayKey = (d) => new Date(d).toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles' });
+const when = (iso) => {
+  const time = new Date(iso).toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' });
+  const day = dayKey(iso), now = Date.now();
+  return day === dayKey(now) ? 'Today, ' + time : day === dayKey(now + 864e5) ? 'Tomorrow, ' + time : day === dayKey(now - 864e5) ? 'Yesterday, ' + time : pt(iso);
+};
+
+const PAGE = 12;
+const TABS = {
+  scheduled: { label: 'Scheduled', st: ['failed', 'processing', 'queued'], empty: 'Nothing is scheduled.' },
+  posted: { label: 'Posted', st: ['published'], empty: 'Nothing has been posted yet.' },
+  paused: { label: 'Paused', st: ['paused'], empty: 'Nothing is paused.' },
+};
+const tabOf = (status) => Object.keys(TABS).find((k) => TABS[k].st.includes(status)) || 'scheduled';
+const socialUrl = (tab) => '/admin/social' + (tab === 'scheduled' ? '' : '?tab=' + tab);
+
+const MOCK_CSS = raw(`<style>
+.a-main{max-width:1080px}.sm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:26px 20px;align-items:start}
+.sm-card{min-width:0;max-width:400px;width:100%;margin:0 auto;scroll-margin-top:70px}.sm-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 2px 8px}.sm-t h2{font-size:16px;margin:0}.sm-t span{font-size:13px;color:var(--muted);white-space:nowrap}
+.sm-f{background:#fff;color:#0f1419;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px;line-height:1.4}
+.sm-h{display:flex;align-items:center;gap:9px;padding:9px 11px}.sm-h img{width:32px;height:32px;border-radius:50%;flex:none}.sm-h b{display:block;font-size:13px;line-height:1.25}.sm-h small{display:block;font-size:11.5px;line-height:1.25}.sm-h i{margin-left:auto;font-style:normal;letter-spacing:1px}
+.sm-m{position:relative;background:#e9e4da}.sm-s{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.sm-s::-webkit-scrollbar{display:none}
+.sm-s img{flex:0 0 100%;width:100%;aspect-ratio:4/5;object-fit:cover;scroll-snap-align:center;scroll-snap-stop:always;display:block}
+.sm-n{position:absolute;top:11px;right:11px;background:rgba(15,20,25,.72);color:#fff;font-size:12px;padding:3px 9px;border-radius:12px}
+.sm-a{position:absolute;top:50%;width:44px;height:44px;margin-top:-22px;border:0;background:none;padding:8px;cursor:pointer}.sm-a span{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.88);color:#0f1419;font-size:18px;line-height:1}.sm-a.p{left:0}.sm-a.x{right:0}.sm-a[hidden]{display:none}
+.sm-i{display:flex;align-items:center;gap:13px;padding:9px 11px 4px;position:relative}.sm-i svg,.sm-v svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}.sm-i svg:last-child{margin-left:auto}
+.sm-d{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:4px}.sm-d i{width:6px;height:6px;border-radius:50%;background:#cfd3d6}.sm-d i.on{background:#0095f6}
+.sm-c{margin:0;padding:3px 11px 0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.sm-c.open{display:block;white-space:pre-line}.sm-more{border:0;background:none;color:#65676b;font:inherit;padding:4px 11px 10px;min-height:32px;cursor:pointer}
+.sm-v{position:relative;aspect-ratio:9/16;background:#0b0f14;color:#fff}.sm-v>img,.sm-v>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sm-play{position:absolute;inset:0;width:100%;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}.sm-play span{width:62px;height:62px;border-radius:50%;background:rgba(11,15,20,.55);display:flex;align-items:center;justify-content:center}.sm-play svg{width:28px;height:28px;fill:#fff;stroke:none;margin-left:3px}
+.sm-o{position:absolute;left:0;right:0;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.6)}.sm-o.b{bottom:0;padding:50px 56px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.6))}.sm-o.t{top:0;padding:9px 10px 34px;background:linear-gradient(rgba(0,0,0,.5),transparent)}.sm-o .sm-h{padding:0 0 6px}.sm-o p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.sm-bar{height:2px;border-radius:2px;background:rgba(255,255,255,.45);margin-bottom:9px}.sm-bar i{display:block;width:30%;height:100%;background:#fff}
+.sm-r{position:absolute;right:12px;bottom:18px;display:flex;flex-direction:column;gap:18px;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}.sm-playing .sm-o,.sm-playing .sm-r,.sm-playing .sm-play{display:none}
+.sm-b{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 2px 0;font-size:13px}.sm-b .a-btn{flex:none}.sm-b span{color:var(--muted);min-width:0}.sm-x{margin:6px 2px 0;font-size:13px;overflow-wrap:anywhere}.sm-end{text-align:center;margin:28px 0}.sm-end+.a-card,.sm-g+.a-card{margin-top:28px}
+.sm-card :focus-visible{outline:2px solid #0095f6;outline-offset:-2px}</style>`);
+
+const IC = {
+  heart: '<svg viewBox="0 0 24 24"><path d="M12 20.500C5 15.500 2.500 12 2.500 8.600A5 5 0 0 1 12 6.500a5 5 0 0 1 9.500 2.100c0 3.400-2.500 6.900-9.500 11.900z"/></svg>',
+  talk: '<svg viewBox="0 0 24 24"><path d="M20.500 16.800A9.600 9.600 0 1 0 17 20.300l4.200 1z"/></svg>',
+  send: '<svg viewBox="0 0 24 24"><path d="M21.500 3 2.500 8.800l7.300 4.300L14 20.500zM21.500 3 9.800 13.100"/></svg>',
+  save: '<svg viewBox="0 0 24 24"><path d="M19 21l-7-6.500L5 21V3h14z"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M6 3.500v17L20.500 12z"/></svg>',
+};
+const who = (sub) => html`<div class="sm-h"><img src="/favicon-96.png" alt=""><span><b>oc_plants</b>${sub ? html`<small>${sub}</small>` : ''}</span>`;
+
+// The post drawn the way Instagram shows it. Only the first picture loads until someone swipes; videos load on play.
+function mock(p) {
+  let media = [];
+  try { media = JSON.parse(p.media); } catch (e) { /* shown as an empty frame */ }
+  const first = p.caption.split('\n')[0];
+  const place = LOCATIONS[p.location] || '';
+  if (p.kind === 'reel' || p.kind === 'story') {
+    const video = isVideo(media[0] || ''), still = p.poster || (video ? '' : media[0]);
+    return html`<div class="sm-f sm-v">${still ? html`<img src="${still}" alt="${p.alt || first}" loading="lazy">` : ''}
+      ${p.kind === 'story' ? html`<div class="sm-o t"><div class="sm-bar"><i></i></div>${who()}</div></div>`
+        : html`<div class="sm-o b">${who(place)}</div><p>${first}</p><p>♪ ${p.audio_title || 'Music picked when it posts'}</p></div><div class="sm-r">${raw(IC.heart + IC.talk + IC.send + IC.save)}</div>`}
+      ${video ? html`<button class="sm-play" type="button" data-video="${media[0]}" aria-label="Play ${p.kind}: ${first}"><span>${raw(IC.play)}</span></button>` : ''}</div>`;
+  }
+  const n = media.length;
+  return html`<div class="sm-f">${who(place)}<i aria-hidden="true">•••</i></div>
+    <div class="sm-m"><div class="sm-s"${n > 1 ? raw(' tabindex="0" role="group" aria-label="Carousel photos"') : ''}>${media.map((m, i) => (i ? html`<img data-src="${m}" alt="Photo ${i + 1} of ${n}">` : html`<img src="${m}" alt="${p.alt || first}" loading="lazy">`))}</div>
+      ${n > 1 ? html`<span class="sm-n">1/${n}</span><button class="sm-a p" type="button" aria-label="Previous photo" hidden><span>‹</span></button><button class="sm-a x" type="button" aria-label="Next photo"><span>›</span></button>` : ''}</div>
+    <div class="sm-i" aria-hidden="true">${raw(IC.heart + IC.talk + IC.send)}${n > 1 ? html`<span class="sm-d">${media.map((m, i) => html`<i class="${i ? '' : 'on'}"></i>`)}</span>` : ''}${raw(IC.save)}</div>
+    <p class="sm-c"><b>oc_plants</b> ${p.caption}</p><button class="sm-more" type="button" aria-expanded="false">more</button></div>`;
+}
+
+const MOCK_JS = raw(`<script>document.querySelectorAll('.sm-card').forEach(function(card){
+  var s=card.querySelector('.sm-s'),more=card.querySelector('.sm-more'),play=card.querySelector('.sm-play');
+  if(more)more.addEventListener('click',function(){var o=card.querySelector('.sm-c').classList.toggle('open');more.textContent=o?'less':'more';more.setAttribute('aria-expanded',o)});
+  if(play)play.addEventListener('click',function(){document.querySelectorAll('.sm-card video').forEach(function(v){v.pause()});var v=document.createElement('video');v.src=play.dataset.video;v.controls=v.loop=v.playsInline=true;var f=play.parentNode;f.appendChild(v);f.classList.add('sm-playing');v.focus();v.play().catch(function(){})});
+  if(!s||s.children.length<2)return;
+  var n=s.children.length,num=card.querySelector('.sm-n'),dots=card.querySelectorAll('.sm-d i'),prev=card.querySelector('.sm-a.p'),next=card.querySelector('.sm-a.x');
+  function load(){s.querySelectorAll('img[data-src]').forEach(function(i){i.src=i.dataset.src;i.removeAttribute('data-src')})}
+  function at(){return Math.round(s.scrollLeft/s.clientWidth)}
+  function go(d){load();s.scrollTo({left:(at()+d)*s.clientWidth,behavior:'smooth'})}
+  ['pointerenter','touchstart','focusin'].forEach(function(e){card.querySelector('.sm-m').addEventListener(e,load,{passive:true,once:true})});
+  s.addEventListener('scroll',function(){load();var k=at();num.textContent=(k+1)+'/'+n;dots.forEach(function(d,i){d.className=i===k?'on':''});prev.hidden=k===0;next.hidden=k===n-1},{passive:true});
+  prev.addEventListener('click',function(){go(-1)});next.addEventListener('click',function(){go(1)});
+})</script>`);
+
 export function registerSocial(admin, shell) {
   admin.get('/social', async (c) => {
     await ensureSocial(c.env.DB);
-    const { results } = await c.env.DB.prepare('SELECT * FROM social_posts ORDER BY publish_at').all();
-    let conn = '', quota = '';
-    try {
-      const a = await getAuth(c.env);
-      try { const q = await graph(c.env, 'GET', `/${a.igId}/content_publishing_limit`, { fields: 'quota_usage,config' }, a.pageToken); const d = (q.data || [])[0] || {}; quota = `${d.quota_usage ?? '?'} of ${d.config?.quota_total ?? '?'} API posts used in the last 24 h`; } catch (e) { quota = 'Quota check failed: ' + e.message; }
-      conn = html`<p>Connected: Facebook Page <b>${a.pageName}</b> and Instagram <b>@${a.igUsername}</b>. ${quota}</p>
-        <p class="a-muted">Location tags: North Tustin ${c.env.META_LOCATION_NORTH_TUSTIN ? '✓' : '— not set'}, Orange County ${c.env.META_LOCATION_ORANGE_COUNTY ? '✓' : '— not set'}.</p>`;
-    } catch (e) { conn = html`<p class="a-err">${e.message}</p>`; }
-    const row = (p) => html`<li style="align-items:flex-start">
-      <a class="a-item" href="/admin/social/${p.id}">${p.poster ? html`<img src="${p.poster}" alt="" loading="lazy">` : html`<span class="a-noimg">${p.kind}</span>`}
-        <span><strong>${pt(p.publish_at)} · ${p.kind}</strong><small>${p.caption.split('\n')[0]}</small>
-        <small><span style="background:${PILL[p.status] || '#eee'};padding:1px 8px;border-radius:9px">${p.status}</span>
-        ${p.kind === 'reel' ? html` · ♪ ${p.audio_title || (p.audio_query ? 'auto: ' + p.audio_query : 'auto: trending')}` : ''}
-        ${p.ig_permalink ? html` · <a href="${p.ig_permalink}" target="_blank">IG ↗</a>` : ''}</small>
-        ${p.error ? html`<small class="a-err">${p.error}</small>` : ''}${p.note ? html`<small>${p.note}</small>` : ''}</span></a></li>`;
-    return shell(c, 'Social', html`<div class="a-head"><h1>Social</h1><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><a class="a-btn sm" href="/admin/social/preview">Feed preview</a><a class="a-btn sm" href="/admin/social/music">Choose reel music</a></span></div>
-      <div class="a-card"><h2>Instagram + Facebook</h2>${conn}<p class="a-muted">Posts publish automatically at their time (Pacific), checked every 10 minutes. Tap a post to pause it, publish it now or choose its audio.</p></div>
-      <ul class="a-list">${results.map(row)}</ul>`);
+    const tab = Object.hasOwn(TABS, c.req.query('tab') || '') ? c.req.query('tab') : 'scheduled';
+    const shown = Math.max(PAGE, Math.min(1000, parseInt(c.req.query('n'), 10) || PAGE));
+    const { st, empty } = TABS[tab];
+    // Failed posts come first in Scheduled, because they need a hand. Posted runs newest first.
+    const { results: counts } = await c.env.DB.prepare('SELECT status, COUNT(*) AS n FROM social_posts GROUP BY status').all();
+    const { results } = await c.env.DB.prepare(`SELECT * FROM social_posts WHERE status IN (${st.map(() => '?').join(',')}) ORDER BY status='failed' DESC, publish_at ${tab === 'posted' ? 'DESC' : 'ASC'}, id LIMIT ?`).bind(...st, shown).all();
+    const count = (k) => counts.filter((r) => TABS[k].st.includes(r.status)).reduce((a, r) => a + r.n, 0);
+    const total = count(tab);
+    let conn = '', connErr = '';
+    if (tab === 'scheduled') {
+      try {
+        const a = await getAuth(c.env);
+        let quota = '';
+        try { const q = await graph(c.env, 'GET', `/${a.igId}/content_publishing_limit`, { fields: 'quota_usage,config' }, a.pageToken); const d = (q.data || [])[0] || {}; quota = `${d.quota_usage ?? '?'} of ${d.config?.quota_total ?? '?'} API posts used in the last 24 h`; } catch (e) { quota = 'Quota check failed: ' + e.message; }
+        conn = html`<p>Connected: Facebook Page <b>${a.pageName}</b> and Instagram <b>@${a.igUsername}</b>. ${quota}</p>
+          <p class="a-muted">Location tags: North Tustin ${c.env.META_LOCATION_NORTH_TUSTIN ? '✓' : '— not set'}, Orange County ${c.env.META_LOCATION_ORANGE_COUNTY ? '✓' : '— not set'}.</p>`;
+      } catch (e) { connErr = html`<p class="a-err" role="alert">Not connected to Instagram and Facebook: ${e.message}</p>`; }
+    }
+    const card = (p) => html`<article class="sm-card" id="p${p.id}"><div class="sm-t"><h2>${when(p.publish_at)}</h2><span>${p.status === 'queued' || p.status === 'published' || p.status === 'paused' ? '' : html`<b style="background:${PILL[p.status]};color:var(--ink);padding:1px 8px;border-radius:9px">${p.status === 'processing' ? 'posting now' : p.status}</b> `}${p.kind === 'image' ? 'photo' : p.kind}</span></div>
+      ${mock(p)}
+      ${p.error && p.status !== 'published' ? html`<p class="sm-x a-err">${p.error}</p>` : ''}${p.note && p.status !== 'queued' && p.status !== 'published' ? html`<p class="sm-x">${p.note}</p>` : ''}
+      <div class="sm-b"><span>${[p.to_ig && 'Instagram', p.to_fb && 'Facebook'].filter(Boolean).join(' + ')}${p.kind === 'story' && Date.now() - new Date(p.publish_at) > 864e5 ? ' · expired after 24 h' : p.ig_permalink ? html` · <a href="${p.ig_permalink}" target="_blank" rel="noopener">View post ↗</a>` : ''}</span><a class="a-btn sm ghost" href="/admin/social/${p.id}" aria-label="${p.status === 'published' ? 'Details' : 'Edit'}: ${p.caption.split('\n')[0]}">${p.status === 'published' ? 'Details' : 'Edit'}</a></div></article>`;
+    const more = total > results.length ? html`<p class="sm-end"><a class="a-btn ghost" href="/admin/social?tab=${tab}&n=${shown + PAGE}#p${results[results.length - 1].id}">Show more (${total - results.length} left)</a></p>` : '';
+    return shell(c, 'Social', html`${MOCK_CSS}<div class="a-head"><h1>Social</h1><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><a class="a-btn sm" href="/admin/social/preview">Feed preview</a><a class="a-btn sm" href="/admin/social/music">Choose reel music</a></span></div>
+      ${connErr}
+      <nav class="a-tabs" aria-label="Posts">${Object.keys(TABS).map((k) => html`<a class="${k === tab ? 'on' : ''}" href="${socialUrl(k)}"${k === tab ? raw(' aria-current="page"') : ''}>${TABS[k].label} (${count(k)})</a>`)}</nav>
+      ${results.length ? html`<div class="sm-g">${results.map(card)}</div>${more}` : html`<p class="a-muted">${empty}</p>`}
+      ${tab === 'scheduled' ? html`<div class="a-card"><h2>Instagram + Facebook</h2>${conn}<p class="a-muted">Posts publish automatically at their time (Pacific), checked every 10 minutes. Press Edit on a post to change its caption, pause it, publish it now or choose its audio.</p></div>` : ''}${MOCK_JS}`);
   });
 
   // Instagram profile grid as it will look: queued posts (newest on top) above what is already on the account.
@@ -307,7 +401,7 @@ export function registerSocial(admin, shell) {
     let tracks = [], terr = '';
     if (p.kind === 'reel') { try { tracks = await searchAudio(c.env, await getAuth(c.env), q); } catch (e) { terr = e.message; } }
     const btn = (action, label, cls = 'ghost') => html`<form method="post" action="/admin/social/${p.id}/${action}" style="display:inline"><button class="a-btn sm ${cls}">${label}</button></form>`;
-    return shell(c, 'Social post', html`<div class="a-head"><a class="a-back" href="/admin/social">← Social</a></div>
+    return shell(c, 'Social post', html`<div class="a-head"><a class="a-back" href="${socialUrl(tabOf(p.status))}">← ${TABS[tabOf(p.status)].label} posts</a></div>
       <div class="a-card"><h2>${pt(p.publish_at)} · ${p.kind}${p.kind === 'story' ? '' : ' · ' + (LOCATIONS[p.location] || 'no location')}</h2>
         ${p.kind === 'story' ? html`<p class="a-muted">Stories go to Instagram only and disappear after 24 hours. The text below is a label for this list; stories are posted without a caption, music or stickers.</p>` : ''}
         ${isVideo(media[0]) ? html`<video src="${media[0]}" controls playsinline muted style="width:100%;max-width:300px;border-radius:10px"></video>`
@@ -318,9 +412,10 @@ export function registerSocial(admin, shell) {
           <textarea name="caption" rows="12" maxlength="2200" required aria-label="Caption">${p.caption}</textarea>
           ${p.status === 'published' ? html`<p class="a-muted">Saving also updates the Facebook copy. Instagram only allows caption edits in its own app${p.ig_permalink ? html`: <a href="${p.ig_permalink}" target="_blank" rel="noopener">open the post ↗</a>, then ⋯ → Edit` : ''}.</p>` : ''}
           <button class="a-btn sm">Save caption</button></form></details>
-        <p class="a-muted">Status: ${p.status}${p.error ? ' — ' + p.error : ''}</p>
+        ${p.status === 'processing' ? html`<p class="a-note" role="status">Posting now. This can take up to 20 minutes, and nothing else needs to be pressed. Refresh this page to check.</p>` : ''}
+        <p class="a-muted">Status: ${p.status}${p.error ? ' — ' + p.error : ''}${p.ig_permalink ? html` · <a href="${p.ig_permalink}" target="_blank" rel="noopener">View on Instagram ↗</a>` : ''}</p>
         <p>${p.status === 'paused' ? btn('resume', 'Resume') : p.status !== 'published' ? btn('pause', 'Pause') : ''}
-           ${p.status !== 'published' ? btn('now', 'Publish now', '') : ''} ${p.status === 'failed' ? btn('retry', 'Retry') : ''}</p></div>
+           ${p.status !== 'published' && p.status !== 'processing' ? btn('now', 'Publish now', '') : ''} ${p.status === 'failed' ? btn('retry', 'Retry') : ''}</p></div>
       ${p.kind === 'reel' ? html`<div class="a-card"><h2>Audio</h2>
         <p>Current: <b>${p.audio_title || 'chosen automatically at publish time (' + (p.audio_query || 'trending') + ')'}</b> ${p.audio_id ? btn('audio-clear', 'Use automatic') : ''}</p>
         <form method="get"><input name="q" value="${q}" placeholder="Search Instagram audio, or leave empty for trending" style="width:100%;min-height:44px;padding:0 10px;border:1px solid #ccc;border-radius:8px"></form>
@@ -357,7 +452,7 @@ export function registerSocial(admin, shell) {
   admin.post('/social/:id/now', async (c) => {
     await ensureSocial(c.env.DB);
     const id = c.req.param('id');
-    await c.env.DB.prepare(`UPDATE social_posts SET status='queued', publish_at=?, updated_at=datetime('now') WHERE id=? AND status!='published'`).bind(nowIso(), id).run();
+    await c.env.DB.prepare(`UPDATE social_posts SET status='queued', publish_at=?, updated_at=datetime('now') WHERE id=? AND status NOT IN ('published','processing')`).bind(nowIso(), id).run();
     c.executionCtx.waitUntil(socialTick(c.env));
     return c.redirect('/admin/social/' + id, 303);
   });
