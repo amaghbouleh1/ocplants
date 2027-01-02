@@ -41,6 +41,8 @@ export async function ensureSocial(db) {
     attempts INTEGER NOT NULL DEFAULT 0,
     note TEXT, error TEXT,
     updated_at TEXT DEFAULT (datetime('now')))`).run();
+  // trial=1: an Instagram trial reel, shown to non-followers only and never posted to Facebook.
+  try { await db.prepare('ALTER TABLE social_posts ADD COLUMN trial INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* already there */ }
   ready = true;
 }
 
@@ -108,7 +110,10 @@ async function igCreate(env, auth, row, media, loc, withAudio) {
   const common = { caption: row.caption, location_id: loc || undefined };
   if (row.kind === 'image') return graph(env, 'POST', `/${auth.igId}/media`, { ...common, image_url: mediaUrl(env, media[0]), alt_text: row.alt || undefined }, auth.pageToken);
   if (row.kind === 'reel') {
-    const p = { ...common, media_type: 'REELS', video_url: mediaUrl(env, media[0]), share_to_feed: 'true', thumb_offset: row.cover_ms || undefined };
+    const p = { ...common, media_type: 'REELS', video_url: mediaUrl(env, media[0]), thumb_offset: row.cover_ms || undefined };
+    // MANUAL: a trial only reaches followers and the profile if someone shares it from the Instagram app.
+    if (row.trial) p.trial_params = { graduation_strategy: 'MANUAL' };
+    else p.share_to_feed = 'true';
     if (withAudio && row.audio_id) p.audio_configuration = { audio_id: row.audio_id, audio_volume: 100, video_volume: 0 };
     return graph(env, 'POST', `/${auth.igId}/media`, p, auth.pageToken);
   }
@@ -189,11 +194,12 @@ async function stepFacebook(env, auth, row, media) {
 }
 
 export async function publishOne(env, row) {
+  if (row.trial && row.kind !== 'reel') throw new Error('Only reels can be posted as trials.');
   const auth = await getAuth(env);
   const media = JSON.parse(row.media);
   if (row.status !== 'processing') await save(env.DB, row.id, { status: 'processing' });
   if (row.to_ig && !row.ig_media_id) { if (!(await stepInstagram(env, auth, row, media))) return 'waiting'; }
-  if (row.to_fb && row.kind !== 'story' && !row.fb_post_id) await stepFacebook(env, auth, row, media);
+  if (row.to_fb && !row.trial && row.kind !== 'story' && !row.fb_post_id) await stepFacebook(env, auth, row, media);
   await save(env.DB, row.id, { status: 'published', error: null });
   return 'published';
 }
@@ -326,10 +332,10 @@ export function registerSocial(admin, shell) {
           <p class="a-muted">Location tags: North Tustin ${c.env.META_LOCATION_NORTH_TUSTIN ? '✓' : '— not set'}, Orange County ${c.env.META_LOCATION_ORANGE_COUNTY ? '✓' : '— not set'}.</p>`;
       } catch (e) { connErr = html`<p class="a-err" role="alert">Not connected to Instagram and Facebook: ${e.message}</p>`; }
     }
-    const card = (p) => html`<article class="sm-card" id="p${p.id}"><div class="sm-t"><h2>${when(p.publish_at)}</h2><span>${p.status === 'queued' || p.status === 'published' || p.status === 'paused' ? '' : html`<b style="background:${PILL[p.status]};color:var(--ink);padding:1px 8px;border-radius:9px">${p.status === 'processing' ? 'posting now' : p.status}</b> `}${p.kind === 'image' ? 'photo' : p.kind}</span></div>
+    const card = (p) => html`<article class="sm-card" id="p${p.id}"><div class="sm-t"><h2>${when(p.publish_at)}</h2><span>${p.status === 'queued' || p.status === 'published' || p.status === 'paused' ? '' : html`<b style="background:${PILL[p.status]};color:var(--ink);padding:1px 8px;border-radius:9px">${p.status === 'processing' ? 'posting now' : p.status}</b> `}${p.kind === 'image' ? 'photo' : p.trial ? 'trial reel' : p.kind}</span></div>
       ${mock(p)}
       ${p.error && p.status !== 'published' ? html`<p class="sm-x a-err">${p.error}</p>` : ''}${p.note && p.status !== 'queued' && p.status !== 'published' ? html`<p class="sm-x">${p.note}</p>` : ''}
-      <div class="sm-b"><span>${[p.to_ig && 'Instagram', p.to_fb && 'Facebook'].filter(Boolean).join(' + ')}${p.kind === 'story' && Date.now() - new Date(p.publish_at) > 864e5 ? ' · expired after 24 h' : p.ig_permalink ? html` · <a href="${p.ig_permalink}" target="_blank" rel="noopener">View post ↗</a>` : ''}</span><a class="a-btn sm ghost" href="/admin/social/${p.id}" aria-label="${p.status === 'published' ? 'Details' : 'Edit'}: ${p.caption.split('\n')[0]}">${p.status === 'published' ? 'Details' : 'Edit'}</a></div></article>`;
+      <div class="sm-b"><span>${[p.to_ig && 'Instagram', p.to_fb && !p.trial && 'Facebook'].filter(Boolean).join(' + ')}${p.kind === 'story' && Date.now() - new Date(p.publish_at) > 864e5 ? ' · expired after 24 h' : p.ig_permalink ? html` · <a href="${p.ig_permalink}" target="_blank" rel="noopener">View post ↗</a>` : ''}</span><a class="a-btn sm ghost" href="/admin/social/${p.id}" aria-label="${p.status === 'published' ? 'Details' : 'Edit'}: ${p.caption.split('\n')[0]}">${p.status === 'published' ? 'Details' : 'Edit'}</a></div></article>`;
     const more = total > results.length ? html`<p class="sm-end"><a class="a-btn ghost" href="/admin/social?tab=${tab}&n=${shown + PAGE}#p${results[results.length - 1].id}">Show more (${total - results.length} left)</a></p>` : '';
     return shell(c, 'Social', html`${MOCK_CSS}<div class="a-head"><h1>Social</h1><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><a class="a-btn sm" href="/admin/social/preview">Feed preview</a><a class="a-btn sm" href="/admin/social/music">Choose reel music</a></span></div>
       ${connErr}
@@ -341,7 +347,7 @@ export function registerSocial(admin, shell) {
   // Instagram profile grid as it will look: queued posts (newest on top) above what is already on the account.
   admin.get('/social/preview', async (c) => {
     await ensureSocial(c.env.DB);
-    const { results } = await c.env.DB.prepare(`SELECT * FROM social_posts WHERE to_ig=1 AND kind!='story' AND status IN ('queued','processing') ORDER BY publish_at DESC`).all();
+    const { results } = await c.env.DB.prepare(`SELECT * FROM social_posts WHERE to_ig=1 AND trial=0 AND kind!='story' AND status IN ('queued','processing') ORDER BY publish_at DESC`).all();
     let live = [], user = 'oc_plants', err = '';
     try {
       const a = await getAuth(c.env); user = a.igUsername || user;
@@ -402,7 +408,7 @@ export function registerSocial(admin, shell) {
     if (p.kind === 'reel') { try { tracks = await searchAudio(c.env, await getAuth(c.env), q); } catch (e) { terr = e.message; } }
     const btn = (action, label, cls = 'ghost') => html`<form method="post" action="/admin/social/${p.id}/${action}" style="display:inline"><button class="a-btn sm ${cls}">${label}</button></form>`;
     return shell(c, 'Social post', html`<div class="a-head"><a class="a-back" href="${socialUrl(tabOf(p.status))}">← ${TABS[tabOf(p.status)].label} posts</a></div>
-      <div class="a-card"><h2>${pt(p.publish_at)} · ${p.kind}${p.kind === 'story' ? '' : ' · ' + (LOCATIONS[p.location] || 'no location')}</h2>
+      <div class="a-card"><h2>${pt(p.publish_at)} · ${p.trial ? 'trial reel' : p.kind}${p.kind === 'story' ? '' : ' · ' + (LOCATIONS[p.location] || 'no location')}</h2>
         ${p.kind === 'story' ? html`<p class="a-muted">Stories go to Instagram only and disappear after 24 hours. The text below is a label for this list; stories are posted without a caption, music or stickers.</p>` : ''}
         ${isVideo(media[0]) ? html`<video src="${media[0]}" controls playsinline muted style="width:100%;max-width:300px;border-radius:10px"></video>`
           : html`<div style="display:flex;gap:6px;overflow:auto">${media.map((m) => html`<img src="${m}" alt="" style="height:180px;border-radius:8px">`)}</div>`}
