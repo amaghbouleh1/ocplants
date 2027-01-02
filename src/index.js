@@ -15,6 +15,7 @@ import { registerEstimatePublic } from './estimates.js';
 import { registerPlanPublic } from './plans.js';
 import { socialTick } from './social.js';
 import { countView, countTap, insightsTick, retryTapAlerts } from './insights.js';
+import { consultation, submitConsultation, quiz, submitQuiz, quizMatches } from './funnels.js';
 import { estimateApi } from './delivery.js';
 import { serveImg } from './media.js';
 import { arPage, arListing } from './ar.js';
@@ -126,6 +127,11 @@ app.post('/delivery', P.delivery); // ZIP estimate without JavaScript
 app.post('/delivery/estimate', estimateApi);
 app.get('/about', P.about);
 app.get('/contact', P.contactPage);
+app.get('/consultation', (c) => consultation(c)); // ad landing pages, see src/funnels.js
+app.post('/consultation', submitConsultation);
+app.get('/plant-quiz', quiz);
+app.post('/plant-quiz', submitQuiz);
+app.get('/plant-quiz/matches', quizMatches);
 app.get('/privacy', P.privacy);
 app.get('/accessibility', P.accessibility);
 app.get('/terms', P.terms);
@@ -220,7 +226,7 @@ app.get('/sitemap.xml', async (c) => {
   const base = contact(c.env).url;
   const { results: plants } = await c.env.DB.prepare(`SELECT slug, name, botanical, photos, updated_at FROM plants WHERE status!='hidden'`).all();
   const posts = await livePosts(c.env.DB, 1000);
-  const statics = ['/', '/shop', '/collected', '/custom', '/installations', '/staging', '/maintenance', '/delivery', '/about', '/contact', '/privacy', '/terms', '/returns', '/accessibility', '/journal', ...SHOP_TABS.map((t) => '/shop/' + t.slug), ...G.GUIDE_PATHS];
+  const statics = ['/', '/shop', '/collected', '/custom', '/installations', '/staging', '/maintenance', '/delivery', '/about', '/contact', '/consultation', '/plant-quiz', '/privacy', '/terms', '/returns', '/accessibility', '/journal', ...SHOP_TABS.map((t) => '/shop/' + t.slug), ...G.GUIDE_PATHS];
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const imgUrl = (k) => base + (k.startsWith('photos/') ? '/' + k : '/img/' + k);
   const images = (p) => { let ph = []; try { ph = JSON.parse(p.photos || '[]'); } catch (e) {}

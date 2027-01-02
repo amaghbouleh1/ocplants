@@ -11,12 +11,12 @@ import { ensureLead, listAds, adByTag, tagOf } from './leads.js';
 import { money, md, photosOf, img, dims, LIGHT, CARE, PET, PLACEMENT, parseTags, stripMd, clip, livePosts, today, botanicalHtml, plantTitle, SHOP_ORDER, HOME_COUNT, STRIP_COUNT, stripPlants } from './lib.js';
 import { arFor, CUBE } from './ar.js';
 
-const PLANT_COLS = 'id, slug, name, botanical, price, status, height_in, vessel, photos, tags, featured';
+export const PLANT_COLS = 'id, slug, name, botanical, price, status, height_in, vessel, photos, tags, featured';
 
 // Wide silent film of the collection in a room (homepage).
 const film = () => html`<section class="film" data-video="/img/interiors/film-evening-light.mp4"><img src="/img/interiors/film-evening-light-sm.jpg" srcset="/img/interiors/film-evening-light-sm.jpg 600w, /img/interiors/film-evening-light.jpg 1280w" sizes="100vw" alt="Yucca against a sunlit plaster wall in a dining room, at the end of the day" loading="lazy" decoding="async" width="1280" height="720"></section>`;
 
-const reviewsBlock = () => html`
+export const reviewsBlock = () => html`
 <section class="section reviews">
   <div class="wrap" data-reveal>
     <p class="rating" aria-label="${SITE.reviewSummary.rating} out of 5">${SITE.reviewSummary.rating.toFixed(1)}</p>
@@ -544,6 +544,16 @@ ${inquiryForm({ kind: v('kind', 30) || 'purchase', values: { name: v('name'), ph
 <script>document.getElementById('form-error').focus()</script>` });
   }
   const row = { name: v('name', 120), email: v('email', 200), phone: v('phone', 40), city: v('city', 80), kind: v('kind', 30), plant_id: Number(f.plant_id) || null, message: v('message', 4000), source: v('src', 300) };
+  const { id, spam } = await saveInquiry(c, row);
+  // Filtered messages stay in the Inbox (under Filtered) but send no alert and no Lead event to Google or Meta.
+  if (spam) return c.redirect('/contact?sent=1', 303);
+  c.executionCtx.waitUntil(addToList(c.env.DB, row.email, 'inquiry'));
+  return c.redirect('/contact?sent=1&lid=' + id, 303);
+}
+
+// Saves a lead to the Inbox, matches it to its ad, and (unless it looks like spam) sends the alerts and Meta's Lead event.
+// Also used by the consultation and quiz pages (src/funnels.js).
+export async function saveInquiry(c, row) {
   await ensureSourceColumn(c.env.DB);
   const spam = spamReason(c, row);
   // An ad link names its ad (utm_content), so the lead can be tied to that ad on its own.
@@ -552,12 +562,9 @@ ${inquiryForm({ kind: v('kind', 30) || 'purchase', values: { name: v('name'), ph
   const ins = await c.env.DB.prepare('INSERT INTO inquiries (name,email,phone,city,kind,plant_id,message,source,spam,handled,lead_source,ad_id,ad_sure) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .bind(row.name, row.email, row.phone, row.city, row.kind, row.plant_id, row.message, row.source || null, spam, spam ? 1 : 0, adApp, ad ? ad.id : null, ad ? 1 : null).run();
   const id = ins.meta.last_row_id;
-  // Filtered messages stay in the Inbox (under Filtered) but send no alert and no Lead event to Google or Meta.
-  if (spam) return c.redirect('/contact?sent=1', 303);
-  c.executionCtx.waitUntil(addToList(c.env.DB, row.email, 'inquiry'));
-  c.executionCtx.waitUntil(Promise.all([notify(c.env, row), sendMetaLead(c.env, c.req, row, id)]).then(([a, b]) =>
+  if (!spam) c.executionCtx.waitUntil(Promise.all([notify(c.env, row), sendMetaLead(c.env, c.req, row, id)]).then(([a, b]) =>
     c.env.DB.prepare('UPDATE inquiries SET notify_status=? WHERE id=?').bind([a, b].filter(Boolean).join(' | ').slice(0, 500), id).run().catch(() => {})));
-  return c.redirect('/contact?sent=1&lid=' + id, 303);
+  return { id, spam };
 }
 
 let sourceReady = false;
@@ -611,7 +618,7 @@ export async function notify(env, r) {
 }
 
 // ---------------- Privacy ----------------
-const POLICY_DATE = 'December 28, 2026';
+const POLICY_DATE = 'January 1, 2027';
 
 export function privacy(c) {
   const k = contact(c.env);
@@ -626,7 +633,7 @@ export function privacy(c) {
 
 <h2>What we collect</h2>
 <ul>
-<li><strong>Messages you send us.</strong> Your name, phone number, email, city and message, the plant you asked about, and how you found the site (for example a search engine or an ad).</li>
+<li><strong>Messages you send us.</strong> Your name, phone number, email, city and message, the plant you asked about, your answers if you take our plant quiz, and how you found the site (for example a search engine or an ad).</li>
 <li><strong>Purchases.</strong> When you buy a plant we keep a receipt: your name, the phone number or email you want it sent to, your city, what you bought, the price, the payment method (such as cash or Zelle) and whether it was picked up or delivered. We never take card or bank details on this site.</li>
 <li><strong>Estimates.</strong> If we prepare an estimate for you, we keep the plan, any photos of your space used in it, notes you send us, and when it was opened. If you approve it, we keep your typed name, the date and time, and your IP address and browser type as a record of your signature.</li>
 <li><strong>Email updates.</strong> Your email address, if you join our list for new arrivals at the bottom of any page.</li>

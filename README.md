@@ -53,3 +53,6 @@ New photos and videos go to Cloudflare R2, never into the code: upload them at *
 - Plant photos already upload to R2 from the plant editor.
 
 Images already in `public/` (`photos/`, `ig/`, `ads-media/`) stay as they are, so posts scheduled with `/ig/...` paths keep publishing. A pull-request check (`.github/workflows/no-new-images.yml`) blocks new image or video files in the repo.
+
+## Ad landing pages
+`/consultation` (free plant consultation) and `/plant-quiz` (six questions, then up to three matching plants) are in `src/funnels.js`. Leads land in the admin Inbox as "consultation" and "quiz", with the same alerts, ad matching and Lead events as the contact form. Point each ad at its page with its own `utm_content` tag.
