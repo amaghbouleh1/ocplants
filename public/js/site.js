@@ -104,6 +104,7 @@
   // Contact form: ask for a phone number or an email before sending, with a message screen readers announce.
   d.querySelectorAll('form[data-inquiry]').forEach(function (f) {
     f.addEventListener('submit', function (e) {
+      if (e.submitter && e.submitter.name === 'skip') return; // the quiz can be finished without contact details
       var err = f.querySelector('.form-err');
       if (!f.phone.value.trim() && !f.email.value.trim()) {
         e.preventDefault();

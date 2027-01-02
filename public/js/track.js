@@ -128,7 +128,7 @@
         var fu = {}; if (ud.em) fu.em = ud.em; if (ud.ph) fu.ph = ud.ph;
         if (window.fbq && O.px) window.fbq('init', O.px, fu);
       }
-      g('event', 'generate_lead', { lead_source: 'contact_form' });
+      g('event', 'generate_lead', { lead_source: P.form || 'contact_form' });
       if (ads && O.aw && O.awLead) g('event', 'conversion', { send_to: O.aw + '/' + O.awLead, value: 1.0, currency: 'USD', transaction_id: 'lead-' + P.lead });
       f('track', 'Lead', {}, { eventID: 'lead-' + P.lead });
     }
