@@ -109,6 +109,28 @@
     });
   }
 
+  // One real inquiry = one Contact event for Meta: the first tap on Text, Call or Email, or a sent form, per person per 24 hours.
+  // Meta's campaigns optimise for Contact, so repeat taps and automated clicks must not reach it. A form also sends Lead.
+  // Meta makes its own server copy of every event ("Conversions API with Meta" in Events Manager) and pairs the two by eventID.
+  var inquiry = function (how) {
+    if (!ads || !O.px || O.bot || navigator.webdriver) return;
+    try {
+      var last = +localStorage.getItem('ocp_inq') || 0;
+      if (Date.now() - last < 864e5) return;
+      localStorage.setItem('ocp_inq', String(Date.now()));
+    } catch (e) {}
+    f('track', 'Contact', { content_category: how }, { eventID: 'contact-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) });
+  };
+
+  // Clicked through: the visitor opened a second page of the site. Once per visit (browser tab).
+  try {
+    var inner = document.referrer && new URL(document.referrer).host === location.host && new URL(document.referrer).pathname !== location.pathname;
+    if (inner && !O.bot && !navigator.webdriver && !sessionStorage.getItem('ocp_ct')) {
+      sessionStorage.setItem('ocp_ct', '1');
+      f('trackCustom', 'ClickedThrough', {}, { eventID: 'through-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) });
+    }
+  } catch (e) {}
+
   // Plant page view.
   if (P.view_item) {
     var it = P.view_item;
@@ -131,15 +153,16 @@
       g('event', 'generate_lead', { lead_source: 'contact_form' });
       if (ads && O.aw && O.awLead) g('event', 'conversion', { send_to: O.aw + '/' + O.awLead, value: 1.0, currency: 'USD', transaction_id: 'lead-' + P.lead });
       f('track', 'Lead', {}, { eventID: 'lead-' + P.lead });
+      inquiry('form');
     }
   }
 
   // Tells the site about a tap (counted, and sent as a phone alert). Also used by site.js (delivery estimate) and ar.js (room preview).
-  var sendTap = window.OCPTap = function (method, zip) {
+  var sendTap = window.OCPTap = function (method, zip, auto) {
     try {
       if (O.own || navigator.webdriver) return;
       var vs = ''; try { vs = sessionStorage.getItem('ocp_vsrc') || ''; } catch (y) {}
-      var tb = JSON.stringify({ p: location.pathname, m: method, s: vs, f: firstTouch, z: zip });
+      var tb = JSON.stringify({ p: location.pathname, m: method, s: vs, f: firstTouch, z: zip, x: auto ? 1 : 0 });
       // sendBeacon returns false when the browser would not queue it; then send it the ordinary way.
       if (!(navigator.sendBeacon && navigator.sendBeacon('/t/c', new Blob([tb], { type: 'text/plain' })))) fetch('/t/c', { method: 'POST', body: tb, keepalive: true });
     } catch (x) {}
@@ -150,9 +173,10 @@
     var a = e.target.closest && e.target.closest('a[href^="sms:"],a[href^="tel:"],a[href^="mailto:"]');
     if (!a) return;
     var method = a.href.slice(0, 4) === 'sms:' ? 'text' : a.href.slice(0, 4) === 'tel:' ? 'call' : 'email';
-    sendTap(method);
+    // A click made by a script (isTrusted false) is not a person: it is logged as a likely bot and never reaches Meta.
+    sendTap(method, undefined, !e.isTrusted);
     g('event', 'contact', { method: method, page: location.pathname });
     if (ads && O.aw && O.awContact) g('event', 'conversion', { send_to: O.aw + '/' + O.awContact });
-    f('track', 'Contact', { content_category: method });
+    if (e.isTrusted) inquiry(method);
   });
 })();
