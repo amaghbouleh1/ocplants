@@ -1,5 +1,6 @@
 import { trackingHead } from './tracking.js';
 import { ownVisit } from './insights.js';
+import { netOf } from './push.js';
 import { html, raw } from 'hono/html';
 import { SITE, SERVICE_AREAS } from './config.js';
 
@@ -53,7 +54,7 @@ const wordmark = (cls = '') => html`<a class="wordmark ${cls}" href="/"><span cl
 const fronds = raw('<div class="fronds" aria-hidden="true"><i></i><i></i></div>');
 export { fronds };
 
-const ASSET_V = 38;
+const ASSET_V = 40;
 // Footer links to the "where to buy" plant pages and city pages (kept here to avoid a circular import).
 const SPECIES_NAV = [['/orange-county/queensland-bottle-tree', 'Queensland bottle trees'], ['/orange-county/zz-plant', 'ZZ plants'], ['/orange-county/dracaena-marginata', 'Dracaena'], ['/orange-county/ponytail-palm', 'Ponytail palms'], ['/orange-county/money-tree', 'Money trees'], ['/orange-county/rubber-plant', 'Rubber plants'], ['/orange-county/agave', 'Agaves']];
 const CITY_NAV = [['/areas/newport-beach', 'Newport Beach'], ['/areas/laguna-beach', 'Laguna Beach'], ['/areas/irvine', 'Irvine'], ['/areas/tustin', 'Tustin'], ['/areas/orange', 'Orange'], ['/areas/costa-mesa', 'Costa Mesa'], ['/areas/huntington-beach', 'Huntington Beach'], ['/areas/yorba-linda', 'Yorba Linda'], ['/areas/dana-point', 'Dana Point'], ['/areas/san-clemente', 'San Clemente'], ['/areas/mission-viejo', 'Mission Viejo']];
@@ -98,7 +99,7 @@ ${noindex ? raw('<meta name="robots" content="noindex">') : ''}
 <link rel="preload" href="/fonts/manrope-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v=${ASSET_V}">
 <script>document.documentElement.classList.add('js')</script>
-${trackingHead(env, track, own)}
+${trackingHead(env, track, own, netOf(c).bot)}
 <script type="application/ld+json">${raw(JSON.stringify(ld.length === 1 ? ld[0] : ld).replace(/</g, '\\u003c'))}</script>
 </head>
 <body>

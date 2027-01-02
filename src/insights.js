@@ -127,7 +127,7 @@ export async function countTap(c) {
       if (!path.startsWith('/ar/')) await db.prepare(`INSERT INTO metrics (day, source, entity, metric, value) VALUES (?, 'site', ?, ?, 1) ON CONFLICT(day, source, entity, metric) DO UPDATE SET value=value+1`).bind(pacificDay(), 'page:' + path, 'tap_' + m).run();
       // One row per tap: when, which page, where the visit came from, and what happened to the phone alert.
       // Saved before the alert goes out, so a lost alert still leaves a trace. No city, IP address or device is stored.
-      const tap = { path, method: m, detail, source: pushText(b.s, 60), bot: net.bot ? net.org || 'hosting network' : null };
+      const tap = { path, method: m, detail, source: pushText(b.s, 60), bot: net.bot ? net.org || 'hosting network' : b.x ? 'scripted click' : null };
       const { id } = await db.prepare(`INSERT INTO contact_taps (path, method, source, first_touch, bot, detail) VALUES (?,?,?,?,?,?) RETURNING id`)
         .bind(path, m, tap.source || null, pushText(b.f, 300) || null, tap.bot, detail).first();
       if (!hasPush(c.env)) return setAlert(db, id, 'push:not set up');
@@ -150,10 +150,10 @@ function pushTap(env, t, who, late = '') {
   const q = QUIET[t.method];
   if (q) {
     const body = `${who} ${q.did}${t.detail ? ' to ' + t.detail + ',' : ''} on ${t.path}${late}${t.source ? ', came from ' + t.source : ''}.`;
-    return pushAlert(env, `OC Plants: ${q.title}${t.bot ? ' (likely a bot)' : ''}`, body + (t.bot ? ` Network: ${t.bot}.` : ''), { priority: t.bot ? 'low' : 'default', tags: t.bot ? 'robot' : q.tags, path: t.path, email: !t.bot });
+    return pushAlert(env, `OC Plants: ${q.title}${t.bot ? ' (likely a bot)' : ''}`, body + (t.bot ? ` Why: ${t.bot}.` : ''), { priority: t.bot ? 'low' : 'default', tags: t.bot ? 'robot' : q.tags, path: t.path, email: !t.bot });
   }
   const what = { text: 'Text', call: 'Call', email: 'Email' }[t.method], where = `${who} tapped ${what} on ${t.path}${late}${t.source ? ', came from ' + t.source : ''}.`;
-  if (t.bot) return pushAlert(env, `OC Plants: ${what} tapped (likely a bot)`, `${where} Network: ${t.bot}.`, { priority: 'low', tags: 'robot', path: t.path, email: false });
+  if (t.bot) return pushAlert(env, `OC Plants: ${what} tapped (likely a bot)`, `${where} Why: ${t.bot}.`, { priority: 'low', tags: 'robot', path: t.path, email: false });
   return pushAlert(env, `OC Plants: ${what} tapped`, `${where} Watch your ${t.method === 'email' ? 'inbox' : 'phone'}.`, { priority: URGENT.includes(t.method) ? 'high' : 'default', tags: { text: 'speech_balloon', call: 'telephone_receiver', email: 'email' }[t.method], path: t.path });
 }
 const setAlert = (db, id, status) => db.prepare(`UPDATE contact_taps SET alert=?, tries=tries+1 WHERE id=?`).bind(String(status).slice(0, 200), id).run();
@@ -249,7 +249,9 @@ async function syncMetaAds(env, db, days) {
   const rows = [];
   for (const r of ins) {
     const d = r.date_start, e = 'ad:' + r.ad_id;
-    const leads = actionVal(r.actions, (x) => /lead/.test(x)) + actionVal(r.actions, (x) => /contact/.test(x));
+    // Since Jan 2, 2027 a sent form reports both Lead and Contact to Meta, so adding them would count it twice.
+    const le = actionVal(r.actions, (x) => /lead/.test(x)), co = actionVal(r.actions, (x) => /contact/.test(x));
+    const leads = d >= '2027-01-02' ? Math.max(le, co) : le + co;
     rows.push([d, 'meta_ads', e, 'spend', r.spend], [d, 'meta_ads', e, 'impressions', r.impressions], [d, 'meta_ads', e, 'reach', r.reach],
       [d, 'meta_ads', e, 'link_clicks', r.inline_link_clicks || 0], [d, 'meta_ads', e, 'landing_views', actionVal(r.actions, (x) => x === 'landing_page_view')], [d, 'meta_ads', e, 'leads', leads]);
   }
