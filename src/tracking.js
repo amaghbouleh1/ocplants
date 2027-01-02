@@ -20,14 +20,15 @@ export function trackingIds(env) {
 const EMAIL_CODE = `<script>(function(){try{var u=new URL(location.href),q=u.searchParams,r=q.get('r');if(!/^[a-z0-9]{16}$/.test(r||''))return;window.OCP_R=r;q.delete('r');if(!q.get('utm_source')){q.set('utm_source','outreach');q.set('utm_medium','email')}history.replaceState(null,'',u)}catch(e){}})();</script>`;
 
 // Tags for <head>. `page` holds this page's event, e.g. { view_item: {...} } or { lead: 12 }.
-export function trackingHead(env, page, own = false) {
+// bot: the request came from a hosting network or from Meta itself (netOf in src/push.js), so no inquiry is reported to Meta.
+export function trackingHead(env, page, own = false, bot = false) {
   const id = trackingIds(env);
   // Your own visits (admin signed in, or ?notrack=1): no Google/Meta tags and no view count.
   if (own) return raw(EMAIL_CODE + `<script>window.OCP={own:1};</script>`);
   const any = id.ga || id.aw || id.px;
   const pageJson = page ? `window.OCP_PAGE=${JSON.stringify(page).replace(/</g, '\\u003c')};` : '';
   if (!any) return raw(EMAIL_CODE + (pageJson ? `<script>${pageJson}</script>` : ''));
-  const cfg = JSON.stringify(id);
+  const cfg = JSON.stringify(bot ? { ...id, bot: 1 } : id);
   const loader = id.ga || id.aw;
   return raw(EMAIL_CODE + `<script>${pageJson}
 window.OCP=${cfg};OCP.optout=/(?:^|;\\s*)ocp_ads=0/.test(document.cookie);OCP.gpc=navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1'||OCP.optout;
@@ -50,7 +51,8 @@ const cookie = (header, name) => {
   return m ? decodeURIComponent(m[1]) : undefined;
 };
 
-// Server-side copy of the Lead event, sent to Meta's Conversions API. Shares its event_id with the
+// Server-side copy of the Lead event, sent to Meta's Conversions API only if META_CAPI_TOKEN is saved. It is not needed: Meta's own
+// "Conversions API with Meta" (on since Dec 15, 2026) already copies every Pixel event. Shares its event_id with the
 // browser Pixel event so Meta counts it once. Returns a short status for the admin Inbox.
 export async function sendMetaLead(env, req, row, id) {
   const px = trackingIds(env).px;
